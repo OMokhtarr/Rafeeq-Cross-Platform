@@ -5,8 +5,9 @@
  * Owns a single shared <audio> element, walks through `queue` (an array of
  * "sura:aya" keys), and honors:
  *   - playbackRate
- *   - repeatVerse  (1..3 | "loop")
- *   - repeatRange  (1..3 | "loop")
+ *   - repeatVerse  (1..20 | "loop")
+ *   - repeatRange  (1..20 | "loop")
+ *   - verseGap     (silence after every play of a verse, so the listener can repeat it)
  *
  * Audio URLs are resolved through the audio‑cache service. Cached blobs
  * play instantly while uncached verses are downloaded on‑the‑fly. When a
@@ -39,6 +40,7 @@ import {
   nativeResume as nativeOutResume,
   nativeSeek as nativeOutSeek,
   nativeSetSpeed as nativeOutSetSpeed,
+  nativeSetVerseGap as nativeOutSetVerseGap,
   nativeGetState as nativeOutGetState,
   pushNativeQueue,
   resolveNativeQueue,
@@ -46,6 +48,22 @@ import {
 import { recordRecitationSession } from "../services/storage/recitation-history.service";
 
 export type RepeatMode = number | "loop";
+
+/** Silence after every play of a verse: seconds (0 = none), or "ayah" for as long as the verse
+ *  itself took, so the listener has time to repeat it after the reciter. */
+export type VerseGap = number | "ayah";
+
+/**
+ * How long the silence after a verse lasts, in wall-clock ms. A fixed gap ignores the playback
+ * speed; an "ayah" gap lasts as long as the verse took to play at that speed.
+ */
+export function verseGapMs(gap: VerseGap, verseDurationSec: number, rate: number): number {
+  if (gap === "ayah") {
+    if (!Number.isFinite(verseDurationSec) || verseDurationSec <= 0) return 0;
+    return Math.round((verseDurationSec * 1000) / (rate > 0 ? rate : 1));
+  }
+  return gap > 0 ? Math.round(gap * 1000) : 0;
+}
 
 export interface VerseKey {
   sura: number;
@@ -122,7 +140,8 @@ export interface PlaybackControls {
   getReciter: () => string;
   setRepeatVerse: (mode: RepeatMode) => void;
   setRepeatRange: (mode: RepeatMode) => void;
-  /** Current range-repeat mode (1..3 | "loop"), read for syncing native fallback behavior. */
+  setVerseGap: (gap: VerseGap) => void;
+  /** Current range-repeat mode (1..20 | "loop"), read for syncing native fallback behavior. */
   getRepeatRange: () => RepeatMode;
   /** Full range passes still to play, INCLUDING the one currently in progress. Returns -1 for
    *  "loop" (infinite). Lets the native stall fallback stop a finite Nx range after exactly N
@@ -144,6 +163,7 @@ export interface UsePlaybackQueueOptions {
   playbackRate?: number;
   repeatVerse?: RepeatMode;
   repeatRange?: RepeatMode;
+  verseGap?: VerseGap;
   /**
    * Called when the queue finishes naturally with no remaining repeat passes (i.e. the
    * surah ended and the user is NOT looping it). Return true if continuation was handled
@@ -187,6 +207,11 @@ export function usePlaybackQueue(
   const repeatVerseRef = useRef<RepeatMode>(initial.repeatVerse ?? 1);
   const repeatRangeRef = useRef<RepeatMode>(initial.repeatRange ?? 1);
   const repeatPageRangeRef = useRef<{ first: number; last: number } | null>(null);
+  const verseGapRef = useRef<VerseGap>(initial.verseGap ?? 0);
+  // The silence after a verse (web <audio> only; on Android the native player plays it). While it
+  // runs, gapNextRef holds what comes after it, and a pause keeps it there for resume.
+  const gapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gapNextRef = useRef<(() => void) | null>(null);
   const onQueueEndedRef = useRef<UsePlaybackQueueOptions["onQueueEnded"]>(
     initial.onQueueEnded,
   );
@@ -316,7 +341,31 @@ export function usePlaybackQueue(
     }
   }, []);
 
+  const cancelGap = useCallback(() => {
+    if (gapTimerRef.current) clearTimeout(gapTimerRef.current);
+    gapTimerRef.current = null;
+    gapNextRef.current = null;
+  }, []);
+
+  /** Pause a running gap, keeping what comes after it. False when no gap is running. */
+  const pauseGap = useCallback((): boolean => {
+    if (!gapNextRef.current) return false;
+    if (gapTimerRef.current) clearTimeout(gapTimerRef.current);
+    gapTimerRef.current = null;
+    return true;
+  }, []);
+
+  /** End a gap now (a resume during it) and carry on. False when no gap was waiting. */
+  const finishGap = useCallback((): boolean => {
+    const next = gapNextRef.current;
+    if (!next) return false;
+    cancelGap();
+    next();
+    return true;
+  }, [cancelGap]);
+
   const stop = useCallback(() => {
+    cancelGap();
     prefetchAbortRef.current?.abort();
     if (isNativeOutput()) {
       if (currentVerseKeyRef.current) {
@@ -360,7 +409,7 @@ export function usePlaybackQueue(
     } catch {}
     setState({ ...INITIAL_STATE, positionMs: 0, durationMs: 0 });
     setActiveQueue([]);
-  }, [releaseCurrentBlob]);
+  }, [releaseCurrentBlob, cancelGap]);
 
   // advance logic – defined before playIndex, using the ref
   const advance = useCallback(() => {
@@ -434,6 +483,23 @@ export function usePlaybackQueue(
     stop();
   }, [stop]);
 
+  // A verse ended on the <audio> element: hold the silence the user chose, then advance. It still
+  // counts as playing (the element fired "pause" just before "ended").
+  const advanceAfterGap = useCallback(() => {
+    const el = audioRef.current;
+    const ms = verseGapMs(verseGapRef.current, el?.duration ?? 0, playbackRateRef.current);
+    if (ms <= 0) {
+      advance();
+      return;
+    }
+    cancelGap();
+    setState((s) => (s.isPlaying ? s : { ...s, isPlaying: true }));
+    gapNextRef.current = advance;
+    gapTimerRef.current = setTimeout(() => {
+      finishGap();
+    }, ms);
+  }, [advance, cancelGap, finishGap]);
+
   const endedHandlerRef = useRef<(() => void) | null>(null);
 
   const bindEnded = useCallback(() => {
@@ -442,10 +508,10 @@ export function usePlaybackQueue(
     if (endedHandlerRef.current) {
       el.removeEventListener("ended", endedHandlerRef.current);
     }
-    const handler = () => advance();
+    const handler = () => advanceAfterGap();
     endedHandlerRef.current = handler;
     el.addEventListener("ended", handler);
-  }, [advance]);
+  }, [advanceAfterGap]);
 
   const playIndex = useCallback(
     async (idx: number) => {
@@ -454,6 +520,8 @@ export function usePlaybackQueue(
         stop();
         return;
       }
+      // Whatever asked for this verse (a skip, a jump, the gap itself) replaces a pending gap.
+      cancelGap();
       const { sura, aya } = queue[idx];
       const verseKey = `${sura}:${aya}`;
       indexRef.current = idx;
@@ -619,7 +687,7 @@ export function usePlaybackQueue(
         }));
       }
     },
-    [bindEnded, ensureEl, releaseCurrentBlob, stop, updateMediaSession],
+    [bindEnded, cancelGap, ensureEl, releaseCurrentBlob, stop, updateMediaSession],
   );
 
   // Store playIndex in ref for advance
@@ -631,10 +699,12 @@ export function usePlaybackQueue(
       return;
     const ms = navigator.mediaSession;
     const onPlay = async () => {
+      if (finishGap()) return;
       const el = audioRef.current;
       if (el && el.src) await el.play().catch(() => {});
     };
     const onPause = () => {
+      if (pauseGap()) setState((s) => ({ ...s, isPlaying: false }));
       const el = audioRef.current;
       if (el) el.pause();
     };
@@ -675,7 +745,7 @@ export function usePlaybackQueue(
         ms.setActionHandler("previoustrack", null);
       } catch {}
     };
-  }, [stop]);
+  }, [stop, finishGap, pauseGap]);
 
   // Play bismillah (1:1) as a silent intro — no queue/state changes.
   // Resolves when the audio ends or on any error (non-fatal).
@@ -973,13 +1043,15 @@ export function usePlaybackQueue(
       nativeOutPause();
       setState((s) => ({ ...s, isPlaying: false }));
     } else {
+      // During a gap the element has already ended, so it fires no "pause" of its own.
+      if (pauseGap()) setState((s) => ({ ...s, isPlaying: false }));
       el?.pause();
     }
     try {
       if ("mediaSession" in navigator)
         navigator.mediaSession.playbackState = "paused";
     } catch {}
-  }, []);
+  }, [pauseGap]);
 
   const resume = useCallback(async () => {
     if (isNativeOutput()) {
@@ -998,6 +1070,8 @@ export function usePlaybackQueue(
       } catch {}
       return;
     }
+    // Paused during a gap: the silence is over, go straight to what follows it.
+    if (finishGap()) return;
     const el = audioRef.current;
     if (el && el.src) {
       await el.play().catch(() => {});
@@ -1006,7 +1080,7 @@ export function usePlaybackQueue(
           navigator.mediaSession.playbackState = "playing";
       } catch {}
     }
-  }, [start]);
+  }, [start, finishGap]);
 
   const next = useCallback(() => {
     verseRepeatCountRef.current = 0;
@@ -1317,6 +1391,11 @@ export function usePlaybackQueue(
   const setRepeatRange = useCallback((m: RepeatMode) => {
     repeatRangeRef.current = m;
   }, []);
+  const setVerseGap = useCallback((gap: VerseGap) => {
+    verseGapRef.current = gap;
+    // The native player holds the silence itself, so it also happens with the screen locked.
+    if (isNativeOutput()) nativeOutSetVerseGap(gap);
+  }, []);
   const getRepeatRange = useCallback((): RepeatMode => repeatRangeRef.current, []);
   const getRangeRemainingPasses = useCallback((): number => {
     const mode = repeatRangeRef.current;
@@ -1350,6 +1429,7 @@ export function usePlaybackQueue(
     getReciter,
     setRepeatVerse,
     setRepeatRange,
+    setVerseGap,
     getRepeatRange,
     getRangeRemainingPasses,
     resumeSession,

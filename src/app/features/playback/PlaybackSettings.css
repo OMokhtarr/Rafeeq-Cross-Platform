@@ -9,6 +9,7 @@ ion-content::part(scroll) {
 }
 
 .pb-page {
+  position: relative; /* anchors the clear-all confirmation */
   width: 100%;
   height: 100%;
   background: var(--color-bg-content);
@@ -202,6 +203,75 @@ ion-content::part(scroll) {
   flex-shrink: 0;
 }
 
+/* Label + hint above a full-width control (pause between verses) */
+.pb-ctrl-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.pb-ctrl-text {
+  display: flex;
+  flex-direction: column;
+}
+.pb-ctrl-hint {
+  font-family: var(--font-arabic);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ── Repeat stepper ─────────────────────────────────────────────────────────
+   − count + next to a loop toggle. The stepper keeps + on the right in both
+   directions (as on the approved mockup); the count text sets its own
+   direction so "3 مرات" still reads right to left. */
+.pb-repeat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pb-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  direction: ltr;
+  transition: opacity var(--transition-fast);
+}
+.pb-stepper.is-off {
+  opacity: 0.45;
+}
+.pb-step-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-gold-subtle);
+  background: transparent;
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.pb-step-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (hover: hover) {
+  .pb-step-btn:not(:disabled):hover {
+    background: var(--color-gold-faint);
+    border-color: var(--color-gold);
+  }
+}
+.pb-step-value {
+  min-width: 58px;
+  text-align: center;
+  unicode-bidi: plaintext;
+  font-family: var(--font-arabic);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
 /* ── Verse picker ─────────────────────────────────────────────────────────── */
 .pb-verse-picker {
   display: flex;
@@ -239,6 +309,25 @@ ion-content::part(scroll) {
 
 .pb-segmented--two-col {
   grid-template-columns: 1fr 1fr;
+}
+
+/* Inline segmented whose options share the row's width equally */
+.pb-segmented--fill .pb-seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The user's own range: a full-width quick pick under the presets */
+.pb-seg-btn--custom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pb-seg-btn--custom:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* Inline variant — lives inside a pb-ctrl-row, no outer border/bg */
@@ -437,7 +526,89 @@ ion-content::part(scroll) {
 .pb-surah-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
+
+/* Round gold-outlined icon button (delete one surah's audio) */
+.pb-icon-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-gold-subtle);
+  background: transparent;
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+@media (hover: hover) {
+  .pb-icon-btn:hover {
+    background: var(--color-gold-faint);
+    border-color: var(--color-gold);
+  }
+}
+
+/* Downloads footer: how much is saved, above "Clear all" */
+.pb-footer--downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pb-saved-count {
+  font-family: var(--font-arabic);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* ── Clear-all confirmation (bottom sheet over the downloads view) ────────── */
+.pb-confirm-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.55);
+}
+.pb-confirm {
+  width: 100%;
+  max-width: var(--max-width-mobile, 600px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px calc(20px + var(--safe-inset-bottom));
+  background: var(--color-bg-card);
+  border-top: 1.5px solid var(--color-border-card);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  font-family: var(--font-arabic);
+}
+.pb-confirm-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-arabic-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-gold);
+}
+.pb-confirm-body {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+}
+.pb-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.pb-confirm-actions > .pb-cta {
+  flex: 1;
 }
 .pb-surah-progress {
   flex: 1;

@@ -528,6 +528,24 @@ export interface AppStrings {
     nowPlaying: string;
     speedDefault: string;
     rangeInvalid: string;
+    verseGap: string;
+    verseGapHint: string;
+    verseGapOff: string;
+    verseGapSeconds: (n: string) => string;
+    verseGapAyah: string;
+    increase: string;
+    decrease: string;
+    quickCustom: (range: string) => string;
+    quickCustomEmpty: string;
+    downloadSurah: string;
+    downloadContinue: string;
+    downloadDeleteSurah: (surah: string) => string;
+    downloadClearAll: string;
+    downloadSavedCount: (n: number) => string;
+    downloadClearConfirmTitle: string;
+    downloadClearConfirmBody: (n: number) => string;
+    downloadClearConfirm: string;
+    cancel: string;
   };
 
   settings: {
@@ -1290,7 +1308,8 @@ const ar: AppStrings = {
     playAudio: "تشغيل التلاوة",
     pause: "إيقاف",
     resume: "متابعة",
-    times: (n: number) => (n === 1 ? "مرة واحدة" : `${n} مرات`),
+    times: (n: number) =>
+      n === 1 ? "مرة واحدة" : n === 2 ? "مرتان" : n <= 10 ? `${n} مرات` : `${n} مرة`,
     loop: "تكرار مستمر",
     quickPage: (n: string) => `الصفحة ${n}`,
     quickFromPage: (n: string) => `من الصفحة ${n}`,
@@ -1311,6 +1330,26 @@ const ar: AppStrings = {
     nowPlaying: "قيد التشغيل",
     speedDefault: "افتراضي",
     rangeInvalid: "نطاق غير صالح",
+    verseGap: "مهلة بين الآيات",
+    verseGapHint: "سكوت بعد كل آية لتردّدها بعد القارئ",
+    verseGapOff: "بلا",
+    verseGapSeconds: (n: string) => `${n} ث`,
+    verseGapAyah: "بطول الآية",
+    increase: "زيادة",
+    decrease: "إنقاص",
+    quickCustom: (range: string) => `مخصص: ${range}`,
+    quickCustomEmpty: "نطاق مخصص — اختر الآيات من الأعلى",
+    downloadSurah: "تحميل السورة",
+    downloadContinue: "إكمال التحميل",
+    downloadDeleteSurah: (surah: string) => `حذف تلاوة ${surah}`,
+    downloadClearAll: "مسح الكل",
+    downloadSavedCount: (n: number) =>
+      `محفوظ على الجهاز: ${n} ${n >= 3 && n <= 10 ? "آيات" : "آية"}`,
+    downloadClearConfirmTitle: "مسح كل التحميلات؟",
+    downloadClearConfirmBody: (n: number) =>
+      `سيُحذف ${n} ${n >= 3 && n <= 10 ? "آيات" : "آية"} من الجهاز لكل القرّاء. يمكنك تحميلها مرة أخرى لاحقًا.`,
+    downloadClearConfirm: "مسح الكل",
+    cancel: "إلغاء",
   },
 
   settings: {
@@ -2113,6 +2152,25 @@ const en: AppStrings = {
     nowPlaying: "Now playing",
     speedDefault: "default",
     rangeInvalid: "Invalid range",
+    verseGap: "Pause between verses",
+    verseGapHint: "Silence after each verse so you can repeat it",
+    verseGapOff: "Off",
+    verseGapSeconds: (n: string) => `${n}s`,
+    verseGapAyah: "Verse length",
+    increase: "Increase",
+    decrease: "Decrease",
+    quickCustom: (range: string) => `Custom: ${range}`,
+    quickCustomEmpty: "Custom range — pick verses above",
+    downloadSurah: "Download surah",
+    downloadContinue: "Finish download",
+    downloadDeleteSurah: (surah: string) => `Delete audio for ${surah}`,
+    downloadClearAll: "Clear all",
+    downloadSavedCount: (n: number) => `Saved on this device: ${n} ${n === 1 ? "verse" : "verses"}`,
+    downloadClearConfirmTitle: "Clear all downloads?",
+    downloadClearConfirmBody: (n: number) =>
+      `${n} ${n === 1 ? "verse" : "verses"} will be removed from this device for every reciter. You can download them again later.`,
+    downloadClearConfirm: "Clear all",
+    cancel: "Cancel",
   },
 
   settings: {

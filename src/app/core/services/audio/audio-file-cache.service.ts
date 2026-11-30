@@ -25,11 +25,78 @@ export function usesFileCache(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 }
 
+// Reciter ids can contain characters that are awkward in filenames; keep it simple
+// and deterministic by replacing anything non-alphanumeric.
+function safeReciterName(reciter: string): string {
+  return reciter.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
 function fileName(reciter: string, sura: number, aya: number): string {
-  // Reciter ids can contain characters that are awkward in filenames; keep it simple
-  // and deterministic by replacing anything non-alphanumeric.
-  const safeReciter = reciter.replace(/[^a-zA-Z0-9_-]/g, "_");
-  return `${DIR}/${safeReciter}_${sura}_${aya}.mp3`;
+  return `${DIR}/${safeReciterName(reciter)}_${sura}_${aya}.mp3`;
+}
+
+// `{reciter}_{sura}_{aya}.mp3`. The reciter part may itself hold "_", so the sura and aya are
+// read from the end.
+const FILE_NAME = /^(.+)_(\d+)_(\d+)\.mp3$/;
+
+interface CachedFile {
+  name: string;
+  reciter: string;
+  sura: number;
+}
+
+/** Every verse file in the cache. No folder yet means nothing has been saved. */
+async function listCachedFiles(): Promise<CachedFile[]> {
+  let names: string[];
+  try {
+    const { files } = await Filesystem.readdir({ path: DIR, directory: Directory.Data });
+    names = files.map((f) => f.name);
+  } catch {
+    return [];
+  }
+  const out: CachedFile[] = [];
+  for (const name of names) {
+    const m = FILE_NAME.exec(name);
+    if (m) out.push({ name, reciter: m[1], sura: parseInt(m[2], 10) });
+  }
+  return out;
+}
+
+/** Sura → number of saved verses, for one reciter. */
+export async function getCachedFileCountsPerSurah(
+  reciter: string,
+): Promise<Record<number, number>> {
+  const safe = safeReciterName(reciter);
+  const counts: Record<number, number> = {};
+  for (const f of await listCachedFiles()) {
+    if (f.reciter === safe) counts[f.sura] = (counts[f.sura] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Saved verse files across every reciter. */
+export async function countCachedFiles(): Promise<number> {
+  return (await listCachedFiles()).length;
+}
+
+/** Delete one surah's saved audio for one reciter. */
+export async function deleteCachedSurahFiles(reciter: string, sura: number): Promise<void> {
+  const safe = safeReciterName(reciter);
+  const doomed = (await listCachedFiles()).filter((f) => f.reciter === safe && f.sura === sura);
+  await Promise.all(
+    doomed.map((f) =>
+      Filesystem.deleteFile({ path: `${DIR}/${f.name}`, directory: Directory.Data }).catch(() => {}),
+    ),
+  );
+}
+
+/** Delete every saved verse file, for every reciter. */
+export async function clearAllCachedFiles(): Promise<void> {
+  try {
+    await Filesystem.rmdir({ path: DIR, directory: Directory.Data, recursive: true });
+  } catch {
+    // No folder: nothing was saved.
+  }
 }
 
 async function ensureDir(): Promise<void> {

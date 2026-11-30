@@ -81,6 +81,19 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // switched to the DEFAULT reciter on open. Persisting it lets the handoff report the real
         // one, and lets a resumed queue fetch the correct duration total.
         private const val KEY_QUEUE_RECITER = "queue_reciter"
+        // The silence after every verse (ms; RafeeqPlayer.GAP_VERSE_LENGTH = the verse's length),
+        // kept so car playback honours it with the app closed.
+        private const val KEY_VERSE_GAP_MS = "verse_gap_ms"
+
+        /** Store the silence after every verse (seconds; 0 = none, negative = the verse's own
+         *  length) and return it in the player's ms form. Works before the service exists, so a
+         *  setting made before the first playback is not lost. */
+        @androidx.media3.common.util.UnstableApi
+        fun saveVerseGap(context: Context, seconds: Double): Long {
+            val ms = if (seconds < 0) RafeeqPlayer.GAP_VERSE_LENGTH else (seconds * 1000).toLong()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_VERSE_GAP_MS, ms).apply()
+            return ms
+        }
 
         // Home page background (forest-deep, #0d1f14 — see Home.css). Used to tint the
         // media notification card so it matches the app's identity.
@@ -282,6 +295,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         createNotificationChannel()
         buildMediaSession()
         buildPlayer()
+        player?.setVerseGap(prefs.getLong(KEY_VERSE_GAP_MS, 0L))
         // Advertise the transport actions so the car's play button works on cold start, but keep
         // the state STATE_NONE (not STATE_PAUSED) and publish NO metadata yet. A fresh session that
         // reports "something paused" with a title makes Android Auto open straight into the
@@ -724,6 +738,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     fun nativeSeek(positionMs: Long) { player?.seekTo(positionMs) }
     @androidx.media3.common.util.UnstableApi
     fun nativeSetSpeed(speed: Float) { player?.setPlaybackSpeed(speed) }
+    /** Apply a silence-after-verse setting [saveVerseGap] stored. */
+    @androidx.media3.common.util.UnstableApi
+    fun nativeSetVerseGap(ms: Long) { player?.setVerseGap(ms) }
 
     /**
      * Cold-start play: JS is not driving yet. Start the persisted flat queue directly

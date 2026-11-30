@@ -10,6 +10,7 @@ const PREFS: PlaybackPrefs = {
   playbackRate: 1.25,
   repeatVerse: 2,
   repeatRange: 3,
+  verseGap: 5,
 };
 
 function makeQueue(currentVerse: string | null) {
@@ -19,6 +20,7 @@ function makeQueue(currentVerse: string | null) {
     setPlaybackRate: jest.fn(),
     setRepeatVerse: jest.fn(),
     setRepeatRange: jest.fn(),
+    setVerseGap: jest.fn(),
   };
 }
 
@@ -47,6 +49,7 @@ describe("opening the playback sheet", () => {
     expect(queue.setPlaybackRate).not.toHaveBeenCalled();
     expect(queue.setRepeatVerse).not.toHaveBeenCalled();
     expect(queue.setRepeatRange).not.toHaveBeenCalled();
+    expect(queue.setVerseGap).not.toHaveBeenCalled();
   });
 
   it("gets the queue ready with the saved settings when nothing is playing", () => {
@@ -56,6 +59,7 @@ describe("opening the playback sheet", () => {
     expect(queue.setPlaybackRate).toHaveBeenCalledWith(1.25);
     expect(queue.setRepeatVerse).toHaveBeenCalledWith(2);
     expect(queue.setRepeatRange).toHaveBeenCalledWith(3);
+    expect(queue.setVerseGap).toHaveBeenCalledWith(5);
   });
 
   it("does not apply settings again on a re-render", () => {
@@ -82,5 +86,13 @@ describe("changing a setting while a session is playing", () => {
     expect(queue.setPlaybackRate).toHaveBeenCalledWith(1.5);
     expect(queue.setReciter).not.toHaveBeenCalled();
     expect(queue.setRepeatRange).not.toHaveBeenCalled();
+  });
+
+  it("applies a new pause between verses to the session that is playing", () => {
+    const queue = makeQueue("2:144");
+    render(queue, PREFS);
+    render(queue, { ...PREFS, verseGap: "ayah" });
+    expect(queue.setVerseGap).toHaveBeenCalledTimes(1);
+    expect(queue.setVerseGap).toHaveBeenCalledWith("ayah");
   });
 });

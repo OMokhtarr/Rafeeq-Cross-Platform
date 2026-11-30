@@ -16,6 +16,10 @@ import {
   getNativeFileUri,
   ensureCachedFile,
   hasCachedFile,
+  getCachedFileCountsPerSurah,
+  countCachedFiles,
+  deleteCachedSurahFiles,
+  clearAllCachedFiles,
 } from "./audio-file-cache.service";
 import { isTracked } from "../sync/sync-state.service";
 import { bootstrapResource } from "../sync/content-sync.service";
@@ -131,12 +135,27 @@ export async function downloadAndCache(
   return true;
 }
 
+/** Delete all saved audio, for every reciter. */
 export async function clearAllCachedAudio(): Promise<void> {
+  if (usesFileCache()) await clearAllCachedFiles();
   await idb.clear(STORE);
 }
 
+/** Saved verses across every reciter. */
 export async function countCachedAudio(): Promise<number> {
+  if (usesFileCache()) return countCachedFiles();
   return idb.count(STORE);
+}
+
+/** Delete one surah's saved audio for one reciter. */
+export async function deleteCachedSurah(reciter: string, sura: number): Promise<void> {
+  if (usesFileCache()) {
+    await deleteCachedSurahFiles(reciter, sura);
+    return;
+  }
+  const prefix = `${reciter}:${sura}:`;
+  const keys = await idb.getAllKeys(STORE);
+  await Promise.all(keys.filter((k) => k.startsWith(prefix)).map((k) => idb.delete(STORE, k)));
 }
 
 /**
@@ -146,6 +165,7 @@ export async function countCachedAudio(): Promise<number> {
 export async function getCachedCountsPerSurah(
   reciter: string,
 ): Promise<Record<number, number>> {
+  if (usesFileCache()) return getCachedFileCountsPerSurah(reciter);
   const keys = await idb.getAllKeys(STORE);
   const prefix = `${reciter}:`;
   const counts: Record<number, number> = {};

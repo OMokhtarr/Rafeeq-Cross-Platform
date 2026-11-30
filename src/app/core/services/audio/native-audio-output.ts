@@ -175,6 +175,11 @@ export function nativeSetSpeed(speed: number): void {
   void DrivingMode.nativeSetSpeed({ speed }).catch(() => {});
 }
 
+/** The silence after every verse: seconds (0 = none), or "ayah" for the verse's own length. */
+export function nativeSetVerseGap(gap: number | "ayah"): void {
+  void DrivingMode.nativeSetVerseGap({ seconds: gap === "ayah" ? -1 : gap }).catch(() => {});
+}
+
 /** Read the native player's position so the brain can re-sync after the WebView was frozen
  *  (phone locked) while native kept advancing the range. */
 export async function nativeGetState(): Promise<{
