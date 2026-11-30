@@ -11,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.SilenceMediaSource
 
 /**
  * RafeeqPlayer — the "dumb" native playback engine.
@@ -85,6 +86,14 @@ class RafeeqPlayer(
     // this callback fires instead of the normal onEnded/advance, then is cleared.
     private var introCallback: (() -> Unit)? = null
 
+    // Silence after every verse, so the listener can repeat it after the reciter: ms, 0 = none,
+    // GAP_VERSE_LENGTH = as long as the verse itself. Main thread only.
+    private var verseGapMs: Long = 0L
+    // True while that silence plays. It is a real (silent) track, so ExoPlayer keeps "playing"
+    // through it: pause/resume, the notification and a locked screen all behave as mid-verse,
+    // and the verse-end (onEnded, the brain's watchdog, the cold self-advance) only follows it.
+    private var inGap = false
+
     private val positionPoller = object : Runnable {
         override fun run() {
             val p = player ?: return
@@ -94,7 +103,8 @@ class RafeeqPlayer(
             cachedIsPlaying = p.isPlaying
             cachedPlaybackState = p.playbackState
             cachedHasMediaItem = p.currentMediaItem != null
-            if (p.isPlaying) {
+            // The gap is not part of the verse, so its position must not reach the range bar.
+            if (p.isPlaying && !inGap) {
                 val dur = if (p.duration == C.TIME_UNSET) 0L else p.duration
                 callbacks.onPosition(p.currentPosition, dur)
             }
@@ -136,6 +146,15 @@ class RafeeqPlayer(
                         Log.d("RafeeqPlayer", "intro ended")
                         intro()
                         return
+                    }
+                    if (inGap) {
+                        inGap = false
+                    } else {
+                        val gapUs = gapDurationUs()
+                        if (gapUs > 0) {
+                            startGap(gapUs)
+                            return
+                        }
                     }
                     Log.d("RafeeqPlayer", "track ended index=$currentIndex")
                     callbacks.onEnded(currentIndex)
@@ -212,6 +231,7 @@ class RafeeqPlayer(
     fun playIntro(source: String, onComplete: () -> Unit) {
         main.post {
             coldList = emptyList()
+            inGap = false
             introCallback = onComplete
             val p = ensurePlayer()
             p.setMediaItem(MediaItem.fromUri(Uri.parse(source)))
@@ -274,6 +294,30 @@ class RafeeqPlayer(
     /** True while a one-shot intro (bismillah) is loaded rather than a queue verse. Main thread. */
     fun isPlayingIntro(): Boolean = introCallback != null
 
+    /** Set the silence after every verse: ms, 0 = none, [GAP_VERSE_LENGTH] = the verse's length. */
+    fun setVerseGap(ms: Long) = main.post { verseGapMs = ms }
+
+    /** How long the silence after the verse that just ended lasts, in media time (µs). Silence
+     *  plays at the current speed too, so a fixed gap is stretched by it to keep its wall-clock
+     *  length, while a verse-length gap already takes exactly as long as the verse did. */
+    private fun gapDurationUs(): Long {
+        val p = player ?: return 0L
+        if (verseGapMs == GAP_VERSE_LENGTH) {
+            val dur = p.duration
+            return if (dur == C.TIME_UNSET || dur <= 0) 0L else dur * 1000L
+        }
+        if (verseGapMs <= 0) return 0L
+        return (verseGapMs * 1000L * p.playbackParameters.speed).toLong()
+    }
+
+    private fun startGap(durationUs: Long) {
+        val p = player ?: return
+        Log.d("RafeeqPlayer", "gap after index=$currentIndex for ${durationUs / 1000}ms")
+        inGap = true
+        p.setMediaSource(SilenceMediaSource(durationUs))
+        p.prepare()
+    }
+
     private fun loadInternal(
         sources: List<String>,
         index: Int,
@@ -281,6 +325,8 @@ class RafeeqPlayer(
         indexOverride: Int? = null,
     ) {
         val p = ensurePlayer()
+        // Loading a track (next verse, skip, jump) replaces any silence still running.
+        inGap = false
         currentIndex = indexOverride ?: index
         var src = sources.getOrNull(index)
         // Skip empty entries (a verse whose URL couldn't be resolved when the cold queue
@@ -317,6 +363,7 @@ class RafeeqPlayer(
         coldList = emptyList()
         coldRepeatRange = -1 to -1
         introCallback = null
+        inGap = false
         player?.stop()
         player?.clearMediaItems()
         cachedIsPlaying = false
@@ -349,10 +396,16 @@ class RafeeqPlayer(
     /** The index of the track currently loaded (within the cold list or single load). */
     fun currentIndex(): Int = currentIndex
 
+    companion object {
+        /** [setVerseGap] value for a silence as long as the verse that just played. */
+        const val GAP_VERSE_LENGTH = -1L
+    }
+
     fun release() = main.post {
         main.removeCallbacks(positionPoller)
         player?.release()
         player = null
+        inGap = false
         coldList = emptyList()
         cachedIsPlaying = false
         cachedHasMediaItem = false

@@ -152,6 +152,9 @@ export interface DrivingModePlugin {
   nativeStop(): Promise<void>;
   nativeSeek(options: { positionMs: number }): Promise<void>;
   nativeSetSpeed(options: { speed: number }): Promise<void>;
+  /** Silence the native player holds after every verse: seconds, 0 = none, -1 = as long as the
+   *  verse itself. Persisted natively so car playback keeps it with the app closed. */
+  nativeSetVerseGap(options: { seconds: number }): Promise<void>;
 
   /** Read the native player's position so the brain can re-sync after the WebView was frozen
    *  (phone locked) while native kept advancing the range. */
@@ -198,6 +201,7 @@ export const DrivingMode = registerPlugin<DrivingModePlugin>("RafeeqAuto", {
     nativeStop: async () => {},
     nativeSeek: async () => {},
     nativeSetSpeed: async () => {},
+    nativeSetVerseGap: async () => {},
     getNativeState: async () => ({
       nativeDriving: false,
       coldIndex: -1,

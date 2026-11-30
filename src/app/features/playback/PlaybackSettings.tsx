@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { IonPage, IonContent } from "@ionic/react";
 import { useHistory, useLocation } from "react-router-dom";
 import { useLang } from "../../core/context/LanguageContext";
@@ -7,11 +7,13 @@ import { usePlayback } from "../../core/context/PlaybackContext";
 import InlineSelect from "../../shared/components/inline-select/InlineSelect";
 import {
   type RepeatMode,
+  type VerseGap,
   type VerseKey,
 } from "../../core/hooks/usePlaybackQueue";
 import {
   countCachedAudio,
   clearAllCachedAudio,
+  deleteCachedSurah,
   downloadAndCache,
   getCachedCountsPerSurah,
 } from "../../core/services/audio/audio-cache.service";
@@ -47,15 +49,16 @@ import "./PlaybackSettings.css";
 const SETTINGS_KEY = "rafiq_settings_v1";
 
 type StoredPlaybackPrefs = PlaybackPrefs;
+type BasePrefs = Omit<PlaybackPrefs, "verseGap">;
 
-const DEFAULT_PREFS: StoredPlaybackPrefs = {
+const DEFAULT_PREFS: BasePrefs = {
   reciter: "4",
   playbackRate: 1,
   repeatVerse: 1,
   repeatRange: "loop",
 };
 
-function loadPrefs(): StoredPlaybackPrefs {
+function loadPrefs(): BasePrefs {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
@@ -86,6 +89,61 @@ function savePrefs(p: Partial<StoredPlaybackPrefs>) {
 }
 
 type VerseKeyLocal = VerseKey;
+
+const MAX_REPEAT = 20;
+const GAP_OPTIONS: VerseGap[] = [0, 2, 5, 10, "ayah"];
+const CUSTOM_RANGE_KEY = "playbackCustomRange";
+
+interface CustomRange {
+  start: VerseKeyLocal;
+  end: VerseKeyLocal;
+}
+
+function readSettings(): Record<string, unknown> {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    const s = raw ? JSON.parse(raw) : {};
+    return s && typeof s === "object" ? s : {};
+  } catch {
+    return {};
+  }
+}
+
+/** A saved repeat count in range (older builds offered 1..3), or "loop". */
+function cleanRepeat(v: unknown, fallback: RepeatMode): RepeatMode {
+  if (v === "loop") return "loop";
+  if (typeof v === "number" && Number.isFinite(v)) {
+    return Math.min(MAX_REPEAT, Math.max(1, Math.round(v)));
+  }
+  return fallback;
+}
+
+function isVerseKey(v: unknown): v is VerseKeyLocal {
+  const k = v as VerseKeyLocal | null;
+  return !!k && Number.isInteger(k.sura) && Number.isInteger(k.aya);
+}
+
+function loadCustomRange(): CustomRange | null {
+  const r = readSettings()[CUSTOM_RANGE_KEY] as CustomRange | undefined;
+  return r && isVerseKey(r.start) && isVerseKey(r.end) ? { start: r.start, end: r.end } : null;
+}
+
+function loadAllPrefs(): StoredPlaybackPrefs {
+  const base = loadPrefs();
+  const gap = readSettings().verseGap;
+  return {
+    ...base,
+    repeatVerse: cleanRepeat(base.repeatVerse, DEFAULT_PREFS.repeatVerse),
+    repeatRange: cleanRepeat(base.repeatRange, DEFAULT_PREFS.repeatRange),
+    verseGap: GAP_OPTIONS.includes(gap as VerseGap) ? (gap as VerseGap) : 0,
+  };
+}
+
+function saveCustomRange(r: CustomRange) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), [CUSTOM_RANGE_KEY]: r }));
+  } catch {}
+}
 
 // Localized labels for a recitation style, so the dropdown distinguishes otherwise-identical
 // reciter names (e.g. Al-Minshawi has both a Murattal and a Mujawwad recording). The API returns
@@ -208,7 +266,14 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
     // seed the useState initializers below), so only location.search is a dependency here.
   }, [location.search]);
 
-  const [prefs, setPrefs] = useState<StoredPlaybackPrefs>(loadPrefs);
+  const [prefs, setPrefs] = useState<StoredPlaybackPrefs>(loadAllPrefs);
+  // The range the user last set with the verse pickers, offered again as a quick pick.
+  const [customRange, setCustomRange] = useState<CustomRange | null>(loadCustomRange);
+  // The count each repeat goes back to when "loop" is switched off.
+  const lastCountRef = useRef({
+    repeatVerse: typeof prefs.repeatVerse === "number" ? prefs.repeatVerse : 1,
+    repeatRange: typeof prefs.repeatRange === "number" ? prefs.repeatRange : 1,
+  });
   const [startVerse, setStartVerse] = useState<VerseKeyLocal>(() =>
     pageStart(startPageQuery),
   );
@@ -229,10 +294,18 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
     Record<number, SurahDownloadState>
   >({});
   const [cachedCounts, setCachedCounts] = useState<Record<number, number>>({});
+  // Saved verses across every reciter: what "Clear all" removes.
+  const [totalCached, setTotalCached] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const refreshCachedCounts = (reciter: string) => {
+    getCachedCountsPerSurah(reciter).then(setCachedCounts).catch(() => {});
+    countCachedAudio().then(setTotalCached).catch(() => {});
+  };
 
   useEffect(() => {
     if (!downloadsOpen) return;
-    getCachedCountsPerSurah(prefs.reciter).then(setCachedCounts).catch(() => {});
+    refreshCachedCounts(prefs.reciter);
   }, [downloadsOpen, prefs.reciter]);
 
   // Dynamic reciters
@@ -360,6 +433,29 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
     setEndVerse(getRubEnd(r));
     setActiveQuick("rub");
   };
+  const pickVerses = (start: VerseKeyLocal, end: VerseKeyLocal) => {
+    setStartVerse(start);
+    setEndVerse(end);
+    const range = { start, end };
+    setCustomRange(range);
+    saveCustomRange(range);
+    setActiveQuick("custom");
+  };
+  const setRangeToCustom = () => {
+    if (!customRange) return;
+    setStartVerse(customRange.start);
+    setEndVerse(customRange.end);
+    setActiveQuick("custom");
+  };
+  const formatRange = ({ start, end }: CustomRange) => {
+    const num = (n: number) => (lang === "ar" ? toHindiNumbers(n) : String(n));
+    const name = (sura: number) =>
+      lang === "ar" ? getSurahNameArabic(sura) : getSurahNameEnglish(sura);
+    return start.sura === end.sura
+      ? `${name(start.sura)} ${num(start.aya)}–${num(end.aya)}`
+      : `${name(start.sura)} ${num(start.aya)} – ${name(end.sura)} ${num(end.aya)}`;
+  };
+
   const setRangeToAll = () => {
     setStartVerse({ sura: 1, aya: 1 });
     setEndVerse({ sura: 114, aya: 6 });
@@ -425,7 +521,12 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
       delete next[sura]?.abortController;
       return next;
     });
-    getCachedCountsPerSurah(prefs.reciter).then(setCachedCounts).catch(() => {});
+    refreshCachedCounts(prefs.reciter);
+  };
+
+  const deleteSurahAudio = async (sura: number) => {
+    await deleteCachedSurah(prefs.reciter, sura).catch(() => {});
+    refreshCachedCounts(prefs.reciter);
   };
 
   const cancelSurahDownload = (sura: number) => {
@@ -438,9 +539,12 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
   };
 
   const handleClearCache = async () => {
-    await clearAllCachedAudio();
+    setConfirmClear(false);
+    Object.values(surahDownloads).forEach((d) => d.abortController?.abort());
+    await clearAllCachedAudio().catch(() => {});
     setSurahDownloads({});
     setCachedCounts({});
+    setTotalCached(0);
   };
 
   const surahPickerOptions = useMemo(
@@ -467,10 +571,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
         <InlineSelect
           value={String(value.sura)}
           options={surahPickerOptions.map((o) => ({ value: String(o.value), label: o.label }))}
-          onChange={(v) => {
-            setActiveQuick(null);
-            onChange({ sura: parseInt(v, 10), aya: 1 });
-          }}
+          onChange={(v) => onChange({ sura: parseInt(v, 10), aya: 1 })}
           night={isNight}
         />
         <span className="pb-verse-sep">:</span>
@@ -480,10 +581,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
             value: String(aya),
             label: lang === "ar" ? toHindiNumbers(aya) : String(aya),
           }))}
-          onChange={(v) => {
-            setActiveQuick(null);
-            onChange({ sura: value.sura, aya: parseInt(v, 10) || 1 });
-          }}
+          onChange={(v) => onChange({ sura: value.sura, aya: parseInt(v, 10) || 1 })}
           night={isNight}
         />
       </div>
@@ -505,26 +603,83 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
     </div>
   );
 
-  const renderRepeatBtns = (
-    value: RepeatMode,
-    onChange: (m: RepeatMode) => void,
-  ) => {
-    const choices: RepeatMode[] = [1, 2, 3, "loop"];
+  const renderRepeatStepper = (key: "repeatVerse" | "repeatRange", label: string) => {
+    const value = prefs[key];
+    const looping = value === "loop";
+    const count = looping ? lastCountRef.current[key] : value;
+    const setCount = (n: number) => {
+      const c = Math.min(MAX_REPEAT, Math.max(1, n));
+      lastCountRef.current[key] = c;
+      updatePref(key, c);
+    };
     return (
-      <div className="pb-segmented pb-segmented--inline">
-        {choices.map((c) => (
+      <div className="pb-ctrl-row" data-repeat={key}>
+        <span className="pb-ctrl-label">{label}</span>
+        <div className="pb-repeat">
+          <div className={"pb-stepper" + (looping ? " is-off" : "")}>
+            <button
+              type="button"
+              className="pb-step-btn"
+              aria-label={tp.decrease}
+              disabled={looping || count <= 1}
+              onClick={() => setCount(count - 1)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <span className="pb-step-value" aria-live="polite">
+              {tp.times(count)}
+            </span>
+            <button
+              type="button"
+              className="pb-step-btn"
+              aria-label={tp.increase}
+              disabled={looping || count >= MAX_REPEAT}
+              onClick={() => setCount(count + 1)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
           <button
-            key={String(c)}
             type="button"
-            className={"pb-seg-btn" + (value === c ? " is-active" : "")}
-            onClick={() => onChange(c)}
+            className={"pb-seg-btn" + (looping ? " is-active" : "")}
+            aria-pressed={looping}
+            onClick={() => updatePref(key, looping ? count : "loop")}
           >
-            {c === "loop" ? tp.loop : tp.times(c as number)}
+            {tp.loop}
           </button>
-        ))}
+        </div>
       </div>
     );
   };
+
+  const renderGapBtns = () => (
+    <div className="pb-ctrl-row pb-ctrl-row--stacked">
+      <div className="pb-ctrl-text">
+        <span className="pb-ctrl-label">{tp.verseGap}</span>
+        <span className="pb-ctrl-hint">{tp.verseGapHint}</span>
+      </div>
+      <div className="pb-segmented pb-segmented--inline pb-segmented--fill">
+        {GAP_OPTIONS.map((g) => (
+          <button
+            key={String(g)}
+            type="button"
+            className={"pb-seg-btn" + (prefs.verseGap === g ? " is-active" : "")}
+            onClick={() => updatePref("verseGap", g)}
+          >
+            {g === 0
+              ? tp.verseGapOff
+              : g === "ayah"
+              ? tp.verseGapAyah
+              : tp.verseGapSeconds(lang === "ar" ? toHindiNumbers(g) : String(g))}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const playingLabel = queue.state.currentVerse
     ? `${tp.nowPlaying}: ${queue.state.currentVerse}`
@@ -614,32 +769,82 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      className={`pb-mini-btn${isFullyCached ? " pb-mini-btn--done" : ""}${nightCls}`}
-                      onClick={() =>
-                        startSurahDownload(sura.value, sura.versesCount)
-                      }
-                    >
-                      {isFullyCached ? tp.downloadRedownload : tp.downloadStart}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={`pb-mini-btn${isFullyCached ? " pb-mini-btn--done" : ""}${nightCls}`}
+                        onClick={() =>
+                          startSurahDownload(sura.value, sura.versesCount)
+                        }
+                      >
+                        {isFullyCached
+                          ? tp.downloadRedownload
+                          : cachedCount > 0
+                          ? tp.downloadContinue
+                          : tp.downloadSurah}
+                      </button>
+                      {cachedCount > 0 && (
+                        <button
+                          type="button"
+                          className="pb-icon-btn"
+                          aria-label={tp.downloadDeleteSurah(sura.label)}
+                          onClick={() => deleteSurahAudio(sura.value)}
+                        >
+                          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                          </svg>
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="pb-footer">
+        <div className="pb-footer pb-footer--downloads">
+          <span className="pb-saved-count">
+            {totalCached > 0 ? tp.downloadSavedCount(totalCached) : tp.downloadEmpty}
+          </span>
           <button
             type="button"
             className={`pb-cta pb-cta-ghost${nightCls}`}
-            onClick={handleClearCache}
-            disabled={Object.keys(surahDownloads).length === 0}
+            onClick={() => setConfirmClear(true)}
+            disabled={totalCached === 0}
           >
-            {tp.downloadClear}
+            {tp.downloadClearAll}
           </button>
         </div>
       </div>
+      {confirmClear && (
+        <div className="pb-confirm-backdrop" onClick={() => setConfirmClear(false)}>
+          <div
+            className="pb-confirm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pb-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="pb-confirm-title" className="pb-confirm-title">
+              {tp.downloadClearConfirmTitle}
+            </h2>
+            <p className="pb-confirm-body">{tp.downloadClearConfirmBody(totalCached)}</p>
+            <div className="pb-confirm-actions">
+              <button
+                type="button"
+                className="pb-cta pb-cta-ghost"
+                autoFocus
+                onClick={() => setConfirmClear(false)}
+              >
+                {tp.cancel}
+              </button>
+              <button type="button" className="pb-cta pb-cta-warn" onClick={handleClearCache}>
+                {tp.downloadClearConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   ) : (
     // Main settings
@@ -684,13 +889,13 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               <label className={`pb-row-label${nightCls}`}>
                 {tp.startingVerse}
               </label>
-              {renderVersePicker(startVerse, setStartVerse)}
+              {renderVersePicker(startVerse, (v) => pickVerses(v, endVerse))}
             </div>
             <div className="pb-row">
               <label className={`pb-row-label${nightCls}`}>
                 {tp.endingVerse}
               </label>
-              {renderVersePicker(endVerse, setEndVerse)}
+              {renderVersePicker(endVerse, (v) => pickVerses(startVerse, v))}
             </div>
           </div>
         </section>
@@ -723,14 +928,9 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               <span className="pb-ctrl-label">{tp.playSpeed}</span>
               {renderSpeedBtns()}
             </div>
-            <div className="pb-ctrl-row">
-              <span className="pb-ctrl-label">{tp.playEachVerse}</span>
-              {renderRepeatBtns(prefs.repeatVerse, (m) => updatePref("repeatVerse", m))}
-            </div>
-            <div className="pb-ctrl-row">
-              <span className="pb-ctrl-label">{tp.playTheRange}</span>
-              {renderRepeatBtns(prefs.repeatRange, (m) => updatePref("repeatRange", m))}
-            </div>
+            {renderRepeatStepper("repeatVerse", tp.playEachVerse)}
+            {renderRepeatStepper("repeatRange", tp.playTheRange)}
+            {renderGapBtns()}
           </div>
         </section>
 
@@ -822,6 +1022,19 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               {...quickTap(setRangeToAll)}
             >
               {tp.quickAll}
+            </button>
+            <button
+              type="button"
+              className={`pb-seg-btn pb-seg-btn--custom${nightCls}${
+                activeQuick === "custom" ? " is-active" : ""
+              }`}
+              disabled={!customRange}
+              {...quickTap(setRangeToCustom)}
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+              <span>{customRange ? tp.quickCustom(formatRange(customRange)) : tp.quickCustomEmpty}</span>
             </button>
           </div>
         </section>

@@ -368,6 +368,14 @@ class RafeeqAutoPlugin : Plugin() {
         call.resolve()
     }
 
+    @androidx.media3.common.util.UnstableApi
+    @PluginMethod
+    fun nativeSetVerseGap(call: PluginCall) {
+        val ms = RafeeqMediaService.saveVerseGap(context, call.getDouble("seconds") ?: 0.0)
+        RafeeqMediaService.instance?.nativeSetVerseGap(ms)
+        call.resolve()
+    }
+
     /**
      * Report the native player's current position so the JS brain can re-sync after the WebView
      * was frozen (phone locked / backgrounded) while native kept advancing the range. Returns:

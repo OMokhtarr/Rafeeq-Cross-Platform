@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type {
   PlaybackControls,
   RepeatMode,
+  VerseGap,
 } from "../../core/hooks/usePlaybackQueue";
 
 export interface PlaybackPrefs {
@@ -9,11 +10,12 @@ export interface PlaybackPrefs {
   playbackRate: number;
   repeatVerse: RepeatMode;
   repeatRange: RepeatMode;
+  verseGap: VerseGap;
 }
 
 type PrefSetters = Pick<
   PlaybackControls,
-  "setReciter" | "setPlaybackRate" | "setRepeatVerse" | "setRepeatRange"
+  "setReciter" | "setPlaybackRate" | "setRepeatVerse" | "setRepeatRange" | "setVerseGap"
 >;
 
 /** Give the queue every saved setting, for a queue the user is about to start from the sheet. */
@@ -22,6 +24,7 @@ export function applyPlaybackPrefs(queue: PrefSetters, prefs: PlaybackPrefs): vo
   queue.setPlaybackRate(prefs.playbackRate);
   queue.setRepeatVerse(prefs.repeatVerse);
   queue.setRepeatRange(prefs.repeatRange);
+  queue.setVerseGap(prefs.verseGap);
 }
 
 /** Apply [value] when it changes, and on mount unless [alreadyInEffect]. */
@@ -49,4 +52,5 @@ export function useApplyPlaybackPrefs(
   useApplyOnChange(prefs.playbackRate, queue.setPlaybackRate, sessionActive);
   useApplyOnChange(prefs.repeatVerse, queue.setRepeatVerse, sessionActive);
   useApplyOnChange(prefs.repeatRange, queue.setRepeatRange, sessionActive);
+  useApplyOnChange(prefs.verseGap, queue.setVerseGap, sessionActive);
 }

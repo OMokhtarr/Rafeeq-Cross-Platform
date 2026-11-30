@@ -30,6 +30,7 @@ jest.mock("../../../core/context/PlaybackContext", () => {
     setPlaybackRate: noop,
     setRepeatVerse: noop,
     setRepeatRange: noop,
+    setVerseGap: noop,
   };
   return { usePlayback: () => queue };
 });
@@ -41,6 +42,7 @@ jest.mock("../../../core/services/api/quran-api.client", () => ({ fetchRecitatio
 jest.mock("../../../core/services/audio/audio-cache.service", () => ({
   countCachedAudio: async () => 0,
   clearAllCachedAudio: async () => {},
+  deleteCachedSurah: async () => {},
   downloadAndCache: async () => {},
   getCachedCountsPerSurah: async () => ({}),
 }));
