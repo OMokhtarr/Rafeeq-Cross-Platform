@@ -172,6 +172,12 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     // returns to it after 2). Normal-and-faster only; no slow speeds.
     private val SPEED_CYCLE = listOf(1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
 
+    // The speed button's action id is this prefix + the current speed label ("cycleSpeed_1.25x").
+    // A new id per speed makes Android Auto treat each speed as a new button and draw its icon
+    // fresh, so the needle can't stick on an icon it cached for the old speed. onCustomAction
+    // matches the prefix, so any speed's id cycles.
+    private val SPEED_ACTION_PREFIX = "cycleSpeed_"
+
     /** The next speed in the cycle after the current one (wraps around). */
     private fun nextSpeedInCycle(): Float {
         val i = SPEED_CYCLE.indexOfFirst { kotlin.math.abs(it - currentSpeed) < 0.01f }
@@ -184,6 +190,16 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         else s.toString().trimEnd('0').trimEnd('.')
         return "${txt}x"
     }
+
+    // Gauge icons whose needle points at each speed in SPEED_CYCLE: 1x far left .. 2x far right.
+    private val SPEED_ICONS = intArrayOf(
+        R.drawable.ic_speed_100, R.drawable.ic_speed_125, R.drawable.ic_speed_150,
+        R.drawable.ic_speed_175, R.drawable.ic_speed_200,
+    )
+
+    /** The gauge icon whose needle shows speed [s] (nearest 0.25x step, clamped to 1x..2x). */
+    private fun speedIcon(s: Float): Int =
+        SPEED_ICONS[Math.round((s - 1f) / 0.25f).coerceIn(0, SPEED_ICONS.lastIndex)]
 
     // The surah being played by the NATIVE cold-start path (no JS brain). Non-zero only when
     // native is the playback driver; used to recompute the current page from the player's
@@ -1206,9 +1222,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     private fun buildPageCustomActions(): List<PlaybackStateCompat.CustomAction> {
         val actions = mutableListOf<PlaybackStateCompat.CustomAction>()
         // Speed button FIRST so it's guaranteed visible even where a head unit caps the custom-
-        // action row (~3–4). Icon is a speedometer (ic_speed); the label shows the CURRENT speed
-        // ("1x".."2x") — though some cars hide custom-action labels and show only the icon.
-        // onCustomAction matches by action id, not position.
+        // action row (~3–4). Icon is a speedometer whose needle points at the CURRENT speed
+        // (speedIcon), and the label shows it as text ("1x".."2x") — some cars hide custom-action
+        // labels and show only the icon, so the needle is what tells the driver the speed there.
+        // onCustomAction matches by action id (SPEED_ACTION_PREFIX), not position.
         //
         // CAR ONLY. Android 13+ builds the phone's media notification from these custom actions
         // rather than from buildNotification()'s NotificationCompat actions, so a speed button in
@@ -1216,7 +1233,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // stays settable in-app on the phone; here it appears only while projecting to a car.
         if (carConnected) {
             actions.add(
-                PlaybackStateCompat.CustomAction.Builder("cycleSpeed", speedLabel(currentSpeed), R.drawable.ic_speed).build()
+                PlaybackStateCompat.CustomAction.Builder(
+                    SPEED_ACTION_PREFIX + speedLabel(currentSpeed), speedLabel(currentSpeed), speedIcon(currentSpeed)
+                ).build()
             )
         }
         if (pageMarkers.size > 1) {
@@ -1944,7 +1963,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     publishPlaybackState(player?.isPlaying() == true, nativeCumulativePositionMs())
                 }
             }
-            if (action == "cycleSpeed") {
+            if (action.startsWith(SPEED_ACTION_PREFIX)) {
                 // Cycle to the next speed and apply it to the native player right away (works in
                 // both modes — ExoPlayer is the output whether or not the brain is driving).
                 currentSpeed = nextSpeedInCycle()
@@ -1952,7 +1971,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 // Tell the JS brain so the in-app playback rate + settings follow the car change.
                 // (When JS isn't alive this simply no-ops; native already applied the speed.)
                 dispatchCarEvent("setSpeed", positionMs = (currentSpeed * 1000f).toLong())
-                // Rebuild the buttons so the speed label updates immediately, and republish.
+                // Rebuild the buttons so the speed label + gauge needle update immediately, and republish.
                 currentCustomActions = buildPageCustomActions()
                 if (jsDriving) {
                     // JS owns position/duration while driving; just refresh the actions on the

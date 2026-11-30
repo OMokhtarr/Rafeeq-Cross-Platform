@@ -68,8 +68,9 @@ function loadPrefs(): BasePrefs {
       }
       return {
         reciter: s.reciter ?? DEFAULT_PREFS.reciter,
+        // Slow speeds (0.5x / 0.75x) were dropped; a saved one plays at normal speed.
         playbackRate:
-          typeof s.playbackRate === "number"
+          typeof s.playbackRate === "number" && s.playbackRate >= 1
             ? s.playbackRate
             : DEFAULT_PREFS.playbackRate,
         repeatVerse: s.repeatVerse ?? DEFAULT_PREFS.repeatVerse,
@@ -212,7 +213,8 @@ function pageEnd(page: number): VerseKeyLocal {
   return { sura: prevSura, aya: ch ? ch.verses_count : 1 };
 }
 
-const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 1.75];
+// Normal-and-faster only (no slow speeds), matching the car's speed button.
+const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75];
 
 interface SurahDownloadState {
   total: number;

@@ -154,6 +154,23 @@ it("prepares the saved reciter when the sheet opens with nothing playing", () =>
   expect(queue.setReciter).toHaveBeenCalledWith("4");
 });
 
+describe("speed", () => {
+  const speedButtons = () => buttons().filter((b) => /^\d+(\.\d+)?x$/.test(b.textContent ?? ""));
+  const setPlaybackRate = (queue as unknown as { setPlaybackRate: jest.Mock }).setPlaybackRate;
+
+  it("offers normal-and-faster speeds only", () => {
+    renderSheet();
+    expect(speedButtons().map((b) => b.textContent)).toEqual(["1x", "1.25x", "1.5x", "1.75x"]);
+  });
+
+  it("plays a slow speed saved before slow speeds were dropped at 1x", () => {
+    localStorage.setItem("rafiq_settings_v1", JSON.stringify({ reciter: "4", playbackRate: 0.75 }));
+    renderSheet();
+    expect(speedButtons().find((b) => b.classList.contains("is-active"))?.textContent).toBe("1x");
+    expect(setPlaybackRate).toHaveBeenLastCalledWith(1);
+  });
+});
+
 it("starts a new queue in the reciter the sheet shows, after the old session ended under it", async () => {
   queue.state.currentVerse = "2:144";
   renderSheet();
