@@ -1,53 +1,36 @@
 # TODO
 
-## Next up (as of 10 Nov 2026)
+Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
 
-Sign-in, Pro sync, the Android Auto session fixes and Feelings shipped in
-versionCode 19 (1.1.0), built and uploaded. The device checks, including the
-car ones, have passed. The details are in the sections below.
+## Next up
 
-1. [ ] **Supabase Free to Pro** before real subscribers' data builds up (Free
-       has no backups). Deferred by the owner on 7 Nov 2026; still needed
-       before subscribers' synced data grows.
-2. [ ] **Later**: turn on the Pro gate (`REACT_APP_PRO_GATE=on`, then the
-       broker's `REQUIRE_PRO="true"` and deploy). Apple sign-in and the rest
+1. [ ] **Supabase Free to Pro** before subscribers' synced data builds up
+       (Free has no backups; `sync_items` holds subscribers' notes,
+       bookmarks, progress and settings). Deferred by the owner on 7 Nov 2026.
+2. [ ] **Later**: turn on the Pro gate (below). Apple sign-in and the rest
        of the iPhone work are in `APPLE-TODO.md`.
 
 ## Rafeeq Pro launch (RevenueCat)
 
-Code is done and merged; Play products, the RevenueCat link, keys, Worker
-secret and store forms are all set up. What's left is testing and launch, in
-this order. Full detail in `PLAY-CONSOLE-PREP.md` §9.
+In this order. Full detail in `PLAY-CONSOLE-PREP.md` §6.
 
-- [ ] **Real-purchase test.** Closed-testing build with the `goog_` key and
-      the license-tester account: buy, renew, expire, reinstall + Restore,
+- [ ] **Real-purchase test.** A Play build (testing track or production)
+      with the `goog_` key and the license-tester account: buy, renew, expire, reinstall + Restore,
       Customer Center.
-- [ ] **Retention device test.** Play offers and the Customer Center mapping
-      are done (14 Nov 2026). On a device: a new buyer's paywall shows the
+- [ ] **Retention device test.** On a device: a new buyer's paywall shows the
       full price and the free trial on Yearly and Monthly (no save offer
       leaking), and Cancel → "Too expensive" shows the save offer and
       accepting it completes. The offer's eligibility is first seen > 20 days
       AND first purchase > 30 days — set both to 0 for the test, then restore.
-      Refund runbook: `PLAY-CONSOLE-PREP.md` §9 "Retention".
+      Refund runbook: `PLAY-CONSOLE-PREP.md` §6 "Retention offers".
+- [ ] **RevenueCat transfer behaviour.** Confirm a purchase stays with the
+      account that bought it (`PLAY-CONSOLE-PREP.md` §6, Accounts).
 - [ ] **Launch.** Set `REACT_APP_PRO_GATE=on` in `.env.production` (leave it
       out of `.env.local`) and release; then set `REQUIRE_PRO = "true"` in
       `token-broker/wrangler.toml` and deploy; then run
       `PRO_TOKEN=<access token of a signed-in Pro account> bash token-broker/verify-deploy.sh`
       — every check must pass. (`PRO_TOKEN` is a fresh Supabase access
       token, not a user id.)
-
-## Accounts launch (Supabase sign-in, owner setup)
-
-Sign-in is on in every build that has the Supabase URL and key (the old
-`REACT_APP_ACCOUNTS` switch is gone). Pro lives on the account, so this comes before the Pro launch above goes live. Full detail,
-the release order and the store paperwork are in `PLAY-CONSOLE-PREP.md` §2,
-§4 and §9.
-
-- [ ] **Supabase Free to Pro** before real subscribers' data accumulates (Free
-      has no backups). This now matters most for Pro sync: `sync_items` holds
-      subscribers' notes, bookmarks, progress and settings.
-- [ ] **Support runbook.** Email deletion requests:
-      `SUPABASE_URL=... ADMIN_DELETE_SECRET=... scripts/delete-account.sh <user-id | email>`.
 
 ## Later
 
