@@ -161,9 +161,8 @@ Since there is no server, `backup.service.ts` provides the cross-device path: **
 
 ### Environment
 
-Copy `.env.example` to `.env.local` and fill it in — at least
-`REACT_APP_TOKEN_BROKER_URL` and `REACT_APP_QF_CLIENT_ID`. Each variable is
-explained in the file.
+Create `.env.local` with at least `REACT_APP_TOKEN_BROKER_URL` and
+`REACT_APP_QF_CLIENT_ID`.
 
 ### Web (browser)
 

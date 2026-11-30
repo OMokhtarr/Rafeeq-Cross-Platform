@@ -10,7 +10,8 @@
 
 ## Environment
 
-- Copy `.env.example` to `.env.local` and fill it in.
+- Create `.env.local` with at least `REACT_APP_TOKEN_BROKER_URL` and
+  `REACT_APP_QF_CLIENT_ID`.
 - Release builds read `.env.production`, but `.env.local` overrides it — keep
   RevenueCat Test Store keys (`test_…`) out of any build meant for Play.
 
