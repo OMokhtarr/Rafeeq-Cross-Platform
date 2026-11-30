@@ -24,7 +24,7 @@ compatibility_date = "2026-01-15"
 # with asymmetric (ES256) JWT keys. Not a secret. While it is empty and
 # REQUIRE_PRO is "true", every speech request is refused.
 [vars]
-REQUIRE_PRO = "false"
+REQUIRE_PRO = "true"
 SUPABASE_URL = "https://fmoqvreblkfomfhpghzg.supabase.co"
 
 # Dev copy of the broker for `npm start` (browser development), deployed with
