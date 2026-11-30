@@ -3,7 +3,7 @@
 Everything needed to ship Rafeeq on iPhone. Nothing here blocks the Android
 release. There is no `ios/` project yet, and most steps need a Mac with Xcode 16+
 (Capacitor 8 wants iOS 14+ as the deployment target). Store detail lives in
-`PLAY-CONSOLE-PREP.md` §9 ("Accounts — owner setup" item 3 and "iPhone").
+`PLAY-CONSOLE-PREP.md` §6 ("iPhone").
 
 ## 1. Accounts and project
 

@@ -7,7 +7,7 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
-## 1.1.0 (versionCode 25) — not built yet
+## 1.1.0 (versionCode 25) — 2026-11-23 · live on Google Play (production)
 
 **Release name:** `25 (1.1.0)`
 

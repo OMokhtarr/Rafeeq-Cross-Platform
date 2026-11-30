@@ -138,7 +138,7 @@ Recite mode is the paid **Rafeeq Pro** feature. RevenueCat holds the
 subscription (anonymous app-user id, no login); the app shows RevenueCat's
 Paywall and Customer Center. It ships behind two switches: the app build
 flag `REACT_APP_PRO_GATE=on` and the Worker's `REQUIRE_PRO = "true"`.
-Setup and launch order are in `PLAY-CONSOLE-PREP.md` §9.
+Setup and launch order are in `PLAY-CONSOLE-PREP.md` §6.
 
 ### Audio Playback
 
