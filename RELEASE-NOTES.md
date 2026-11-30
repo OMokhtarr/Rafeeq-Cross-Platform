@@ -7,6 +7,35 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 26) — 2026-11-30
+
+**Release name:** `26 (1.1.0)`
+
+Changes since 25 (PRs #104, #105) plus the Rafeeq Pro gate
+(`REACT_APP_PRO_GATE=on`): recite mode is now subscribers-only. After this
+build is live, set `REQUIRE_PRO = "true"` on the token broker and deploy.
+
+```
+<en-US>
+• Recite mode is now part of Rafeeq Pro, with a 7-day free trial for new subscribers
+• Playback: repeat each verse or the whole range up to 20 times
+• New pause between verses, so you can repeat after the reciter
+• Your custom verse range is remembered as a quick pick
+• Manage downloads: see saved audio, delete one surah, or clear all
+• Android Auto: the speed button now shows the current speed
+</en-US>
+<ar>
+• وضع التسميع أصبح ضمن رفيق برو، مع تجربة مجانية لمدة 7 أيام للمشتركين الجدد
+• الاستماع: كرّر الآية أو النطاق كاملًا حتى 20 مرة
+• جديد: مهلة بين الآيات لتردّد خلف القارئ
+• يُحفظ نطاقك المخصص كاختيار سريع
+• إدارة التحميلات: اعرض التلاوات المحفوظة، واحذف سورة، أو امسح الكل
+• Android Auto: زر السرعة يعرض السرعة الحالية
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 25) — 2026-11-23 · live on Google Play (production)
 
 **Release name:** `25 (1.1.0)`
