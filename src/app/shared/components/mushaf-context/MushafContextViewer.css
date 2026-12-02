@@ -246,6 +246,9 @@
   min-height: 0;
   width: 100%;
   box-sizing: border-box;
+  /* Anchors <PageEdgeMark>, which sits in the side padding. */
+  position: relative;
+  --page-edge-mark-inset: 6px;
 }
 
 /* MushafPage inside the body must also stretch to fill */

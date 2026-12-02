@@ -14,6 +14,7 @@ import { IonPage, IonContent, useIonToast, useIonViewWillEnter } from "@ionic/re
 import { useHistory, useLocation } from "react-router-dom";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
 import MushafPage from "../../shared/components/mushaf-page/MushafPage";
+import PageEdgeMark from "../../shared/components/mushaf-page/PageEdgeMark";
 import { getPage, prefetchPage } from "../../core/services/data/quran.service";
 import {
   getSuraForPage,
@@ -1465,6 +1466,7 @@ const PageViewer: React.FC = () => {
               </div>
             ) : (
               <div className="mushaf-page">
+                <PageEdgeMark page={currentPage} />
                 <MushafPage
                   page={currentPage}
                   verses={verses}
