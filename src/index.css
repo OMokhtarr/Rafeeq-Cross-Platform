@@ -24,6 +24,18 @@ body,
   overflow: hidden;
 }
 
+/* ── No page zoom ───────────────────────────────────────────
+   Pinch- and double-tap-zoom are off on every page; bigger
+   Quran text comes from turning the phone sideways in the
+   page viewer. touch-action limits every descendant, so one-
+   finger scrolls and swipes still work everywhere. Backs up
+   user-scalable=no in public/index.html (and the WebView
+   setting in MainActivity), which some browsers ignore.
+   ─────────────────────────────────────────────────────────── */
+html {
+  touch-action: pan-x pan-y;
+}
+
 /* ── Global scrollbar hide ──────────────────────────────────
    Never show scrollbars anywhere in the app — applies to all
    scroll containers including Ionic IonContent shadow parts.
