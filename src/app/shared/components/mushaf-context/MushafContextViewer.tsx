@@ -18,6 +18,7 @@ import {
 } from "../../../core/utils/arabic.util";
 import { useLang } from "../../../core/context/LanguageContext";
 import MushafPage from "../mushaf-page/MushafPage";
+import PageEdgeMark from "../mushaf-page/PageEdgeMark";
 import type { Verse } from "../../models/verse.model";
 import { useVerseVisibility } from "../../../core/context/VerseVisibilityContext";
 import "./MushafContextViewer.css";
@@ -434,19 +435,22 @@ const MushafContextViewer: React.FC<Props> = ({
             <p>{t.mushaf.contextLoading}</p>
           </div>
         ) : (
-          <div ref={mushafPageRef} className="mushaf-page-wrapper">
-            <MushafPage
-              page={currentPage}
-              verses={verses}
-              hidden={mergedHidden}
-              grey={greySet}
-              partialTarget={partialForPage}
-              mistakes={reciteMistakes}
-              glow={glow}
-              onVerseTap={handleVerseTap}
-              bigTextMode={bigTextMode}
-            />
-          </div>
+          <>
+            <PageEdgeMark page={currentPage} />
+            <div ref={mushafPageRef} className="mushaf-page-wrapper">
+              <MushafPage
+                page={currentPage}
+                verses={verses}
+                hidden={mergedHidden}
+                grey={greySet}
+                partialTarget={partialForPage}
+                mistakes={reciteMistakes}
+                glow={glow}
+                onVerseTap={handleVerseTap}
+                bigTextMode={bigTextMode}
+              />
+            </div>
+          </>
         )}
       </div>
     </div>

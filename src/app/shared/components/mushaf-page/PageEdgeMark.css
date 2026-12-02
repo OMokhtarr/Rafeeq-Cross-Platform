@@ -1,0 +1,35 @@
+/* Outer-edge hairline (see PageEdgeMark.tsx). Physical left/right, not
+   logical start/end: the side of the spread doesn't flip with the UI
+   language. The parent sets --page-edge-mark-inset to keep the line inside
+   its side padding, clear of the text. */
+.page-edge-mark {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--color-gold, #b8860b);
+  pointer-events: none;
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 22%,
+    #000 78%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 22%,
+    #000 78%,
+    transparent
+  );
+}
+
+.page-edge-mark--right {
+  right: var(--page-edge-mark-inset, 2px);
+}
+
+.page-edge-mark--left {
+  left: var(--page-edge-mark-inset, 2px);
+}
