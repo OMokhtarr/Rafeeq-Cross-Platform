@@ -7,6 +7,26 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 27) — 2026-12-02
+
+**Release name:** `27 (1.1.0)`
+
+Changes since 26 (PRs #107, #108). Adds the `@capacitor/screen-orientation`
+native plugin: run `npx cap sync android` before building.
+
+```
+<en-US>
+• Read in landscape: turn your phone sideways in the Mushaf for larger Quran text, then scroll down the page
+• A thin gold line on each page's outer edge shows whether it's a right or left page, like a printed Mushaf, also in quiz context
+</en-US>
+<ar>
+• القراءة بالوضع الأفقي: أدر هاتفك في المصحف لتكبير خط القرآن، ثم مرّر لأسفل الصفحة
+• خط ذهبي رفيع على الحافة الخارجية لكل صفحة يبيّن إن كانت يمنى أو يسرى كما في المصحف المطبوع، وفي سياق الاختبارات أيضًا
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 26) — 2026-11-30
 
 **Release name:** `26 (1.1.0)`
