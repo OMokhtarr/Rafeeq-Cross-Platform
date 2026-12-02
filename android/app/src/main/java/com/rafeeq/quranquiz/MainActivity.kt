@@ -37,6 +37,10 @@ class MainActivity : BridgeActivity() {
         // Required so Android Auto car controls (which are not user gestures
         // from the WebView's perspective) can trigger el.play() successfully.
         bridge.webView.settings.mediaPlaybackRequiresUserGesture = false
+        // No pinch-zoom on any page (index.css / index.html block it too).
+        // Turning the phone sideways in the page viewer is the way to enlarge.
+        bridge.webView.settings.setSupportZoom(false)
+        bridge.webView.settings.builtInZoomControls = false
         applyCappedTextZoom()
         setUpEdgeToEdge()
         keepSafeAreaInsetsAcrossDocuments()

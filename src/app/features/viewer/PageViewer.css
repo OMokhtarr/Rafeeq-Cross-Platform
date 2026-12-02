@@ -1741,6 +1741,59 @@
   }
 }
 
+/* ── Landscape phone: full-width page that scrolls ───────────────────────
+   Turning the phone sideways is how the reader gets bigger Quran text (it
+   replaces pinch-zoom). The page fills the screen width and keeps its printed
+   proportions, so it runs much taller than the screen: two to four lines show
+   at a time and the reader scrolls down through the page. A horizontal swipe
+   still turns the page — handleTouchEnd only fires on a clearly sideways move.
+
+   Gated on max-height too, so tablets and desktop windows, which are tall
+   enough to show a whole page, keep the fit-to-screen page. */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* The 3-button nav bar and the camera cutout move to the sides in
+     landscape. Equal padding on both sides keeps the page centred whichever
+     side they land on (and sidesteps start/end flipping in RTL). */
+  .mushaf-ion-content {
+    --padding-start: max(var(--safe-inset-left), var(--safe-inset-right));
+    --padding-end: max(var(--safe-inset-left), var(--safe-inset-right));
+  }
+
+  /* Keeps the padding bands under the toolbar and bottom nav from the base
+     rule, so the first and last lines can always scroll clear of them. */
+  .mushaf-content {
+    margin: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The edge strips are overlays pinned to the box in portrait; in a scroller
+     that would leave the footer stranded mid-page, so they join the flow as a
+     running header above the page and a footer below it. */
+  .page-edge-top,
+  .page-edge-bottom {
+    position: static;
+    flex: none;
+  }
+
+  /* Width sets the size; height follows from the printed page's shape. 1.62
+     is tall enough that <MushafPage>'s fit picks its font from the width (its
+     height limit is slot/2 = height/30, which must stay above width × 0.052). */
+  .mushaf-page {
+    flex: none;
+    height: auto;
+    max-width: none;
+    aspect-ratio: 1 / 1.62;
+  }
+
+  /* Al-Fatiha and the opening of Al-Baqarah are short, centred pages sized
+     by width alone — let them end where their text does. */
+  .mushaf-page:has(.mushaf-page-natural-width) {
+    aspect-ratio: auto;
+  }
+}
+
 @media (max-width: 360px) {
   .mushaf-content {
     margin: 8px;

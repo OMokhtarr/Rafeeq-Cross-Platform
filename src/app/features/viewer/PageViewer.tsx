@@ -30,6 +30,7 @@ import { useVerseVisibility } from "../../core/context/VerseVisibilityContext";
 import { usePlayback } from "../../core/context/PlaybackContext";
 import { useAudioPlayer } from "../../core/hooks/useAudioPlayer";
 import { useImmersiveMode } from "../../core/hooks/useImmersiveMode";
+import { useViewerRotation } from "../../core/hooks/useViewerRotation";
 import { usePageTour } from "../onboarding/usePageTour";
 import { useActiveTour } from "../onboarding/TourProvider";
 import { tourAttr } from "../onboarding/tourCatalog";
@@ -56,6 +57,36 @@ function saveLastPage(page: number) {
   try {
     localStorage.setItem(LAST_PAGE_KEY, String(page));
   } catch {}
+}
+
+/**
+ * Scrolls the page so the highlighted words are on screen, if the page scrolls
+ * at all (landscape). The recite glow wins over the playback highlight, and
+ * that over a navigation flash, because the newest glowing word is where the
+ * reader is right now.
+ *
+ * The container's top and bottom padding sit under the toolbar and the bottom
+ * nav, so the readable window is the box minus that padding.
+ */
+function keepHighlightInView(container: HTMLElement): void {
+  if (container.scrollHeight <= container.clientHeight + 1) return;
+  const glowing = container.querySelectorAll(".mushaf-word--glowing");
+  const word =
+    glowing[glowing.length - 1] ??
+    container.querySelector(".mushaf-word-target, .mushaf-ayah-end-target") ??
+    container.querySelector(".mushaf-word-flash");
+  if (!word) return;
+
+  const box = container.getBoundingClientRect();
+  const style = getComputedStyle(container);
+  const top = box.top + parseFloat(style.paddingTop);
+  const bottom = box.bottom - parseFloat(style.paddingBottom);
+  const r = word.getBoundingClientRect();
+  if (r.top >= top && r.bottom <= bottom) return;
+  container.scrollBy({
+    top: (r.top + r.bottom) / 2 - (top + bottom) / 2,
+    behavior: "smooth",
+  });
 }
 
 // Time a page must stay visible before it counts as "read" for Hifz progress.
@@ -279,6 +310,7 @@ const PageViewer: React.FC = () => {
 
   const immersive = useImmersiveMode();
   useWakeLock();
+  useViewerRotation();
 
   const pageVerseKeyForBookmark =
     verses.length > 0 ? `${verses[0].sura}:${verses[0].aya}` : null;
@@ -294,6 +326,12 @@ const PageViewer: React.FC = () => {
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const pendingGreenForPage = useRef<number | null>(null);
+
+  // In landscape the page is wider than tall and scrolls (PageViewer.css).
+  // A new page always starts from its first line.
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [currentPage]);
 
   const totalPages = 604;
 
@@ -736,6 +774,15 @@ const PageViewer: React.FC = () => {
     setHintVerseIndex(nextIndex);
     setHintCount(0);
   }, [firstHiddenPageKey, revealSkippedPriorPages, hintCount, activeWordCount, hintVerseIndex, revealedUpToIndex, hiddenOnPage.length, currentPage, totalPages]);
+
+  // Landscape scrolls the page, so the verse being played, jumped to or
+  // recited can sit below the fold. Bring it into view when it changes.
+  // A no-op in portrait, where the whole page always fits.
+  const reciteGlow = isRecording ? recite.reciteGlow : undefined;
+  useEffect(() => {
+    const el = contentRef.current;
+    if (el) keepHighlightInView(el);
+  }, [playbackVerse, flashVerse, reciteGlow, verses]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     const x = e.touches[0].clientX;
@@ -1425,7 +1472,7 @@ const PageViewer: React.FC = () => {
                   hidden={displayHiddenForPage}
                   partialTarget={displayPartialTargetForPage}
                   mistakes={recite.status !== "idle" ? recite.reciteMistakes : undefined}
-                  glow={isRecording ? recite.reciteGlow : undefined}
+                  glow={reciteGlow}
                   green={greenVerse ? new Set([greenVerse]) : undefined}
                   onVerseLongPress={handleVerseLongPress}
                   target={
