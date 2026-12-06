@@ -43,6 +43,7 @@ import {
   nativeSetVerseGap as nativeOutSetVerseGap,
   nativeGetState as nativeOutGetState,
   pushNativeQueue,
+  pushVerseDurations,
   resolveNativeQueue,
 } from "../services/audio/native-audio-output";
 import { recordRecitationSession } from "../services/storage/recitation-history.service";
@@ -808,6 +809,7 @@ export function usePlaybackQueue(
           signal,
         );
         if (signal.aborted) return;
+        if (isNativeOutput()) pushVerseDurations(reciter, queue, perVerseSec);
         for (let i = 0; i < perVerseSec.length; i++) {
           if (perVerseSec[i] > 0) verseDurationsRef.current[i] = perVerseSec[i];
         }
@@ -882,6 +884,7 @@ export function usePlaybackQueue(
       // whenever it lands.
       const applyDurations = ({ perVerseSec, totalSec }: RangeDurations) => {
         if (signal.aborted || queueRef.current.length === 0) return;
+        if (isNativeOutput()) pushVerseDurations(reciter, queue, perVerseSec);
         for (let i = 0; i < perVerseSec.length; i++) {
           if (perVerseSec[i] > 0) verseDurationsRef.current[i] = perVerseSec[i];
         }

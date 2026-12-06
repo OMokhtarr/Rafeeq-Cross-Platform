@@ -25,6 +25,7 @@ jest.mock("../../services/native/driving-mode.plugin", () => ({
     updatePlaybackState: jest.fn(),
     loadNativeTrack: jest.fn(),
     setNativeQueue: jest.fn(),
+    setVerseDurations: jest.fn(),
     nativePlay: jest.fn(),
     nativePause: jest.fn(),
     nativeStop: jest.fn(),
@@ -113,6 +114,7 @@ beforeEach(async () => {
   bridge.updatePlaybackState.mockResolvedValue(undefined);
   bridge.loadNativeTrack.mockResolvedValue(undefined);
   bridge.setNativeQueue.mockResolvedValue(undefined);
+  bridge.setVerseDurations.mockResolvedValue(undefined);
   bridge.nativePlay.mockResolvedValue(undefined);
   bridge.nativePause.mockResolvedValue(undefined);
   bridge.nativeStop.mockResolvedValue(undefined);

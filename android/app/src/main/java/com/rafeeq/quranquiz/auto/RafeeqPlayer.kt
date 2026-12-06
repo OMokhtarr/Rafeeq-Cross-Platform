@@ -77,6 +77,9 @@ class RafeeqPlayer(
     // this stays empty.
     private var coldList: List<String> = emptyList()
     private var currentIndex: Int = 0
+    // The source of the verse loaded last, so a seek within it can reload it when the silence after
+    // it is what's playing. Main thread only.
+    private var currentSource: String? = null
 
     // Repeat-page loop range over the cold list [first, last] inclusive. (-1, -1) = off. When
     // active, the self-advance loops back to `first` after finishing `last` (native repeat-page).
@@ -338,6 +341,7 @@ class RafeeqPlayer(
             currentIndex = i
             src = sources[i]
         }
+        currentSource = src
         p.setMediaItem(MediaItem.fromUri(Uri.parse(src)))
         p.prepare()
         p.playWhenReady = playWhenReady
@@ -373,6 +377,19 @@ class RafeeqPlayer(
     }
 
     fun seekTo(positionMs: Long) = main.post { player?.seekTo(positionMs) }
+
+    /** Seek within the verse that's loaded. During the silence after it the player holds the
+     *  silence, not the verse, so the verse is loaded again first (same index, same play state). */
+    fun seekInCurrentVerse(offsetMs: Long) = main.post {
+        val p = player ?: return@post
+        val src = currentSource
+        if (inGap && src != null) {
+            inGap = false
+            p.setMediaItem(MediaItem.fromUri(Uri.parse(src)))
+            p.prepare()
+        }
+        p.seekTo(offsetMs)
+    }
 
     fun setPlaybackSpeed(speed: Float) = main.post {
         player?.setPlaybackSpeed(if (speed > 0f) speed else 1f)

@@ -146,6 +146,14 @@ export interface DrivingModePlugin {
     verses?: string;
   }): Promise<void>;
 
+  /** Each verse's exact duration (ms) for the reciter, keyed by the comma-separated "sura:aya"
+   *  `verses`, so native can place a car seek on a verse while the WebView is frozen. */
+  setVerseDurations(options: {
+    reciter: string;
+    verses: string;
+    durationsMs: number[];
+  }): Promise<void>;
+
   nativePlay(): Promise<void>;
   nativePause(): Promise<void>;
   /** End the session: unlike a pause, nothing is left to resume or to hand to a reopened app. */
@@ -196,6 +204,7 @@ export const DrivingMode = registerPlugin<DrivingModePlugin>("RafeeqAuto", {
     updatePlaybackState: async () => {},
     loadNativeTrack: async () => {},
     setNativeQueue: async () => {},
+    setVerseDurations: async () => {},
     nativePlay: async () => {},
     nativePause: async () => {},
     nativeStop: async () => {},
