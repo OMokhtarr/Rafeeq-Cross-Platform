@@ -25,4 +25,7 @@ ext {
     // authors, as the `adhan` npm package. Declared here so the calculation
     // can be stepped back independently of app/build.gradle.
     adhanVersion = '1.2.1'
+    // Google Play In-App Updates — used only to ask whether Play offers a newer
+    // version (the "new version" card); the update itself happens on the store page.
+    playAppUpdateVersion = '2.1.0'
 }

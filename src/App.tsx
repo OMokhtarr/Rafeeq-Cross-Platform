@@ -54,6 +54,7 @@ import WorshipTracker from "./app/features/tracker/WorshipTracker";
 import { ensureSince } from "./app/features/tracker/trackerStore";
 import { toDayKey } from "./app/features/tracker/trackerLogic";
 import { TourProvider } from "./app/features/onboarding/TourProvider";
+import UpdateNote from "./app/features/update/UpdateNote";
 import { initOnboarding } from "./app/features/onboarding/onboardingStore";
 import { RELEASE_FEATURE_KEYS } from "./app/features/onboarding/tourCatalog";
 
@@ -305,6 +306,7 @@ const App: React.FC = () => {
                     <IonReactRouter>
                       <TourProvider initial={onboarding}>
                         <MainRouterOutlet />
+                        <UpdateNote />
                       </TourProvider>
                       <ProNote />
                       <SignInSheet />
