@@ -18,6 +18,8 @@ import { reconcileMushafSelection } from "../../core/services/data/quran.service
 import { MUSHAF_OPTIONS, loadSettings, updateSettings } from "./settings-store";
 import { mushafPreviewSrc, PREVIEW_PAGE } from "./mushaf-preview";
 import TajweedInfoModal from "./TajweedInfoModal";
+import { usePageTour } from "../onboarding/usePageTour";
+import { tourAttr } from "../onboarding/tourCatalog";
 import "./Settings.css";
 import "./MushafSettings.css";
 
@@ -65,6 +67,7 @@ const MushafSettings: React.FC = () => {
   const [tajweed, setTajweed] = useState(() => loadSettings().showTajweedColors);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [active, setActive] = useState(0);
+  usePageTour(["mushafType"]);
 
   const railRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -141,7 +144,13 @@ const MushafSettings: React.FC = () => {
 
           <p className="mts-subtitle">{ms.subtitle}</p>
 
-          <div className="mts-rail" ref={railRef} role="radiogroup" aria-label={ms.title}>
+          <div
+            className="mts-rail"
+            ref={railRef}
+            role="radiogroup"
+            aria-label={ms.title}
+            {...tourAttr("mushafType.cards")}
+          >
             {MUSHAF_OPTIONS.map((m, i) => {
               const selected = m.kind === mushaf;
               const name = lang === "ar" ? m.labelAr : m.labelEn;

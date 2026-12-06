@@ -13,6 +13,7 @@ jest.mock("@ionic/react", () => {
   return { IonPage: Pass, IonContent: Pass, useIonViewDidEnter: () => {} };
 });
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
+jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
 jest.mock("../../../core/services/data/quran.service", () => ({
   reconcileMushafSelection: jest.fn(),
 }));

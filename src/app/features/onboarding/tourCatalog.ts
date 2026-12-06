@@ -64,6 +64,7 @@ export type TourId =
   | "settings"
   | "settings.mushaf"
   | "settings.fasting"
+  | "mushafType"
   | "tafsirLibrary"
   | "account"
   | "account.sync";
@@ -133,6 +134,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
   settings: [{ key: "look", union: true }, { key: "sync" }, { key: "reminders" }, { key: "tours" }],
   "settings.mushaf": [{ key: "select" }],
   "settings.fasting": [{ key: "switch" }],
+  mushafType: [{ key: "cards" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],
   account: [{ key: "notes" }, { key: "backup" }, { key: "streak" }],
   // Sign-in and Rafeeq Pro, which came after the tour above. The Pro card
@@ -210,6 +212,7 @@ export const ALL_RELEASES: Release[] = [
       // The reminders are scheduled by the Android alarm code.
       { key: "fastingReminders", art: "worship", route: "/settings", tourId: "settings.fasting", platforms: ["android"] },
       { key: "quizCrossSurah", art: "quiz", route: "/mutashabihat-setup", tourId: "quizSetup.crossSurah" },
+      { key: "mushafType", art: "mushaf", route: "/mushaf-settings", tourId: "mushafType" },
     ],
   },
 ];

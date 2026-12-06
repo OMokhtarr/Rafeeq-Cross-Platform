@@ -224,6 +224,9 @@ const ar: OnboardingCopy = {
     "settings.fasting": {
       switch: { title: "تذكير صيام السنة", body: "تنبيه في الليلة السابقة لأيام صيام السنة، كالاثنين والخميس والأيام البيض." },
     },
+    mushafType: {
+      cards: { title: "نوع المصحف", body: "اسحب لترى الصفحة نفسها في كل مصحف، ثم اضغط على المصحف الذي تقرأ منه." },
+    },
     tafsirLibrary: {
       library: { title: "مكتبة التفاسير", body: "نزّل تفسيرًا لتقرأه دون اتصال." },
       downloaded: { title: "تفاسيرك", body: "التفاسير المنزّلة، احذفها أو أعد تنزيلها من هنا." },
@@ -285,6 +288,10 @@ const ar: OnboardingCopy = {
     quizCrossSurah: {
       title: "المتشابهات بين السور",
       body: "في اختبار المتشابهات، اختر «بين السور فقط» لتُسأل عن المتشابهات بين سورتين أو أكثر. ويبقى الاختبار الجاري محفوظًا حين تنتقل بين الصفحات.",
+    },
+    mushafType: {
+      title: "اختر مصحفك بالصور",
+      body: "صفحة جديدة لنوع المصحف في الإعدادات: شاهد صفحة من مصحف المدينة ١٤٠٥ ومن ١٤٢١ جنبًا إلى جنب، ثم اختر ما تقرأ منه.",
     },
   },
   settings: {
@@ -478,6 +485,9 @@ const en: OnboardingCopy = {
     "settings.fasting": {
       switch: { title: "Sunnah fasting reminders", body: "A reminder the night before Sunnah fasting days, like Mondays, Thursdays and the White Days." },
     },
+    mushafType: {
+      cards: { title: "Mushaf type", body: "Swipe to see the same page in each Mushaf, then tap the one you read from." },
+    },
     tafsirLibrary: {
       library: { title: "Tafsir library", body: "Download a tafsir to read offline." },
       downloaded: { title: "Your tafsirs", body: "Downloaded tafsirs — remove or re-download them here." },
@@ -539,6 +549,10 @@ const en: OnboardingCopy = {
     quizCrossSurah: {
       title: "Similar Verses between surahs",
       body: "In the Similar Verses quiz, choose Between surahs only to be asked about look-alikes across two or more surahs. A quiz in progress now waits for you when you switch tabs.",
+    },
+    mushafType: {
+      title: "Choose your Mushaf by sight",
+      body: "A new Mushaf type page in Settings shows the same page from the Madani 1405 and 1421 side by side, so you can pick the one you read from.",
     },
   },
   settings: {

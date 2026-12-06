@@ -12,8 +12,8 @@ const { chromium } = require(path.join(root, "node_modules", "playwright"));
 const sharp = require(path.join(root, "node_modules", "sharp"));
 
 const OUT = path.join(root, "public", "images", "mushaf-preview");
-const TOURS = ["home","viewer","viewer.verseSheet","viewer.playbackSheet","viewer.playbackBar","viewer.reciteBar","viewer.reciteReveal","viewer.reveal","viewer.listen","viewer.listenSheet","viewer.landscape","viewer.similar","viewer.similarSheet","settings","settings.mushaf","settings.fasting"];
-const RELEASES = ["prayerAlarms","feelings","accountSync","hijriCalendar","playbackRepeat","landscapeReading","similarVerses","mushaf1405","hifzStreakCare","fastingReminders","quizCrossSurah"];
+const TOURS = ["home","viewer","viewer.verseSheet","viewer.playbackSheet","viewer.playbackBar","viewer.reciteBar","viewer.reciteReveal","viewer.reveal","viewer.listen","viewer.listenSheet","viewer.landscape","viewer.similar","viewer.similarSheet","settings","settings.mushaf","settings.fasting","mushafType"];
+const RELEASES = ["prayerAlarms","feelings","accountSync","hijriCalendar","playbackRepeat","landscapeReading","similarVerses","mushaf1405","hifzStreakCare","fastingReminders","quizCrossSurah","mushafType"];
 
 const combos = [];
 for (const [kind, layout] of [["madani_1405_tajweed", "1405"], ["qpc_v4_tajweed", "1421"]])
