@@ -819,12 +819,12 @@ const PageViewer: React.FC = () => {
   // Onboarding. The page tour waits for a quiet page; the contextual tours
   // play the first time their bar or sheet appears.
   const quietPage = !showPlaybackBar && !isRecording && sheetVerseKey === null && !playbackSheetOpen;
-  usePageTour(["viewer"], {
+  usePageTour(["viewer", "viewer.listen", "viewer.landscape", "viewer.similar"], {
     ready: !loading && verses.length > 0 && quietPage,
     onBeforeStart: immersive.showChrome,
   });
-  usePageTour(["viewer.verseSheet"], { ready: sheetVerseKey !== null, overOverlay: true });
-  usePageTour(["viewer.playbackSheet"], { ready: playbackSheetOpen, overOverlay: true });
+  usePageTour(["viewer.verseSheet", "viewer.similarSheet"], { ready: sheetVerseKey !== null, overOverlay: true });
+  usePageTour(["viewer.playbackSheet", "viewer.listenSheet"], { ready: playbackSheetOpen, overOverlay: true });
   usePageTour(["viewer.playbackBar"], {
     ready: showPlaybackBar && !playbackSheetOpen && sheetVerseKey === null,
     onBeforeStart: immersive.showChrome,
@@ -1024,7 +1024,7 @@ const PageViewer: React.FC = () => {
               {!showPlaybackBar && (
                 <button
                   type="button"
-                  {...tourAttr("viewer.play")}
+                  {...tourAttr("viewer.play", "viewer.listen.play")}
                   className={`toolbar-button play-button${
                     reciteMode ? " play-button--recite" : ""
                   }${playHoldClass}`}
@@ -1428,7 +1428,7 @@ const PageViewer: React.FC = () => {
 
           {/* ── Mushaf Content ── */}
           <div
-            {...tourAttr("viewer.swipe", "viewer.verse", "viewer.immersive")}
+            {...tourAttr("viewer.swipe", "viewer.verse", "viewer.immersive", "viewer.landscape.page", "viewer.similar.verse")}
             className="mushaf-content"
             ref={contentRef}
             onTouchStart={handleTouchStart}

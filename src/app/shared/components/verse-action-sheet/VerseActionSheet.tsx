@@ -439,6 +439,7 @@ const VerseActionSheet: React.FC<Props> = ({
             <button
               className={`vas-note-btn${view === "similar" ? " vas-note-btn--active" : ""}${isNight ? " vas-note-btn--night" : ""}`}
               onClick={() => setView((v) => (v === "similar" ? "tafsir" : "similar"))}
+              {...tourAttr("viewer.similarSheet.button")}
               disabled={!activeKey}
               aria-label={t.mushaf.similarVerses}
               aria-pressed={view === "similar"}

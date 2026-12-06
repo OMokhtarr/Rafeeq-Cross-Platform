@@ -110,6 +110,22 @@ const ar: OnboardingCopy = {
       word: { title: "اكشف كلمة", body: "يُظهر الكلمة التالية من الآيات المخفية." },
       verse: { title: "اكشف آية", body: "يُظهر الآية التالية كاملة." },
     },
+    "viewer.listen": {
+      play: { title: "التكرار والمهلة", body: "اضغط زر التشغيل لتكرار الآية أو النطاق حتى ٢٠ مرة، ولإضافة مهلة بين الآيات." },
+    },
+    "viewer.listenSheet": {
+      gap: { title: "مهلة بين الآيات", body: "توقّف قصير بعد كل آية لتردّد خلف القارئ." },
+      downloads: { title: "إدارة التحميلات", body: "اعرض التلاوات المحفوظة، واحذف سورة أو امسح الكل." },
+    },
+    "viewer.landscape": {
+      page: { title: "القراءة بالوضع الأفقي", body: "أدر هاتفك لتكبير خط القرآن، ثم مرّر لأسفل الصفحة." },
+    },
+    "viewer.similar": {
+      verse: { title: "الآيات المتشابهة", body: "اضغط مطوّلًا على آية، ثم اختر الآيات المتشابهة من أعلى نافذتها." },
+    },
+    "viewer.similarSheet": {
+      button: { title: "الآيات المتشابهة", body: "الآيات التي تشترك مع هذه الآية في ثلاث كلمات متتالية أو أكثر، والكلمات المشتركة بالذهبي." },
+    },
     surahJuz: {
       tabs: { title: "تصفّح كما تحب", body: "حسب السورة، أو الجزء، أو الحزب وأرباعه." },
     },
@@ -127,6 +143,9 @@ const ar: OnboardingCopy = {
       scope: { title: "النطاق", body: "اختبر نفسك في سور أو صفحات أو أجزاء." },
       count: { title: "عدد الأسئلة", body: "اختر عدد أسئلة الاختبار." },
       start: { title: "ابدأ", body: "ابدأ الاختبار متى كنت مستعدًا." },
+    },
+    "quizSetup.crossSurah": {
+      tab: { title: "بين السور فقط", body: "في «متقدم» اختر نطاقات من سورتين أو أكثر، ثم فعّل «بين السور فقط» لتُسأل عن المتشابهات بين السور." },
     },
     azkar: {
       mine: { title: "أذكاري", body: "الأذكار التي تميّزها بنجمة تجتمع هنا." },
@@ -150,6 +169,10 @@ const ar: OnboardingCopy = {
     },
     "hifzDashboard.today": {
       chip: { title: "جلسات اليوم", body: "اضغط لترى ما أنجزته اليوم، وافتح أي جلسة في المصحف أو اختبر نفسك فيها." },
+    },
+    "hifzDashboard.streakCare": {
+      streak: { title: "تذكير سلسلة المواظبة", body: "اضغط على سلسلتك لتختار وقت تذكير يومي بالحفظ." },
+      restore: { title: "استعد سلسلتك", body: "مع رفيق برو تستعيد سلسلة طويلة فقدتها، بجلسات في أيام متتالية." },
     },
     hifzSessions: {
       done: { title: "أنجزتها", body: "علّم الجلسة عند الانتهاء منها." },
@@ -176,6 +199,9 @@ const ar: OnboardingCopy = {
     "prayerTimes.alarms": {
       menu: { title: "منبّهات الصلاة", body: "من هنا تضبط منبّهًا قبل أي صلاة أو بعدها، يرنّ كل يوم حتى والتطبيق مغلق." },
     },
+    "prayerTimes.calendar": {
+      button: { title: "التقويم الهجري", body: "الشهر الهجري مع التاريخ الميلادي، والمناسبات القادمة وعدّ تنازلي لأقربها." },
+    },
     tracker: {
       item: { title: "سجّل عبادتك", body: "اضغط على العبادة بعد أدائها." },
       locked: { title: "لم يحن وقتها", body: "تُفتح كل عبادة عند دخول وقتها." },
@@ -191,6 +217,12 @@ const ar: OnboardingCopy = {
       sync: { title: "المحتوى دون اتصال", body: "يُبقي رفيق المحتوى محدّثًا، ويمكنك المزامنة الآن." },
       reminders: { title: "تذكير الصلاة", body: "تنبيه عند دخول وقت كل صلاة." },
       tours: { title: "الجولات والنصائح", body: "أعد مشاهدة شرائح الترحيب ونصائح الصفحات من هنا." },
+    },
+    "settings.mushaf": {
+      select: { title: "المصحف", body: "اختر مصحف المدينة ١٤٠٥ أو ١٤٢١، وكلاهما بألوان التجويد نفسها." },
+    },
+    "settings.fasting": {
+      switch: { title: "تذكير صيام السنة", body: "تنبيه في الليلة السابقة لأيام صيام السنة، كالاثنين والخميس والأيام البيض." },
     },
     tafsirLibrary: {
       library: { title: "مكتبة التفاسير", body: "نزّل تفسيرًا لتقرأه دون اتصال." },
@@ -221,6 +253,38 @@ const ar: OnboardingCopy = {
     accountSync: {
       title: "الحساب ورفيق برو",
       body: "سجّل الدخول ليرتبط بك اشتراك رفيق برو، ومعه تتزامن ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك.",
+    },
+    hijriCalendar: {
+      title: "التقويم الهجري",
+      body: "في صفحة مواقيت الصلاة: الشهر الهجري مع التاريخ الميلادي، والمناسبات القادمة وعدّ تنازلي لأقربها.",
+    },
+    playbackRepeat: {
+      title: "التكرار والمهلة بين الآيات",
+      body: "كرّر الآية أو النطاق حتى ٢٠ مرة، وأضف مهلة بين الآيات لتردّد خلف القارئ. يُحفظ نطاقك المخصص كاختيار سريع، وتدير تحميلاتك من الإعدادات نفسها.",
+    },
+    landscapeReading: {
+      title: "القراءة بالوضع الأفقي",
+      body: "أدر هاتفك في المصحف لتكبير خط القرآن. وخط ذهبي على حافة كل صفحة يبيّن إن كانت يمنى أو يسرى كما في المصحف المطبوع.",
+    },
+    similarVerses: {
+      title: "الآيات المتشابهة",
+      body: "اضغط مطوّلًا على آية لترى الآيات التي تشبهها، مع إبراز الكلمات المشتركة. يعمل دون اتصال.",
+    },
+    mushaf1405: {
+      title: "مصحف المدينة ١٤٠٥",
+      body: "جديد: مصحف المدينة ١٤٠٥ بألوان التجويد نفسها. اختره من الإعدادات.",
+    },
+    hifzStreakCare: {
+      title: "سلسلة المواظبة",
+      body: "اختر وقت تذكير يومي بالحفظ، واستعد سلسلة طويلة فقدتها مع رفيق برو. ويمكنك الآن تعديل نطاقات الصفحات في محفوظك.",
+    },
+    fastingReminders: {
+      title: "تذكير صيام السنة",
+      body: "تنبيه في الليلة السابقة للاثنين والخميس والأيام البيض وعرفة وعاشوراء وغيرها. فعّله من الإعدادات.",
+    },
+    quizCrossSurah: {
+      title: "المتشابهات بين السور",
+      body: "في اختبار المتشابهات، اختر «بين السور فقط» لتُسأل عن المتشابهات بين سورتين أو أكثر. ويبقى الاختبار الجاري محفوظًا حين تنتقل بين الصفحات.",
     },
   },
   settings: {
@@ -300,6 +364,22 @@ const en: OnboardingCopy = {
       word: { title: "Reveal a word", body: "Shows the next hidden word." },
       verse: { title: "Reveal a verse", body: "Shows the whole next verse." },
     },
+    "viewer.listen": {
+      play: { title: "Repeat and pause", body: "Tap play to repeat a verse or the range up to 20 times, and to add a pause between verses." },
+    },
+    "viewer.listenSheet": {
+      gap: { title: "Pause between verses", body: "A short pause after each verse, so you can repeat after the reciter." },
+      downloads: { title: "Manage downloads", body: "See your saved audio, delete one surah, or clear all." },
+    },
+    "viewer.landscape": {
+      page: { title: "Read in landscape", body: "Turn your phone sideways for larger Quran text, then scroll down the page." },
+    },
+    "viewer.similar": {
+      verse: { title: "Similar verses", body: "Long-press a verse, then tap Similar verses at the top of its sheet." },
+    },
+    "viewer.similarSheet": {
+      button: { title: "Similar verses", body: "Verses sharing three or more words in a row with this one, the shared words in gold." },
+    },
     surahJuz: {
       tabs: { title: "Browse your way", body: "By surah, by juz, or by hizb and its quarters." },
     },
@@ -317,6 +397,9 @@ const en: OnboardingCopy = {
       scope: { title: "Scope", body: "Test yourself on surahs, pages or juz." },
       count: { title: "Questions", body: "Choose how many questions to answer." },
       start: { title: "Start", body: "Start the quiz when you're ready." },
+    },
+    "quizSetup.crossSurah": {
+      tab: { title: "Between surahs only", body: "On Advanced, pick ranges in two or more surahs, then turn on Between surahs only to be asked about look-alikes across surahs." },
     },
     azkar: {
       mine: { title: "My Azkar", body: "Azkar you star are collected here." },
@@ -340,6 +423,10 @@ const en: OnboardingCopy = {
     },
     "hifzDashboard.today": {
       chip: { title: "Sessions today", body: "Tap to see what you finished today, and open any session in the Quran or quiz yourself on it." },
+    },
+    "hifzDashboard.streakCare": {
+      streak: { title: "Streak reminder", body: "Tap your streak to pick a time for a daily Hifz reminder." },
+      restore: { title: "Restore your streak", body: "With Rafeeq Pro, win back a long streak you lost with sessions on days in a row." },
     },
     hifzSessions: {
       done: { title: "Mark it done", body: "Tick a session off when you finish it." },
@@ -366,6 +453,9 @@ const en: OnboardingCopy = {
     "prayerTimes.alarms": {
       menu: { title: "Prayer alarms", body: "Set alarms before or after any prayer here. They ring every day, even with the app closed." },
     },
+    "prayerTimes.calendar": {
+      button: { title: "Hijri calendar", body: "The Hijri month with its Gregorian dates, and the upcoming occasions with a countdown to the next." },
+    },
     tracker: {
       item: { title: "Log it", body: "Tap an act of worship once you've done it." },
       locked: { title: "Not yet", body: "Each act unlocks when its time comes in." },
@@ -381,6 +471,12 @@ const en: OnboardingCopy = {
       sync: { title: "Offline content", body: "Rafeeq keeps content up to date; you can also sync now." },
       reminders: { title: "Prayer reminders", body: "Get notified when each prayer time comes in." },
       tours: { title: "Tours & tips", body: "Replay the welcome slides and page tips from here." },
+    },
+    "settings.mushaf": {
+      select: { title: "Mushaf", body: "Choose Madani 1405 or 1421, both with the same tajweed colours." },
+    },
+    "settings.fasting": {
+      switch: { title: "Sunnah fasting reminders", body: "A reminder the night before Sunnah fasting days, like Mondays, Thursdays and the White Days." },
     },
     tafsirLibrary: {
       library: { title: "Tafsir library", body: "Download a tafsir to read offline." },
@@ -411,6 +507,38 @@ const en: OnboardingCopy = {
     accountSync: {
       title: "Account and Rafeeq Pro",
       body: "Sign in and Rafeeq Pro stays with your account, and with it your notes, Hifz progress, worship tracker and settings sync across your phones.",
+    },
+    hijriCalendar: {
+      title: "Hijri calendar",
+      body: "On the prayer times page: the Hijri month with its Gregorian dates, and the upcoming occasions with a countdown to the next.",
+    },
+    playbackRepeat: {
+      title: "Repeat and pause between verses",
+      body: "Repeat a verse or the range up to 20 times, and add a pause between verses to repeat after the reciter. Your custom range is kept as a quick pick, and downloads are managed from the same settings.",
+    },
+    landscapeReading: {
+      title: "Read in landscape",
+      body: "Turn your phone sideways in the Mushaf for larger Quran text. A thin gold line on each page's outer edge shows whether it's a right or left page, like a printed Mushaf.",
+    },
+    similarVerses: {
+      title: "Similar verses",
+      body: "Long-press a verse to see the verses that resemble it, with the shared words picked out. Works offline.",
+    },
+    mushaf1405: {
+      title: "Madani 1405 Mushaf",
+      body: "New: the Madani 1405 Mushaf, with the same tajweed colours. Choose it in Settings.",
+    },
+    hifzStreakCare: {
+      title: "Your Hifz streak",
+      body: "Pick a time for a daily Hifz reminder, and win back a long streak you lost with Rafeeq Pro. You can now edit page ranges in your memorized list too.",
+    },
+    fastingReminders: {
+      title: "Sunnah fasting reminders",
+      body: "A reminder the night before Mondays, Thursdays, the White Days, Arafah, Ashura and more. Turn it on in Settings.",
+    },
+    quizCrossSurah: {
+      title: "Similar Verses between surahs",
+      body: "In the Similar Verses quiz, choose Between surahs only to be asked about look-alikes across two or more surahs. A quiz in progress now waits for you when you switch tabs.",
     },
   },
   settings: {

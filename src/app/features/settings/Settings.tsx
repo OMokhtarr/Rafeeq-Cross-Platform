@@ -49,7 +49,7 @@ import {
 import { useTours } from "../onboarding/TourProvider";
 import { usePageTour } from "../onboarding/usePageTour";
 import { ONBOARDING_COPY } from "../onboarding/onboardingCopy";
-import { tourAttr } from "../onboarding/tourCatalog";
+import { tourAttr, type TourRef } from "../onboarding/tourCatalog";
 import { Switch } from "../../shared/components/controls/Switch";
 import { useStreakReminder } from "../hifz/useStreakReminder";
 import { StreakReminderTime } from "../hifz/StreakReminderRow";
@@ -485,6 +485,8 @@ interface ToggleRowProps {
   checked: boolean;
   onChange: (v: boolean) => void;
   onInfo?: () => void;
+  /** Makes the row an onboarding tour target. */
+  tour?: TourRef;
 }
 const ToggleRow: React.FC<ToggleRowProps> = ({
   icon,
@@ -493,8 +495,9 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
   checked,
   onChange,
   onInfo,
+  tour,
 }) => (
-  <div className="settings-row">
+  <div className="settings-row" {...(tour ? tourAttr(tour) : {})}>
     <div className="settings-row-info">
       <span className="settings-row-icon">{icon}</span>
       <div className="settings-row-text">
@@ -546,6 +549,8 @@ interface SelectRowProps {
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
   night?: boolean;
+  /** Makes the row an onboarding tour target. */
+  tour?: TourRef;
 }
 const SelectRow: React.FC<SelectRowProps> = ({
   icon,
@@ -555,8 +560,9 @@ const SelectRow: React.FC<SelectRowProps> = ({
   options,
   onChange,
   night,
+  tour,
 }) => (
-  <div className="settings-row settings-row--select">
+  <div className="settings-row settings-row--select" {...(tour ? tourAttr(tour) : {})}>
     <div className="settings-row-info">
       <span className="settings-row-icon">{icon}</span>
       <div className="settings-row-text">
@@ -642,7 +648,7 @@ const Settings: React.FC = () => {
   const tours = useTours();
   const oc = ONBOARDING_COPY[lang].settings;
   const [tipsReset, setTipsReset] = useState(false);
-  usePageTour(["settings"]);
+  usePageTour(["settings", "settings.mushaf", "settings.fasting"]);
 
   // What the store already holds, so only a real change is saved: a save on
   // opening the page would stamp defaults as an edit that beats the cloud.
@@ -888,6 +894,7 @@ const Settings: React.FC = () => {
                   }))}
                   onChange={(v) => set("mushaf", v as MushafKind)}
                   night={isNight}
+                  tour="settings.mushaf.select"
                 />
                 <ToggleRow
                   icon={ICONS.palette}
@@ -1041,6 +1048,7 @@ const Settings: React.FC = () => {
                   onChange={(v) => {
                     void handleFastingRemindersToggle(v);
                   }}
+                  tour="settings.fasting.switch"
                 />
                 {fastingReminderError && (
                   <div className="settings-row">

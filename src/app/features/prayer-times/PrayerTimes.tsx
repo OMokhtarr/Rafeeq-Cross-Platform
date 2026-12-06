@@ -95,6 +95,7 @@ const PrayerTimes: React.FC = () => {
   usePageTour(["prayerTimes.setup"], { ready: day !== null && !day.hasLocation });
   usePageTour(["prayerTimes"], { ready: !!day?.hasLocation });
   usePageTour(["prayerTimes.alarms"], { ready: !!day?.hasLocation && alarmsSupported() });
+  usePageTour(["prayerTimes.calendar"], { ready: !!day?.hasLocation });
   const [config, setConfig] = useState<{
     method: PrayerMethod;
     madhab: PrayerMadhab;
@@ -387,6 +388,7 @@ const PrayerTimes: React.FC = () => {
                   <div className="pt-card-header">
                     <button
                       type="button"
+                      {...tourAttr("prayerTimes.calendar.button")}
                       className="pt-menu-btn pt-cal-btn"
                       onClick={() => setSheet("calendar")}
                       aria-haspopup="dialog"

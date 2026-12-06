@@ -108,8 +108,13 @@ it("explains the location button, then once a location is granted walks next pra
   expect(cardTitle()).toBe(t.menu.title);
   expect(primary().textContent).toBe(copy.controls.done);
   act(() => primary().click());
+
+  // The Hijri calendar, added after the main tour, follows it.
+  await flush();
+  expect(cardTitle()).toBe(copy.tours["prayerTimes.calendar"].button.title);
+  act(() => primary().click());
   expect(cardTitle()).toBeNull();
 
   const seen = JSON.parse(localStorage.getItem(ONBOARDING_KEY)!).seenTours;
-  expect(seen).toEqual(expect.arrayContaining(["prayerTimes.setup", "prayerTimes"]));
+  expect(seen).toEqual(expect.arrayContaining(["prayerTimes.setup", "prayerTimes", "prayerTimes.calendar"]));
 });
