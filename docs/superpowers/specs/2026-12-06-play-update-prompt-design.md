@@ -1,6 +1,6 @@
 # Play Update Prompt — Design
 
-Date: 2026-12-06 · Size: small change (short design) · Status: awaiting approval
+Date: 2026-12-06 · Size: small change (short design) · Status: approved
 
 ## Intent
 
@@ -89,6 +89,26 @@ Arabic copy goes in `strings.ts` alongside the English.
 - Device: only a Play-installed copy sees updates. Install an older build via
   internal testing / internal app sharing, publish a higher versionCode to the
   same track, reopen the app. Steps to be written in the PR.
+
+## Device test steps
+
+Play only reports updates to a copy it installed, so a debug or sideloaded
+build never shows the card.
+
+1. Bump `versionCode` (say to N) and upload that build to the **Internal
+   testing** track. Add your Google account as a tester and install Rafeeq
+   from the tester link (uninstall any sideloaded copy first).
+2. Bump to N+1 and upload it to the same track. Wait until the Play Store
+   app shows "Update" on Rafeeq's page (can take a few minutes; clearing the
+   Play Store app's cache helps).
+3. Open Rafeeq (the N copy) → the card appears. Tap **Update** → Rafeeq's
+   Play Store page opens.
+4. Without updating, close and reopen Rafeeq → no card (N+1 already seen).
+   Upload N+2 → reopen → the card appears again.
+
+Faster alternative: **Internal app sharing** (upload two builds with
+different versionCodes, install the lower one from its link, then open the
+higher one's link once so Play knows it — then reopen Rafeeq).
 
 ## Left to the builder
 
