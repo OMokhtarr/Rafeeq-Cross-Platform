@@ -10,7 +10,7 @@ import * as quran from "../../../core/services/data/quran.service";
 jest.mock("@ionic/react", () => {
   const { createElement } = require("react");
   const Pass = ({ children }: { children?: unknown }) => createElement("div", null, children);
-  return { IonPage: Pass, IonContent: Pass };
+  return { IonPage: Pass, IonContent: Pass, useIonViewDidEnter: () => {} };
 });
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
 jest.mock("../../../core/services/data/quran.service", () => ({

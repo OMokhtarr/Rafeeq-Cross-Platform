@@ -394,6 +394,9 @@ const Settings: React.FC = () => {
     if (s === loaded.current) return;
     const writeT = setTimeout(() => {
       saveSettings(s);
+      // Saved: no longer a pending change, so a newer value written elsewhere
+      // (the Mushaf type screen) wins when this page comes back into view.
+      loaded.current = s;
       // After the save, so page fetches that read the stored mushaf agree.
       reconcileMushafSelection();
       setSaved(true);

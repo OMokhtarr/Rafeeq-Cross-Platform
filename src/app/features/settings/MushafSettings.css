@@ -75,6 +75,8 @@
 
 /* ── Preview rail ─────────────────────────────── */
 .mts-rail {
+  /* Cards' offsetLeft is measured from here (see showCard). */
+  position: relative;
   display: flex;
   gap: 14px;
   overflow-x: auto;

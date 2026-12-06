@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { IonPage, IonContent } from "@ionic/react";
+import { IonPage, IonContent, useIonViewDidEnter } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useTheme } from "../../core/context/ThemeContext";
 import { useLang } from "../../core/context/LanguageContext";
@@ -94,12 +94,12 @@ const MushafSettings: React.FC = () => {
     return () => io.disconnect();
   }, []);
 
-  // Open on the chosen mushaf.
-  useEffect(() => {
+  // Open on the chosen mushaf. Once the page is on screen: while Ionic is
+  // still bringing it in, the rail has no size and a scroll is ignored.
+  useIonViewDidEnter(() => {
     const i = MUSHAF_OPTIONS.findIndex((m) => m.kind === mushaf);
     showCard(i, "auto");
-    // Only on opening: later picks are taps on a card already in view.
-  }, []);
+  });
 
   const showCard = (i: number, behavior: ScrollBehavior = "smooth") => {
     const rail = railRef.current;

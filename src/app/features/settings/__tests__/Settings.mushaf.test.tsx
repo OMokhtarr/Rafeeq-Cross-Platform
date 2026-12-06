@@ -119,6 +119,20 @@ describe("Settings mushaf row", () => {
     expect(stored().showTajweedColors).toBe(false);
   });
 
+  it("a change saved here earlier does not undo a newer one made there", async () => {
+    await render();
+    const tajweed = () => host.querySelector<HTMLInputElement>(`input[aria-label="${ts.tajweed}"]`)!;
+    await act(async () => tajweed().click());
+    await afterSaveDelay();
+    expect(stored().showTajweedColors).toBe(false);
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored(), showTajweedColors: true }));
+    await act(async () => mockViewEnter.cb?.());
+    await afterSaveDelay();
+    expect(tajweed().checked).toBe(true);
+    expect(stored().showTajweedColors).toBe(true);
+  });
+
   it("coming back with nothing changed saves nothing", async () => {
     await render();
     await act(async () => mockViewEnter.cb?.());
