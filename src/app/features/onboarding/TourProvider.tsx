@@ -55,6 +55,10 @@ const ActiveCtx = createContext<TourId | null>(null);
 /** The page tour on screen now, or null — e.g. to keep recording alive while its card is read. */
 export const useActiveTour = () => useContext(ActiveCtx);
 
+const IdleCtx = createContext(true);
+/** True while onboarding shows nothing — no welcome, What's new or tour — so other launch cards may appear. */
+export const useOnboardingIdle = () => useContext(IdleCtx);
+
 interface ActiveTour {
   req: TourRequest;
   index: number;
@@ -196,7 +200,9 @@ export const TourProvider: React.FC<{ initial: OnboardingState | null; children:
 
   return (
     <Ctx.Provider value={api}>
-      <ActiveCtx.Provider value={activeTourId}>{children}</ActiveCtx.Provider>
+      <ActiveCtx.Provider value={activeTourId}>
+        <IdleCtx.Provider value={deck === null && active === null}>{children}</IdleCtx.Provider>
+      </ActiveCtx.Provider>
       {deck?.kind === "welcome" && <WelcomeSlides onDone={finishWelcome} />}
       {deck?.kind === "whatsNew" && (
         <WhatsNew

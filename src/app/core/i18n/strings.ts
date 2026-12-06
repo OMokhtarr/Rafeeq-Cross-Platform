@@ -676,6 +676,13 @@ export interface AppStrings {
     copied: string;
   };
 
+  update: {
+    noteTitle: string;
+    noteLine: string;
+    noteCta: string;
+    noteDismiss: string;
+  };
+
   account: {
     signInTitle: string;
     signInWhy: string;
@@ -1491,6 +1498,13 @@ const ar: AppStrings = {
     view: "عرض الخطط",
     supportId: "معرّف الدعم",
     copied: "تم النسخ",
+  },
+
+  update: {
+    noteTitle: "يتوفر إصدار جديد من رفيق",
+    noteLine: "حدّث التطبيق لتحصل على أحدث الإصلاحات والميزات",
+    noteCta: "تحديث",
+    noteDismiss: "لاحقًا",
   },
 
   account: {
@@ -2317,6 +2331,13 @@ const en: AppStrings = {
     view: "See plans",
     supportId: "Support ID",
     copied: "Copied",
+  },
+
+  update: {
+    noteTitle: "A new version of Rafeeq is ready",
+    noteLine: "Update for the latest fixes and features.",
+    noteCta: "Update",
+    noteDismiss: "Later",
   },
 
   account: {

@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { MemoryRouter } from "react-router-dom";
-import { TourProvider, useActiveTour, useTours } from "../TourProvider";
+import { TourProvider, useActiveTour, useOnboardingIdle, useTours } from "../TourProvider";
 import { RELEASE_FEATURE_KEYS } from "../tourCatalog";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -46,4 +46,41 @@ it("reports the tour on screen, so a page can pause what would interrupt it", ()
   expect(active).toBe("search");
   act(() => (document.querySelector(".ob-card .ob-btn--link") as HTMLButtonElement).click());
   expect(active).toBeNull();
+});
+
+let idle: boolean | null = null;
+const IdleProbe = () => {
+  idle = useOnboardingIdle();
+  return null;
+};
+
+it("is not idle while the welcome deck shows, and idle once it is done", () => {
+  act(() =>
+    root.render(
+      <MemoryRouter>
+        <TourProvider initial={{ welcomeDone: false, seenTours: ["search"], seenReleases: [] }}>
+          <IdleProbe />
+        </TourProvider>
+      </MemoryRouter>,
+    ),
+  );
+  expect(idle).toBe(false);
+  act(() => (document.querySelector(".ob-deck-top .ob-btn--link") as HTMLButtonElement).click());
+  expect(idle).toBe(true);
+});
+
+it("is not idle while a page tour shows", () => {
+  act(() =>
+    root.render(
+      <MemoryRouter>
+        <TourProvider initial={{ welcomeDone: true, seenTours: [], seenReleases: RELEASE_FEATURE_KEYS }}>
+          <Page />
+          <IdleProbe />
+        </TourProvider>
+      </MemoryRouter>,
+    ),
+  );
+  expect(idle).toBe(false);
+  act(() => (document.querySelector(".ob-card .ob-btn--link") as HTMLButtonElement).click());
+  expect(idle).toBe(true);
 });

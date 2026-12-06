@@ -1,0 +1,97 @@
+/* "New version" card — a sibling of the Pro note: a quiet card above the
+   bottom nav. Gold carries the title and border; green is only the fill of
+   the one action. */
+.update-note-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 var(--space-4) calc(var(--bottom-nav-height) + var(--space-8));
+}
+
+.update-note-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.update-note {
+  position: relative;
+  width: 100%;
+  max-width: min(360px, var(--max-width-mobile, 600px));
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border: 1px solid var(--color-gold-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  text-align: center;
+  animation: update-note-rise 180ms ease-out;
+}
+
+.update-note-title {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-arabic-display);
+  font-size: var(--text-lg);
+  font-weight: normal;
+  color: var(--color-gold);
+}
+
+.update-note-line {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.update-note-cta {
+  width: 100%;
+  padding: var(--space-3);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-quran);
+  color: #fff;
+  font-family: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.update-note-cta:active {
+  opacity: 0.85;
+}
+
+.update-note-dismiss {
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.update-note-cta:focus-visible,
+.update-note-dismiss:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@keyframes update-note-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-note {
+    animation: none;
+  }
+}
