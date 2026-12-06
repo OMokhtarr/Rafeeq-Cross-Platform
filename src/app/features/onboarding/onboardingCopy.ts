@@ -219,7 +219,7 @@ const ar: OnboardingCopy = {
       tours: { title: "الجولات والنصائح", body: "أعد مشاهدة شرائح الترحيب ونصائح الصفحات من هنا." },
     },
     "settings.mushaf": {
-      select: { title: "المصحف", body: "اختر مصحف المدينة ١٤٠٥ أو ١٤٢١، وكلاهما بألوان التجويد نفسها." },
+      select: { title: "نوع المصحف", body: "اختر مصحف المدينة ١٤٠٥ أو ١٤٢١ بعد أن ترى صفحة من كلٍّ منهما، وكلاهما بألوان التجويد نفسها." },
     },
     "settings.fasting": {
       switch: { title: "تذكير صيام السنة", body: "تنبيه في الليلة السابقة لأيام صيام السنة، كالاثنين والخميس والأيام البيض." },
@@ -473,7 +473,7 @@ const en: OnboardingCopy = {
       tours: { title: "Tours & tips", body: "Replay the welcome slides and page tips from here." },
     },
     "settings.mushaf": {
-      select: { title: "Mushaf", body: "Choose Madani 1405 or 1421, both with the same tajweed colours." },
+      select: { title: "Mushaf type", body: "Choose Madani 1405 or 1421 after seeing a page from each. Both have the same tajweed colours." },
     },
     "settings.fasting": {
       switch: { title: "Sunnah fasting reminders", body: "A reminder the night before Sunnah fasting days, like Mondays, Thursdays and the White Days." },

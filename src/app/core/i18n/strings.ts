@@ -609,8 +609,6 @@ export interface AppStrings {
     transliterationDesc: string;
     reciter: string;
     reciterDesc: string;
-    mushafLabel: string;
-    mushafLabelDesc: string;
     tajweed: string;
     tajweedDesc: string;
     mushafType: string;
@@ -1460,8 +1458,6 @@ const ar: AppStrings = {
     transliterationDesc: "الحروف الرومانية تحت الآيات",
     reciter: "القارئ",
     reciterDesc: "الصوت المستخدم في التلاوة",
-    mushafLabel: "المصحف",
-    mushafLabelDesc: "اختر طريقة عرض المصحف",
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
     mushafType: "نوع المصحف",
@@ -2324,8 +2320,6 @@ const en: AppStrings = {
     transliterationDesc: "Roman letters below each verse",
     reciter: "Reciter",
     reciterDesc: "Voice used for recitation",
-    mushafLabel: "Mushaf",
-    mushafLabelDesc: "Choose how the Mushaf is displayed",
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
     mushafType: "Mushaf type",

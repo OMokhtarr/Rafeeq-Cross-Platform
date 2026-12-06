@@ -9,17 +9,15 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
-import { IonPage, IonContent } from "@ionic/react";
+import { IonPage, IonContent, useIonViewWillEnter } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useTheme } from "../../core/context/ThemeContext";
 import { useLang } from "../../core/context/LanguageContext";
 import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
-import InlineSelect from "../../shared/components/inline-select/InlineSelect";
-import { MUSHAFS, type MushafKind } from "../../core/services/api/mushaf.config";
+import { MUSHAFS } from "../../core/services/api/mushaf.config";
 import {
   DEFAULTS,
-  MUSHAF_OPTIONS,
   loadSettings,
   saveSettings,
   type AppSettings,
@@ -262,42 +260,36 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
   </div>
 );
 
-interface SelectRowProps {
+interface NavRowProps {
   icon: React.ReactNode;
   label: string;
-  desc?: string;
+  /** The current choice, shown under the label. */
   value: string;
-  options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-  night?: boolean;
+  onClick: () => void;
+  isRTL: boolean;
   /** Makes the row an onboarding tour target. */
   tour?: TourRef;
 }
-const SelectRow: React.FC<SelectRowProps> = ({
-  icon,
-  label,
-  desc,
-  value,
-  options,
-  onChange,
-  night,
-  tour,
-}) => (
-  <div className="settings-row settings-row--select" {...(tour ? tourAttr(tour) : {})}>
+const NavRow: React.FC<NavRowProps> = ({ icon, label, value, onClick, isRTL, tour }) => (
+  <button
+    type="button"
+    className="settings-row settings-row--nav"
+    onClick={onClick}
+    {...(tour ? tourAttr(tour) : {})}
+  >
     <div className="settings-row-info">
       <span className="settings-row-icon">{icon}</span>
       <div className="settings-row-text">
         <p className="settings-row-label">{label}</p>
-        {desc && <p className="settings-row-desc">{desc}</p>}
+        <p className="settings-row-value">{value}</p>
       </div>
     </div>
-    <InlineSelect
-      value={value}
-      options={options}
-      onChange={onChange}
-      night={night}
-    />
-  </div>
+    <span className="settings-row-chevron" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {isRTL ? <polyline points="15 18 9 12 15 6" /> : <polyline points="9 18 15 12 9 6" />}
+      </svg>
+    </span>
+  </button>
 );
 
 interface SliderRowProps {
@@ -375,10 +367,12 @@ const Settings: React.FC = () => {
   // opening the page would stamp defaults as an edit that beats the cloud.
   const loaded = useRef(s);
 
-  // Sync applied newer settings: show them, so the next toggle here does not
-  // write this copy back over them on every device. A change still waiting for
-  // the save delay is kept on top and saved with them.
-  useSyncRefresh(["settings"], () => {
+  // Sync applied newer settings, or the Mushaf type screen (which sits on top
+  // of this page) changed them: show them, so the next toggle here does not
+  // write this stale copy back over them. A change still waiting for the save
+  // delay is kept on top and saved with them. Nothing new keeps `s` as it is,
+  // so coming back to the page saves nothing.
+  const refreshFromStore = () => {
     const before = loaded.current;
     const fresh = loadSettings();
     loaded.current = fresh;
@@ -390,7 +384,9 @@ const Settings: React.FC = () => {
       return next;
     });
     setSaved(false);
-  });
+  };
+  useSyncRefresh(["settings"], refreshFromStore);
+  useIonViewWillEnter(refreshFromStore);
 
   // Debounced auto-save — avoids hammering localStorage during slider drags
   // and prevents the "saved ✓" flag from flicker-restarting on every tick.
@@ -604,17 +600,12 @@ const Settings: React.FC = () => {
             <div className="settings-section">
               <p className="settings-section-title">{ts.sectionQuran}</p>
               <div className="settings-card">
-                <SelectRow
+                <NavRow
                   icon={ICONS.book}
-                  label={ts.mushafLabel}
-                  desc={ts.mushafLabelDesc}
-                  value={s.mushaf}
-                  options={MUSHAF_OPTIONS.map((m) => ({
-                    value: m.kind,
-                    label: lang === "ar" ? m.labelAr : m.labelEn,
-                  }))}
-                  onChange={(v) => set("mushaf", v as MushafKind)}
-                  night={isNight}
+                  label={ts.mushafType}
+                  value={lang === "ar" ? MUSHAFS[s.mushaf].labelAr : MUSHAFS[s.mushaf].labelEn}
+                  onClick={() => history.push("/mushaf-settings")}
+                  isRTL={isRTL}
                   tour="settings.mushaf.select"
                 />
                 <ToggleRow
