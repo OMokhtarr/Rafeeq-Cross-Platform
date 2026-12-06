@@ -8,7 +8,7 @@
  * Dates the page can render.
  */
 
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import type {
   PrayerDay,
@@ -57,6 +57,11 @@ interface RafeeqPrayerPlugin extends PrayerAlarmPlugin {
   openHomeScreen(): Promise<{ opened: boolean }>;
   openWidgetSettings(): Promise<{ opened: boolean }>;
   getPlace(): Promise<{ name: string | null }>;
+  /** Fired when a place name resolves after setLocation has returned. */
+  addListener(
+    eventName: "placeChanged",
+    listener: () => void
+  ): Promise<PluginListenerHandle>;
   locationServicesEnabled(): Promise<{ enabled: boolean }>;
   promptEnableLocation(): Promise<{ enabled: boolean }>;
 }
@@ -605,4 +610,18 @@ export async function getPlace(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Calls `onChange` whenever a place name lands in storage. The name resolves
+ * on the network after `requestLocation` has already returned, so a page that
+ * read `getPlace` straight after a fix needs this to pick the name up.
+ * Returns the unsubscribe.
+ */
+export function onPlaceChanged(onChange: () => void): () => void {
+  if (!isNative) return () => {};
+  const handle = RafeeqPrayer.addListener("placeChanged", onChange);
+  return () => {
+    handle.then((h) => h.remove()).catch(() => {});
+  };
 }

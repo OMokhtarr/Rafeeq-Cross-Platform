@@ -37,6 +37,7 @@ import {
   setPrayerConfig,
   getVisibleTimes,
   getPlace,
+  onPlaceChanged,
   getWidgetInfo,
 } from "../../core/services/prayer/prayer-times.service";
 import {
@@ -103,10 +104,13 @@ const PrayerTimes: React.FC = () => {
   const [locationError, setLocationError] = useState<
     "denied" | "services-off" | "failed" | null
   >(null);
-  // A failed refresh while times are already on screen shows briefly as a
+  // A refresh while times are already on screen reports back briefly as a
   // pop-up rather than a standing note: the page is still correct, so the
-  // message only needs to be seen, not kept.
+  // message only needs to be seen, not kept. Success is reported too — a
+  // re-fix in the same place changes nothing visible, and without it a tap
+  // looks like it did nothing.
   const [toastVisible, setToastVisible] = useState(false);
+  const [locationUpdated, setLocationUpdated] = useState(false);
   useEffect(() => {
     if (!toastVisible) return;
     const id = setTimeout(() => setToastVisible(false), 4000);
@@ -172,6 +176,16 @@ const PrayerTimes: React.FC = () => {
     load();
   });
 
+  // The place name resolves on the network after a fix has been stored and
+  // the page has reloaded, so it arrives on its own.
+  useEffect(
+    () =>
+      onPlaceChanged(() => {
+        getPlace().then(setPlace);
+      }),
+    []
+  );
+
   const nextAt = day?.next?.at.getTime();
 
   // Tick once a second while a next prayer is known; reload when it elapses
@@ -189,11 +203,15 @@ const PrayerTimes: React.FC = () => {
     return () => clearInterval(id);
   }, [nextAt, load]);
 
+  const hadTimes = !!day?.times;
   const handleUpdateLocation = useCallback(async () => {
     if (requestingRef.current) return;
     requestingRef.current = true;
     setLocating(true);
     setLocationError(null);
+    setLocationUpdated(false);
+    // Hidden first so a tap during a showing toast restarts its timer.
+    setToastVisible(false);
     try {
       const outcome = await requestLocation();
       if (outcome !== "granted") {
@@ -202,11 +220,16 @@ const PrayerTimes: React.FC = () => {
         return;
       }
       await load();
+      // A first grant needs no confirmation: the times appearing is it.
+      if (hadTimes) {
+        setLocationUpdated(true);
+        setToastVisible(true);
+      }
     } finally {
       requestingRef.current = false;
       setLocating(false);
     }
-  }, [load]);
+  }, [load, hadTimes]);
 
   const handleMethodChange = useCallback(
     async (value: string) => {
@@ -485,13 +508,17 @@ const PrayerTimes: React.FC = () => {
       </IonContent>
       {/* Only over a page that already has times — the no-location state
           explains the failure in place. */}
-      {toastVisible && day?.times && locationError !== null && (
+      {toastVisible && day?.times && (locationError !== null || locationUpdated) && (
         <div className="pt-toast" role="status" onClick={() => setToastVisible(false)}>
           {locationError === "services-off"
             ? tp.locationServicesOffDesc
             : locationError === "denied"
             ? tp.locationDenied
-            : tp.locationFailed}
+            : locationError === "failed"
+            ? tp.locationFailed
+            : place
+            ? tp.locationUpdatedTo(place)
+            : tp.locationUpdated}
         </div>
       )}
       <BottomNavBar active="more" fixed />

@@ -47,6 +47,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => {
     setPrayerConfig: async () => {},
     getVisibleTimes: async () => ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"],
     getPlace: async () => "Cairo",
+    onPlaceChanged: () => () => {},
     getWidgetInfo: async () => ({ supported: false, placed: 0 }),
   };
 });

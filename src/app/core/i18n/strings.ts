@@ -137,6 +137,9 @@ export interface AppStrings {
     /** The location button and its failure states. */
     updateLocation: string;
     locating: string;
+    /** Confirmation after a refresh succeeds, with and without a place name. */
+    locationUpdated: string;
+    locationUpdatedTo: (place: string) => string;
     locationServicesOff: string;
     locationServicesOffDesc: string;
     /** Button that asks the launcher to pin the home-screen widget. */
@@ -958,6 +961,8 @@ const ar: AppStrings = {
     facingQibla: "أنت تواجه القبلة",
     updateLocation: "تحديث الموقع",
     locating: "جارٍ تحديد الموقع…",
+    locationUpdated: "تم تحديث الموقع",
+    locationUpdatedTo: (place) => `تم تحديث الموقع: ${place}`,
     locationServicesOff: "خدمات الموقع متوقفة",
     locationServicesOffDesc: "شغّل خدمات الموقع في إعدادات الجهاز ثم حاول مرة أخرى.",
     addWidget: "إضافة الأداة إلى الشاشة الرئيسية",
@@ -1780,6 +1785,8 @@ const en: AppStrings = {
     facingQibla: "Facing the qibla",
     updateLocation: "Update location",
     locating: "Finding your location…",
+    locationUpdated: "Location updated",
+    locationUpdatedTo: (place) => `Location updated: ${place}`,
     locationServicesOff: "Location services are off",
     locationServicesOffDesc: "Turn on location in your device settings, then try again.",
     addWidget: "Add widget to home screen",
