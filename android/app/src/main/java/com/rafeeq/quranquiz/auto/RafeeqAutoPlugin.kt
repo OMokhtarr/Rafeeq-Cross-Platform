@@ -70,12 +70,30 @@ class RafeeqAutoPlugin : Plugin() {
          *  i.e. it can actually drive verse progression. False after the app is closed/terminated
          *  — the service then self-advances natively so playback (e.g. on the car) keeps going. */
         fun brainAlive(): Boolean = instance?.jsReady == true
+
+        /** True when the brain can act on a command NOW: alive and on screen. The WebView is frozen
+         *  while the app is in the background or the phone is locked, so a command sent then only
+         *  runs once the phone is unlocked. */
+        fun brainResponsive(): Boolean = instance?.let { it.jsReady && it.onScreen } == true
     }
 
     // Holds at most one pending event while JS is not yet ready (cold launch).
     // Only the latest event is kept — intermediate ones (e.g. double-tap) are dropped.
     @Volatile private var pendingEvent: JSObject? = null
     @Volatile private var jsReady = false
+    // Whether the app's activity is resumed (on screen). It starts resumed: the plugin loads as
+    // the activity opens.
+    @Volatile private var onScreen = true
+
+    override fun handleOnResume() {
+        onScreen = true
+        super.handleOnResume()
+    }
+
+    override fun handleOnPause() {
+        onScreen = false
+        super.handleOnPause()
+    }
 
     override fun load() {
         instance = this
@@ -328,6 +346,26 @@ class RafeeqAutoPlugin : Plugin() {
         val reciter = call.getString("reciter") ?: ""
         val verses = call.getString("verses") ?: ""
         service.setNativeQueue(urls, startIndex, title, autoplay, sura, reciter, verses)
+        call.resolve()
+    }
+
+    /**
+     * The exact duration of each verse of the queue (from the timestamp endpoint), so the service
+     * can turn a car / notification seek into a verse and an offset without the brain. `verses` are
+     * "sura:aya" keys, aligned with `durationsMs`.
+     */
+    @PluginMethod
+    fun setVerseDurations(call: PluginCall) {
+        val reciter = call.getString("reciter") ?: ""
+        val verses = (call.getString("verses") ?: "").split(",")
+        val arr = call.getArray("durationsMs") ?: JSArray()
+        val durations = HashMap<String, Long>()
+        for (i in verses.indices) {
+            val ms = arr.optLong(i, 0L)
+            if (verses[i].isNotEmpty() && ms > 0) durations[verses[i]] = ms
+        }
+        RafeeqMediaService.saveVerseDurations(context, reciter, durations)
+        RafeeqMediaService.instance?.onVerseDurationsChanged()
         call.resolve()
     }
 

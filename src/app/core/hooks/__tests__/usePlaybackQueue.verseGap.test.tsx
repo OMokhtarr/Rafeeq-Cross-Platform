@@ -16,6 +16,7 @@ jest.mock("../../services/audio/native-audio-output", () => ({
   nativeSetVerseGap: jest.fn(),
   nativeGetState: jest.fn(),
   pushNativeQueue: jest.fn(() => Promise.resolve()),
+  pushVerseDurations: jest.fn(),
 }));
 // The url a verse plays from names the verse, so the test can read what is playing.
 jest.mock("../../services/audio/audio-cache.service", () => ({

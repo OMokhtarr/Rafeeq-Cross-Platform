@@ -115,6 +115,23 @@ export async function resolveNativeQueue(
 }
 
 /**
+ * Hand native the range's exact verse durations (seconds, aligned with `queue`), so it can turn a
+ * car / notification seek into a verse and an offset itself when the WebView is frozen.
+ */
+export function pushVerseDurations(
+  reciter: string,
+  queue: Array<{ sura: number; aya: number }>,
+  perVerseSec: number[],
+): void {
+  if (!perVerseSec.some((sec) => sec > 0)) return;
+  void DrivingMode.setVerseDurations({
+    reciter,
+    verses: verseKeys(queue),
+    durationsMs: queue.map((_, i) => Math.round((perVerseSec[i] ?? 0) * 1000)),
+  }).catch(() => {});
+}
+
+/**
  * Play the bismillah (1:1) as a one-shot intro on ExoPlayer and resolve when it ends.
  * Uses a one-time listener on the 'nativeIntroEnded' carAction. Falls back to a timeout
  * so a missing/failed intro never blocks the first verse.

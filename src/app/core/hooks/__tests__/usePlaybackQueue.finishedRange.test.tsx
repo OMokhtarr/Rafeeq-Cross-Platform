@@ -15,6 +15,7 @@ jest.mock("../../services/audio/native-audio-output", () => ({
   nativeSetSpeed: jest.fn(),
   nativeGetState: jest.fn(),
   pushNativeQueue: jest.fn(),
+  pushVerseDurations: jest.fn(),
 }));
 jest.mock("../../services/audio/audio-cache.service", () => ({
   getCachedOrDownload: () => Promise.resolve(""),
