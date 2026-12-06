@@ -35,15 +35,22 @@ export type TourId =
   | "viewer.reciteBar"
   | "viewer.reciteReveal"
   | "viewer.reveal"
+  | "viewer.listen"
+  | "viewer.listenSheet"
+  | "viewer.landscape"
+  | "viewer.similar"
+  | "viewer.similarSheet"
   | "surahJuz"
   | "search"
   | "quizList"
   | "quizSetup"
+  | "quizSetup.crossSurah"
   | "azkar"
   | "azkarCategory"
   | "hifzSetup"
   | "hifzDashboard"
   | "hifzDashboard.today"
+  | "hifzDashboard.streakCare"
   | "hifzSessions"
   | "more"
   | "feelings"
@@ -51,9 +58,12 @@ export type TourId =
   | "prayerTimes.setup"
   | "prayerTimes"
   | "prayerTimes.alarms"
+  | "prayerTimes.calendar"
   | "tracker"
   | "bookmarks"
   | "settings"
+  | "settings.mushaf"
+  | "settings.fasting"
   | "tafsirLibrary"
   | "account"
   | "account.sync";
@@ -77,10 +87,19 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // well after the recording (and the tour above) has started.
   "viewer.reciteReveal": [{ key: "reveal", union: true }],
   "viewer.reveal": [{ key: "word" }, { key: "verse" }],
+  // Features announced in What's new after the tours above. Each has its own
+  // id so users who have seen the viewer and sheet tours still get them.
+  "viewer.listen": [{ key: "play" }],
+  "viewer.listenSheet": [{ key: "gap" }, { key: "downloads" }],
+  "viewer.landscape": [{ key: "page" }],
+  "viewer.similar": [{ key: "verse", gesture: "longPress" }],
+  "viewer.similarSheet": [{ key: "button" }],
   surahJuz: [{ key: "tabs" }],
   search: [{ key: "input" }, { key: "recents" }],
   quizList: [{ key: "ayah" }, { key: "mutashabihat" }, { key: "nehayat" }],
   quizSetup: [{ key: "mode" }, { key: "scope" }, { key: "count" }, { key: "start" }],
+  // Similar Verses only: "Between surahs only" lives on the Advanced tab.
+  "quizSetup.crossSurah": [{ key: "tab" }],
   azkar: [{ key: "mine" }, { key: "progress" }],
   azkarCategory: [{ key: "counter" }, { key: "star" }, { key: "swipe", gesture: "swipe" }, { key: "ref" }],
   hifzSetup: [{ key: "add" }, { key: "goal" }, { key: "generate" }],
@@ -88,6 +107,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // Added with the "sessions today" sheet. Its own id so users who have seen
   // the dashboard tour above still get this step.
   "hifzDashboard.today": [{ key: "chip" }],
+  // The streak reminder and Pro restore. The restore card only shows after a
+  // long streak is lost; its step is skipped until then.
+  "hifzDashboard.streakCare": [{ key: "streak" }, { key: "restore" }],
   hifzSessions: [{ key: "done" }, { key: "open" }],
   more: [{ key: "cards" }],
   feelings: [{ key: "grid" }],
@@ -99,6 +121,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // Announced in 1.2.0. Its own id so existing users, who have seen the tour
   // above, still get it from "Show me".
   "prayerTimes.alarms": [{ key: "menu" }],
+  "prayerTimes.calendar": [{ key: "button" }],
   tracker: [
     { key: "item" },
     { key: "locked" },
@@ -108,6 +131,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
   bookmarks: [{ key: "tabs" }],
   settings: [{ key: "look", union: true }, { key: "sync" }, { key: "reminders" }, { key: "tours" }],
+  "settings.mushaf": [{ key: "select" }],
+  "settings.fasting": [{ key: "switch" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],
   account: [{ key: "notes" }, { key: "backup" }, { key: "streak" }],
   // Sign-in and Rafeeq Pro, which came after the tour above. The Pro card
@@ -171,6 +196,20 @@ export const ALL_RELEASES: Release[] = [
     features: [
       { key: "feelings", art: "worship", route: "/feelings", tourId: "feelings" },
       { key: "accountSync", art: "brand", route: "/account", tourId: "account.sync" },
+    ],
+  },
+  {
+    features: [
+      { key: "hijriCalendar", art: "qibla", route: "/prayer-times", tourId: "prayerTimes.calendar" },
+      { key: "playbackRepeat", art: "mushaf", route: "/viewer", tourId: "viewer.listen" },
+      // Rotation is unlocked only in the native app (useViewerRotation).
+      { key: "landscapeReading", art: "mushaf", route: "/viewer", tourId: "viewer.landscape", platforms: ["android", "ios"] },
+      { key: "similarVerses", art: "mushaf", route: "/viewer", tourId: "viewer.similar" },
+      { key: "mushaf1405", art: "mushaf", route: "/settings", tourId: "settings.mushaf" },
+      { key: "hifzStreakCare", art: "recite", route: "/hifz", tourId: "hifzDashboard.streakCare" },
+      // The reminders are scheduled by the Android alarm code.
+      { key: "fastingReminders", art: "worship", route: "/settings", tourId: "settings.fasting", platforms: ["android"] },
+      { key: "quizCrossSurah", art: "quiz", route: "/mutashabihat-setup", tourId: "quizSetup.crossSurah" },
     ],
   },
 ];

@@ -659,7 +659,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
   };
 
   const renderGapBtns = () => (
-    <div className="pb-ctrl-row pb-ctrl-row--stacked">
+    <div className="pb-ctrl-row pb-ctrl-row--stacked" {...tourAttr("viewer.listenSheet.gap")}>
       <div className="pb-ctrl-text">
         <span className="pb-ctrl-label">{tp.verseGap}</span>
         <span className="pb-ctrl-hint">{tp.verseGapHint}</span>
@@ -916,6 +916,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               type="button"
               className={`pb-link-row${nightCls}`}
               onClick={() => setDownloadsOpen(true)}
+              {...tourAttr("viewer.listenSheet.downloads")}
             >
               <span>{tp.manageDownloads}</span>
               <span className="pb-link-chev">{isRTL ? "‹" : "›"}</span>

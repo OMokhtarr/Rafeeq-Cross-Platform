@@ -37,7 +37,7 @@ import "./MutashabihatSetup.css";
 const JUZS = Array.from({ length: 30 }, (_, i) => i + 1);
 
 const MutashabihatSetup: React.FC = () => {
-  usePageTour(["quizSetup"]);
+  usePageTour(["quizSetup", "quizSetup.crossSurah"]);
   const history = useHistory();
   const location = useLocation();
   const { t, isRTL } = useLang();
@@ -239,7 +239,7 @@ const MutashabihatSetup: React.FC = () => {
           {/* ── Body ── */}
           <div className="ms-body" dir={isRTL ? "rtl" : "ltr"}>
             {/* Simple | Advanced — the visible tab is the source of truth */}
-            <div className="ms-tab-row" {...tourAttr("quizSetup.mode")}>
+            <div className="ms-tab-row" {...tourAttr("quizSetup.mode", "quizSetup.crossSurah.tab")}>
               {[
                 { key: "simple" as const, label: tq.tabSimple },
                 { key: "advanced" as const, label: tq.tabAdvanced },

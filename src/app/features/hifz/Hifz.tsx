@@ -1404,7 +1404,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
             recovery explainer, so that button stops the click from reaching
             the chip behind it. */}
         <div
-          {...tourAttr("hifzDashboard.streak")}
+          {...tourAttr("hifzDashboard.streak", "hifzDashboard.streakCare.streak")}
           className="hifz-stat-chip hifz-stat-chip-streak hifz-stat-chip--tappable"
           role="button"
           tabIndex={0}
@@ -1447,7 +1447,11 @@ const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* ── Streak restore (Pro): bring back a lost long streak ── */}
       {restore.kind !== "none" && (
-        <section className="hifz-restore-card" aria-label={h.streakRestoreTitle(restore.lostLength)}>
+        <section
+          className="hifz-restore-card"
+          aria-label={h.streakRestoreTitle(restore.lostLength)}
+          {...tourAttr("hifzDashboard.streakCare.restore")}
+        >
           <p className="hifz-restore-title">{h.streakRestoreTitle(restore.lostLength)}</p>
           <p className="hifz-restore-body">
             {restore.kind === "available"
@@ -1861,7 +1865,7 @@ const Hifz: React.FC = () => {
   // The sessions view, and setup while editing a plan, register themselves
   // as overlays so Back walks out of them; their tours belong to them.
   usePageTour(["hifzSetup"], { ready: planChecked && view === "setup", overOverlay: plan !== null });
-  usePageTour(["hifzDashboard", "hifzDashboard.today"], { ready: planChecked && view === "plan" && plan !== null });
+  usePageTour(["hifzDashboard", "hifzDashboard.today", "hifzDashboard.streakCare"], { ready: planChecked && view === "plan" && plan !== null });
   usePageTour(["hifzSessions"], { ready: planChecked && view === "sessions", overOverlay: true });
   const [chapters, setChapters] = useState<any[]>([]);
   const [showAddSheet, setShowAddSheet] = useState(false);
