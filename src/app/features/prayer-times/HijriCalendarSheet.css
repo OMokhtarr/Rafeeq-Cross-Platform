@@ -1,0 +1,267 @@
+/* ═══════════════════════════════════════════════
+   HIJRI CALENDAR SHEET
+   Chrome comes from PrayerSheet.css. What is its own: the next-occasion
+   card, the month header, the two-calendar grid and the month's occasions.
+   Green only ever fills (the countdown pill, the Eid discs); gold carries
+   text and borders.
+   ═══════════════════════════════════════════════ */
+
+.hc-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+/* ── Next occasion ───────────────────────────── */
+.hc-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-gold-faint);
+  border: 1.5px solid var(--color-gold-subtle);
+  border-radius: var(--radius-xl);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hc-next-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hc-next-label {
+  font-size: var(--text-sm);
+  color: var(--color-gold);
+}
+
+.hc-next-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.hc-next-date {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hc-next-when {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-quran);
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Month header ────────────────────────────── */
+.hc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.hc-nav {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hc-nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hc-nav:active {
+  background: var(--color-gold-faint);
+}
+
+.hc-title-block {
+  min-width: 0;
+  text-align: center;
+}
+
+.hc-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.hc-subtitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.hc-today {
+  padding: 0 var(--space-2);
+  background: transparent;
+  border: 1px solid var(--color-gold-subtle);
+  border-radius: var(--radius-full);
+  color: var(--color-gold);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ── Grid ────────────────────────────────────── */
+/* Ruled like a printed calendar: the 1px gaps let the grid's own grey show
+   through between cells, which gives the column and row lines without any
+   outer frame. Grey, not the theme's gold-tinted border, so the lines stay
+   quieter than the gold marks that sit on them. */
+.hc-grid {
+  --hc-line: rgba(255, 255, 255, 0.1);
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: var(--hc-line);
+  text-align: center;
+}
+
+:root[data-theme="day"] .hc-grid {
+  --hc-line: rgba(0, 0, 0, 0.1);
+}
+
+.hc-grid > * {
+  background: var(--color-bg-card);
+}
+
+.hc-wd {
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.hc-day {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hc-day-h {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* The Gregorian day: present on every cell, but a step back from the Hijri. */
+.hc-day-g {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+}
+
+/* Inset, so the ring sits inside the cell instead of fighting the lines. */
+.hc-day.is-today {
+  box-shadow: inset 0 0 0 1.5px var(--color-gold);
+}
+
+.hc-day.is-marked::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+}
+
+.hc-day.is-eid {
+  background: var(--color-quran);
+  color: var(--color-text-on-dark);
+}
+
+.hc-day.is-eid .hc-day-g {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* ── The month's occasions ───────────────────── */
+.hc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.hc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.hc-item:last-child {
+  border-bottom: none;
+}
+
+.hc-item.is-past {
+  opacity: 0.5;
+}
+
+.hc-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hc-item-name {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.hc-item-date {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hc-item-when {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-gold);
+  white-space: nowrap;
+}
+
+.hc-next:focus-visible,
+.hc-nav:focus-visible,
+.hc-today:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}

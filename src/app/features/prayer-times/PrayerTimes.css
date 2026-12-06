@@ -79,12 +79,10 @@ ion-content::part(scroll) {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 var(--space-3) var(--space-2) var(--space-5);
+  /* Even on both sides: each end now holds a round button (calendar,
+     then ⋮), so the two sit the same distance from the card's edges. */
+  padding: 0 var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
-}
-
-[dir="rtl"] .pt-card-header {
-  padding: 0 var(--space-5) var(--space-2) var(--space-3);
 }
 
 .pt-dates {
@@ -135,6 +133,25 @@ ion-content::part(scroll) {
 .pt-menu-btn svg {
   width: 22px;
   height: 22px;
+}
+
+/* The calendar leads the row, just before the dates it expands on and
+   centred on their two lines; the ⋮ keeps the row's far end. */
+.pt-cal-btn {
+  align-self: center;
+  color: var(--color-gold);
+  /* A gold-tinted disc, unlike the bare ⋮: on its own the icon could read
+     as a decoration on the dates rather than something to tap. */
+  background: var(--color-gold-subtle);
+}
+
+.pt-cal-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pt-dates + .pt-menu-btn {
+  margin-inline-start: auto;
 }
 
 .pt-menu-btn:active {
