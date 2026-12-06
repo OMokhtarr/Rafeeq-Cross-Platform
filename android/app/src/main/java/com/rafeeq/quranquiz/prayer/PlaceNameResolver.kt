@@ -62,14 +62,18 @@ object PlaceNameResolver {
      * A newer fix may land while this is on the network; writing then would
      * label the new coordinates with the old city, so the result is dropped
      * unless the coordinates still match.
+     *
+     * Returns whether a name was stored, so a caller showing the name can
+     * re-read it.
      */
-    fun resolveAndStore(ctx: Context, lat: Double, lng: Double) {
+    fun resolveAndStore(ctx: Context, lat: Double, lng: Double): Boolean {
         val english = resolve(ctx, lat, lng, Locale.US)
         val arabic = resolve(ctx, lat, lng, Locale("ar"))
         val current = PrayerConfig.coords(ctx)
-        if (current?.first == lat && current.second == lng) {
-            PrayerConfig.setPlaceNames(ctx, english, arabic)
-            PrayerWidgetProvider.refresh(ctx)
-        }
+        if (current?.first != lat || current.second != lng) return false
+        if (english == null && arabic == null) return false
+        PrayerConfig.setPlaceNames(ctx, english, arabic)
+        PrayerWidgetProvider.refresh(ctx)
+        return true
     }
 }

@@ -61,16 +61,40 @@ object PrayerConfig {
         return lat to lng
     }
 
+    /**
+     * How far a new fix may land from the stored one and still be the same
+     * place. A coarse fix wanders by a few hundred metres between taps; a
+     * different town is tens of kilometres away.
+     */
+    const val SAME_PLACE_KM = 5.0
+
+    /** Great-circle (haversine) distance between two points, in kilometres. */
+    fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLng = Math.toRadians(lng2 - lng1)
+        val a = Math.sin(dLat / 2).let { it * it } +
+            Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
+            Math.sin(dLng / 2).let { it * it }
+        return 2 * 6371.0 * Math.asin(Math.sqrt(a.coerceIn(0.0, 1.0)))
+    }
+
+    /** Whether a name resolved for [old] still describes ([lat], [lng]). */
+    fun isSamePlace(old: Pair<Double, Double>?, lat: Double, lng: Double): Boolean =
+        old != null && distanceKm(old.first, old.second, lat, lng) <= SAME_PLACE_KM
+
     fun setCoords(ctx: Context, lat: Double, lng: Double) {
-        prefs(ctx).edit()
+        val edit = prefs(ctx).edit()
             .putLong(KEY_LAT, lat.toRawBits())
             .putLong(KEY_LNG, lng.toRawBits())
-            // A name belongs to the coordinates it was resolved for. Dropping
-            // it here means a user who travels and re-fixes can never be shown
-            // the city they left, even if the new lookup fails.
-            .remove(KEY_PLACE_NAME)
-            .remove(KEY_PLACE_NAME_AR)
-            .apply()
+        // A name belongs to the coordinates it was resolved for. Dropping it
+        // after a real move means a user who travels and re-fixes is never
+        // shown the city they left, even if the new lookup fails. A re-fix in
+        // the same place keeps it, so the header does not blank to the page
+        // title while the fresh lookup is still on the network.
+        if (!isSamePlace(coords(ctx), lat, lng)) {
+            edit.remove(KEY_PLACE_NAME).remove(KEY_PLACE_NAME_AR)
+        }
+        edit.apply()
     }
 
     /**

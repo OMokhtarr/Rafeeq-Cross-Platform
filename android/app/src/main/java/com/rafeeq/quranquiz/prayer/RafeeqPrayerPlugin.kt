@@ -11,6 +11,8 @@ import android.location.LocationManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -408,9 +410,18 @@ class RafeeqPrayerPlugin : Plugin() {
         PrayerWidgetProvider.refresh(context)
 
         // The name is best-effort decoration, and Geocoder blocks on the
-        // network — so it never delays the call the page is awaiting.
+        // network — so it never delays the call the page is awaiting. The page
+        // has already re-read by the time a name lands, so it is told to
+        // re-read again. notifyListeners goes through the main thread, as in
+        // RafeeqAutoPlugin.
         val ctx = context
-        Thread { PlaceNameResolver.resolveAndStore(ctx, lat, lng) }.start()
+        Thread {
+            if (PlaceNameResolver.resolveAndStore(ctx, lat, lng)) {
+                Handler(Looper.getMainLooper()).post {
+                    notifyListeners("placeChanged", JSObject())
+                }
+            }
+        }.start()
 
         call.resolve()
     }
