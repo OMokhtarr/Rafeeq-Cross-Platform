@@ -296,9 +296,11 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     // Last metadata pushed to the session. METADATA_KEY_DURATION is what scales the
     // notification's progress bar; re-setting metadata on every verse (even with the same
     // values) makes Android reinitialise the bar — the visible "reset" at each verse start.
-    // We therefore only call setMetadata when the title or duration actually changes.
+    // We therefore only call setMetadata when the title, duration or page actually changes.
     private var lastMetaTitle: String? = null
     private var lastMetaDurationMs: Long = -1L
+    // The page last shown under the title (0 = none).
+    private var lastMetaPage: Int = 0
 
     // Pending detached results waiting for content to arrive from JS
     private val pendingReciters = mutableListOf<Result<List<MediaBrowserCompat.MediaItem>>>()
@@ -1144,15 +1146,8 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 mainHandler.post {
                     if (nativeColdStartSura == sura) {
                         lastMetaDurationMs = totalMs
-                        session.setMetadata(
-                            MediaMetadataCompat.Builder()
-                                .putString(
-                                    MediaMetadataCompat.METADATA_KEY_TITLE,
-                                    lastMetaTitle ?: surahArabicName(sura),
-                                )
-                                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, totalMs)
-                                .build()
-                        )
+                        if (lastMetaTitle == null) lastMetaTitle = surahArabicName(sura)
+                        pushMetadata()
                         publishPlaybackState(player?.isPlaying() == true, nativeCumulativePositionMs())
                     }
                 }
@@ -1291,16 +1286,31 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // Android reinitialise the bar. Both show up as the bar "resetting" at each verse.
         if (title == lastMetaTitle) return
         lastMetaTitle = title
-        // Preserve the last known duration so the bar keeps its scale across the title change.
-        session.setMetadata(
-            MediaMetadataCompat.Builder()
-                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                .putLong(
-                    MediaMetadataCompat.METADATA_KEY_DURATION,
-                    if (lastMetaDurationMs >= 0) lastMetaDurationMs else 0L,
-                )
-                .build()
-        )
+        // Keeps the last known duration, so the bar keeps its scale across the title change.
+        pushMetadata()
+    }
+
+    /** Send the session metadata: the title, the range duration that scales the progress bar, and
+     *  the current page as the line under the title (the car and the phone's media card show it). */
+    private fun pushMetadata() {
+        lastMetaPage = currentPage
+        val b = MediaMetadataCompat.Builder()
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, lastMetaTitle ?: "")
+            .putLong(
+                MediaMetadataCompat.METADATA_KEY_DURATION,
+                if (lastMetaDurationMs >= 0) lastMetaDurationMs else 0L,
+            )
+        RafeeqCarEvents.pageSubtitle(currentPage)?.let {
+            b.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, it)
+            b.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, it)
+        }
+        session.setMetadata(b.build())
+    }
+
+    /** Resend the metadata when playback reached another page. Only once some has been sent: before
+     *  the first playback the session has none, so Android Auto opens on the browse list. */
+    private fun syncPageSubtitle() {
+        if (lastMetaTitle != null && currentPage != lastMetaPage) pushMetadata()
     }
 
     /**
@@ -1330,6 +1340,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             .setState(st, positionMs, if (playing) 1f else 0f)
         currentCustomActions.forEach { sb.addCustomAction(it) }
         session.setPlaybackState(sb.build())
+        syncPageSubtitle()
     }
 
     /**
@@ -1713,17 +1724,15 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         actions.forEach { stateBuilder.addCustomAction(it) }
         session.setPlaybackState(stateBuilder.build())
 
-        // Only push metadata when the title or duration actually changed. Re-sending it on
+        // Only push metadata when the title, duration or page actually changed. Re-sending it on
         // every verse (with the now-fixed range duration) made Android reinitialise the
         // notification progress bar — the bar/timestamp "reset" the user saw at verse start.
         if (surahName != lastMetaTitle || durationMs != lastMetaDurationMs) {
             lastMetaTitle = surahName
             lastMetaDurationMs = durationMs
-            val metadata = MediaMetadataCompat.Builder()
-                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, surahName)
-                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
-                .build()
-            session.setMetadata(metadata)
+            pushMetadata()
+        } else {
+            syncPageSubtitle()
         }
 
         // Promote to foreground (and show the card) on first play; otherwise just refresh
