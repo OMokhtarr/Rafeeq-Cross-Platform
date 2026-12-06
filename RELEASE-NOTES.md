@@ -11,30 +11,32 @@ The release name is only shown in Play Console, never to users.
 
 **Release name:** `28 (1.1.0)`
 
-Changes since 27 (PRs #109–#116). Adds the Play In-App Updates library
+Changes since 27 (PRs #109–#116, plus the Mushaf type screen). Adds the Play In-App Updates library
 (`com.google.android.play:app-update`) for the new-version card: let Gradle
 sync before building. The card only appears on a Play-installed copy.
 The in-app What's new deck now announces everything shipped since it was
 last updated (2026-11-15): Hijri calendar, repeat/pause, landscape, similar
 verses, Madani 1405, Hifz streak reminder + restore, Sunnah fasting
-reminders, cross-surah quiz.
+reminders, cross-surah quiz, and the new Mushaf type screen.
 
 ```
 <en-US>
-• Hijri calendar on the prayer times page, with upcoming occasions and a countdown
-• What's new shows the latest features, with Show me for each
+• Hijri calendar on the prayer times page, with upcoming occasions
+• New Mushaf type page: see 1405 and 1421 side by side before choosing
+• What's new shows the latest features
 • Rafeeq tells you once when a new version is on Google Play
 • Notifications, alarm screen and playback card follow the app's language
-• Android Auto: the current page shows under the surah name, and seeking lands where you choose
+• Android Auto: page number under the surah name, precise seeking
 • Fixed missing words in night mode with tajweed colours off
-• Your city name no longer flickers on location refresh
+• City name no longer flickers on location refresh
 </en-US>
 <ar>
-• جديد: التقويم الهجري في صفحة مواقيت الصلاة، مع المناسبات القادمة وعدّ تنازلي لأقربها
-• «ما الجديد» يعرض أحدث الميزات، مع زر «أرني» لكل منها
+• جديد: التقويم الهجري في صفحة مواقيت الصلاة، مع المناسبات القادمة
+• صفحة جديدة لنوع المصحف: شاهد مصحف ١٤٠٥ و١٤٢١ جنبًا إلى جنب قبل أن تختار
+• «ما الجديد» يعرض أحدث الميزات
 • ينبّهك رفيق مرة واحدة عند توفر إصدار جديد على Google Play
 • الإشعارات وشاشة المنبّه وبطاقة التشغيل تتبع لغة التطبيق
-• Android Auto: رقم الصفحة الحالية تحت اسم السورة، والتقديم ينتقل إلى الموضع الذي تختاره
+• Android Auto: رقم الصفحة تحت اسم السورة، وتقديم دقيق إلى الموضع الذي تختاره
 • إصلاح اختفاء كلمات وعلامات الوقف في الوضع الليلي عند إيقاف ألوان التجويد
 • لم يعد اسم مدينتك يتبدّل عند تحديث الموقع
 </ar>

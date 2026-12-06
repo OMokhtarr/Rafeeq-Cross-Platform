@@ -609,10 +609,19 @@ export interface AppStrings {
     transliterationDesc: string;
     reciter: string;
     reciterDesc: string;
-    mushafLabel: string;
-    mushafLabelDesc: string;
     tajweed: string;
     tajweedDesc: string;
+    mushafType: string;
+    mushafScreen: {
+      title: string;
+      subtitle: string;
+      back: string;
+      pages: string;
+      desc1405: string;
+      desc1421: string;
+      tajweedRules: string;
+      tajweedRulesDesc: string;
+    };
     autoNextPage: string;
     autoNextPageDesc: string;
     quizDifficulty: string;
@@ -1449,10 +1458,19 @@ const ar: AppStrings = {
     transliterationDesc: "الحروف الرومانية تحت الآيات",
     reciter: "القارئ",
     reciterDesc: "الصوت المستخدم في التلاوة",
-    mushafLabel: "المصحف",
-    mushafLabelDesc: "اختر طريقة عرض المصحف",
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
+    mushafType: "نوع المصحف",
+    mushafScreen: {
+      title: "نوع المصحف",
+      subtitle: "اختر المصحف الأقرب لما تقرأ وتحفظ منه.",
+      back: "رجوع",
+      pages: "١٥ سطرًا في ٦٠٤ صفحات",
+      desc1405: "الطبعة الأولى المنتشرة في كثير من البلدان، بمواضع الآيات المعهودة.",
+      desc1421: "الطبعة الأحدث، عُدّلت فيها بدايات بعض الأسطر ومواضع الآيات لتسهيل القراءة.",
+      tajweedRules: "أحكام التجويد",
+      tajweedRulesDesc: "ماذا يعني كل لون",
+    },
     autoNextPage: "الانتقال التلقائي",
     autoNextPageDesc: "الانتقال للصفحة التالية عند نهاية الصفحة",
     quizDifficulty: "مستوى الصعوبة",
@@ -2302,10 +2320,19 @@ const en: AppStrings = {
     transliterationDesc: "Roman letters below each verse",
     reciter: "Reciter",
     reciterDesc: "Voice used for recitation",
-    mushafLabel: "Mushaf",
-    mushafLabelDesc: "Choose how the Mushaf is displayed",
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
+    mushafType: "Mushaf type",
+    mushafScreen: {
+      title: "Mushaf type",
+      subtitle: "Pick the Mushaf closest to the one you read and memorise from.",
+      back: "Back",
+      pages: "15 lines, 604 pages",
+      desc1405: "The original edition, used in many countries, with the familiar verse positions.",
+      desc1421: "The newer edition, with some line starts and verse positions revised for easier reading.",
+      tajweedRules: "Tajweed rules",
+      tajweedRulesDesc: "What each colour means",
+    },
     autoNextPage: "Auto-advance",
     autoNextPageDesc: "Move to next page when scrolled to end",
     quizDifficulty: "Difficulty",
