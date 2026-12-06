@@ -47,4 +47,14 @@ class RafeeqCarEventsTest {
         assertNull(RafeeqCarEvents.parseSurahMediaId("surah:oops"))
         assertNull(RafeeqCarEvents.parseSurahMediaId("surah:"))
     }
+
+    @Test
+    fun `the line under the surah name is the page number, never the page's text`() {
+        assertEquals("صفحة 3", RafeeqCarEvents.pageSubtitle(3))
+    }
+
+    @Test
+    fun `no line under the surah name while the page is unknown`() {
+        assertNull(RafeeqCarEvents.pageSubtitle(0))
+    }
 }
