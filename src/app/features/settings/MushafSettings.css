@@ -1,0 +1,227 @@
+/* ═══════════════════════════════════════════════
+   MUSHAF TYPE SCREEN
+   The previews are the point of the page; everything around them reuses the
+   Settings card and row styles.
+   ═══════════════════════════════════════════════ */
+
+.mts-wrapper {
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg-content);
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+.mts-page {
+  width: 100%;
+  max-width: var(--max-width-mobile, 600px);
+  min-width: var(--min-width-mobile, 320px);
+  margin: 0 auto;
+  flex: 1;
+  overflow-y: auto;
+  box-sizing: border-box;
+  /* The fixed nav bar overlays the bottom of IonContent. */
+  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+}
+
+/* ── Header ───────────────────────────────────── */
+.mts-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(12px, var(--safe-inset-top)) 16px 4px;
+}
+
+.mts-back {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-gold-subtle);
+  background: none;
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mts-back:active {
+  background: var(--color-gold-faint);
+}
+
+.mts-title {
+  font-family: var(--font-arabic-display);
+  font-size: 1.45rem;
+  color: var(--color-gold);
+  margin: 0;
+}
+
+[dir="ltr"] .mts-title {
+  font-family: var(--font-latin);
+  font-size: 1.25rem;
+}
+
+.mts-subtitle {
+  font-family: var(--font-arabic);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 6px 20px 14px;
+}
+
+/* ── Preview rail ─────────────────────────────── */
+.mts-rail {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  padding: 12px 16px 6px;
+  scroll-padding-inline: 16px;
+}
+
+.mts-card {
+  flex: 0 0 min(70%, 300px);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mts-card-name {
+  font-family: var(--font-arabic);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text-primary);
+}
+
+.mts-frame {
+  position: relative;
+  display: block;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-card);
+  background: var(--color-bg-page);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.mts-card.is-selected .mts-frame {
+  border: 2px solid var(--color-gold);
+  box-shadow: 0 0 0 4px var(--color-gold-faint);
+}
+
+.mts-card:focus-visible {
+  outline: none;
+}
+
+.mts-card:focus-visible .mts-frame {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.mts-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  user-select: none;
+}
+
+/* The chosen mark: a green fill, like every other "on" control. */
+.mts-tick {
+  position: absolute;
+  top: -11px;
+  inset-inline-end: -11px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-quran);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 3px var(--color-bg-content);
+}
+
+.mts-card-desc {
+  font-family: var(--font-arabic);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  padding: 0 4px;
+}
+
+.mts-card-meta {
+  font-family: var(--font-arabic);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-gold);
+  padding: 0 4px;
+}
+
+/* ── Dots ─────────────────────────────────────── */
+.mts-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0 4px;
+}
+
+.mts-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-gold-subtle);
+  transition:
+    width var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.mts-dot.is-active {
+  width: 16px;
+  background: var(--color-gold);
+}
+
+/* ── Options card ─────────────────────────────── */
+.mts-options {
+  margin: 12px 16px 0;
+}
+
+.mts-row-btn {
+  width: 100%;
+  border-top: 0;
+  border-inline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mts-chevron {
+  color: var(--color-text-muted);
+  display: flex;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mts-frame,
+  .mts-dot {
+    transition: none;
+  }
+}
