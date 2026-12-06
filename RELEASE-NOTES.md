@@ -7,6 +7,35 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 28) — 2026-12-06
+
+**Release name:** `28 (1.1.0)`
+
+Changes since 27 (PRs #109–#116). Adds the Play In-App Updates library
+(`com.google.android.play:app-update`) for the new-version card: let Gradle
+sync before building. The card only appears on a Play-installed copy.
+
+```
+<en-US>
+• New Hijri calendar on the prayer times page, with upcoming occasions and a countdown to the next one
+• Rafeeq now tells you once when a new version is on Google Play
+• Notifications, the alarm screen and the playback card follow the app's language
+• Android Auto: the current page shows under the surah name, and seeking lands where you choose
+• Fixed missing words and stop marks in night mode with tajweed colours off
+• Your city name no longer flickers when refreshing location
+</en-US>
+<ar>
+• جديد: التقويم الهجري في صفحة مواقيت الصلاة، مع المناسبات القادمة وعدّ تنازلي لأقربها
+• ينبّهك رفيق مرة واحدة عند توفر إصدار جديد على Google Play
+• الإشعارات وشاشة المنبّه وبطاقة التشغيل تتبع لغة التطبيق
+• Android Auto: رقم الصفحة الحالية تحت اسم السورة، والتقديم ينتقل إلى الموضع الذي تختاره
+• إصلاح اختفاء كلمات وعلامات الوقف في الوضع الليلي عند إيقاف ألوان التجويد
+• لم يعد اسم مدينتك يتبدّل عند تحديث الموقع
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 27) — 2026-12-02
 
 **Release name:** `27 (1.1.0)`
