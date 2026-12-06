@@ -30,6 +30,7 @@ import PrayerMenuSheet, { AlarmIcon, type PrayerMenuTarget } from "./PrayerMenuS
 import AlarmsSheet from "./AlarmsSheet";
 import WidgetSettingsSheet from "./WidgetSettingsSheet";
 import CalculationSheet, { METHOD_LABEL_KEY, MADHABS } from "./CalculationSheet";
+import HijriCalendarSheet from "./HijriCalendarSheet";
 import {
   loadPrayerDay,
   requestLocation,
@@ -119,7 +120,7 @@ const PrayerTimes: React.FC = () => {
   // Which sheet is on screen, if any. One value rather than a flag per
   // sheet: they are steps in a single stack, never open at once, and a flag
   // each would let two of them be true.
-  const [sheet, setSheet] = useState<"menu" | PrayerMenuTarget | null>(null);
+  const [sheet, setSheet] = useState<"menu" | "calendar" | PrayerMenuTarget | null>(null);
   const [widget, setWidget] = useState<{
     supported: boolean;
     placed: number;
@@ -379,10 +380,23 @@ const PrayerTimes: React.FC = () => {
                 />
 
                 <div className="pt-card">
-                  {/* The dates head the timetable they label, with the
-                      options menu at the row's end — the conventional place
-                      for it, so a bare ⋮ is enough here. */}
+                  {/* The dates head the timetable they label. The Hijri
+                      calendar leads them, and the options menu sits at the
+                      row's end — the conventional place for it, so a bare ⋮
+                      is enough here. */}
                   <div className="pt-card-header">
+                    <button
+                      type="button"
+                      className="pt-menu-btn pt-cal-btn"
+                      onClick={() => setSheet("calendar")}
+                      aria-haspopup="dialog"
+                      aria-label={tp.hijriCalendar}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+                        <path d="M3.5 10h17M8 3v4M16 3v4" />
+                      </svg>
+                    </button>
                     <div className="pt-dates">
                       <p className="pt-date-greg">{gregorianDate}</p>
                       <p className="pt-date-hijri">{hijriDate}</p>
@@ -458,6 +472,12 @@ const PrayerTimes: React.FC = () => {
                   methodLabel={methodLabel}
                   widgetStatus={widgetStatus}
                   alarmsStatus={alarmsStatus}
+                />
+
+                <HijriCalendarSheet
+                  open={sheet === "calendar"}
+                  onClose={closeSheet}
+                  today={today}
                 />
 
                 <ShowTimesSheet

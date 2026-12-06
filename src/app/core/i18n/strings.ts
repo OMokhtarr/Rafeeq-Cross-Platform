@@ -174,6 +174,30 @@ export interface AppStrings {
     /** What each picker actually changes, said in the reader's terms. */
     methodHint: string;
     madhabHint: string;
+    /** Hijri calendar sheet, opened from the button beside the dates. */
+    hijriCalendar: string;
+    hijriCalendarDesc: string;
+    prevMonth: string;
+    nextMonth: string;
+    /** Jumps the calendar back to the month holding today. */
+    backToToday: string;
+    nextOccasion: string;
+    occasionToday: string;
+    occasionTomorrow: string;
+    occasionInDays: (days: number) => string;
+    occasions: {
+      newYear: string;
+      tasua: string;
+      ashura: string;
+      ramadanStart: string;
+      lastTen: string;
+      eidFitr: string;
+      dhulHijjahTen: string;
+      arafah: string;
+      eidAdha: string;
+      tashreeq: string;
+      whiteDays: string;
+    };
   };
 
   /** Confirmation shown on the first of the two back swipes that exit the app. */
@@ -983,6 +1007,33 @@ const ar: AppStrings = {
     methodHint:
       "تختلف الهيئات في زاويتي الفجر والعشاء. اختر الهيئة المعتمدة في بلدك.",
     madhabHint: "يؤخّر المذهب الحنفي وقت العصر عن الشافعي.",
+    hijriCalendar: "التقويم الهجري",
+    hijriCalendarDesc: "حسب تقويم أم القرى، وقد يبدأ الشهر في بلدك قبله أو بعده بيوم.",
+    prevMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    backToToday: "اليوم",
+    nextOccasion: "المناسبة القادمة",
+    occasionToday: "اليوم",
+    occasionTomorrow: "غدًا",
+    occasionInDays: (days) => {
+      const n = days.toLocaleString("ar-EG");
+      if (days === 2) return "بعد يومين";
+      if (days <= 10) return `بعد ${n} أيام`;
+      return `بعد ${n} يومًا`;
+    },
+    occasions: {
+      newYear: "رأس السنة الهجرية",
+      tasua: "تاسوعاء",
+      ashura: "عاشوراء",
+      ramadanStart: "بداية رمضان",
+      lastTen: "العشر الأواخر من رمضان",
+      eidFitr: "عيد الفطر",
+      dhulHijjahTen: "العشر الأوائل من ذي الحجة",
+      arafah: "يوم عرفة",
+      eidAdha: "عيد الأضحى",
+      tashreeq: "أيام التشريق",
+      whiteDays: "الأيام البيض",
+    },
   },
   exitConfirm: "اسحب مرة أخرى للخروج",
   prayerAlarms: {
@@ -1807,6 +1858,29 @@ const en: AppStrings = {
     methodHint:
       "Authorities differ on the sun angles for Fajr and Isha. Pick the one used where you are.",
     madhabHint: "The Hanafi madhab sets Asr later than the Shafi'i.",
+    hijriCalendar: "Hijri calendar",
+    hijriCalendarDesc:
+      "Umm al-Qura calendar. Where you live, a month may begin a day earlier or later.",
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    backToToday: "Today",
+    nextOccasion: "Next occasion",
+    occasionToday: "Today",
+    occasionTomorrow: "Tomorrow",
+    occasionInDays: (days) => `In ${days} days`,
+    occasions: {
+      newYear: "Islamic New Year",
+      tasua: "Tasu'a",
+      ashura: "Ashura",
+      ramadanStart: "Ramadan begins",
+      lastTen: "Last ten days of Ramadan",
+      eidFitr: "Eid al-Fitr",
+      dhulHijjahTen: "First ten days of Dhul Hijjah",
+      arafah: "Day of Arafah",
+      eidAdha: "Eid al-Adha",
+      tashreeq: "Days of Tashreeq",
+      whiteDays: "The White Days",
+    },
   },
   exitConfirm: "Swipe again to exit",
   prayerAlarms: {
