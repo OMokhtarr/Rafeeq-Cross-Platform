@@ -20,6 +20,7 @@ jest.mock("../../../../core/services/api/font.loader", () => ({
 }));
 jest.mock("../../../../core/services/data/metadata.service", () => ({
   getSurahNameArabic: () => "",
+  getSurahNameIn: () => "",
 }));
 
 // charType is inverted in this codebase: recitable words are "end".

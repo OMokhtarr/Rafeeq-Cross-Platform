@@ -29,6 +29,7 @@ jest.mock("../../../core/services/data/metadata.service", () => ({
   initMetadata: async () => {},
   getChapters: () => [],
   getSurahNameArabic: () => "",
+  getSurahNameIn: () => "",
   getSurahNameEnglish: () => "",
   getSurahStartPage: () => 1,
   getSurahEndPage: () => 2,

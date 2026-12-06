@@ -1,6 +1,8 @@
 package com.rafeeq.quranquiz.prayer
 
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import java.util.Locale
 
 /**
@@ -183,6 +185,17 @@ object PrayerConfig {
      */
     fun appLocale(ctx: Context): Locale =
         if (prefs(ctx).getString(KEY_APP_LANG, "ar") == "en") Locale.US else Locale("ar")
+
+    /**
+     * The app's own strings, in [appLocale] whatever the device's language:
+     * for what the app says outside its WebView — notifications, their
+     * channels and the alarm screens.
+     */
+    fun appResources(ctx: Context): Resources {
+        val config = Configuration(ctx.resources.configuration)
+        config.setLocale(appLocale(ctx))
+        return ctx.createConfigurationContext(config).resources
+    }
 
     fun setAppLang(ctx: Context, lang: String) {
         prefs(ctx).edit().putString(KEY_APP_LANG, lang).apply()

@@ -84,4 +84,21 @@
     <string name="alarm_channel_desc">Ringing alarms set around prayer times</string>
     <string name="alarm_missed_channel_name">Missed prayer alarms</string>
     <string name="alarm_fallback_channel_name">Prayer alarms (when exact alarms are off)</string>
+
+    <!-- Notification channels not named above -->
+    <string name="prayer_reminder_channel">Prayer time reminders</string>
+    <string name="prayer_reminder_channel_desc">A reminder at each prayer time</string>
+    <string name="media_channel">Recitation playback</string>
+    <string name="media_channel_desc">Playback controls for the recitation</string>
+
+    <!-- Playback card and car: the title before a surah is known, and what screen readers
+         say for the icon-only buttons -->
+    <string name="media_fallback_title">Rafeeq</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_prev_verse">Previous verse</string>
+    <string name="media_next_verse">Next verse</string>
+    <string name="media_prev_page">Previous page</string>
+    <string name="media_next_page">Next page</string>
+    <string name="media_repeat_page">Repeat page</string>
 </resources>

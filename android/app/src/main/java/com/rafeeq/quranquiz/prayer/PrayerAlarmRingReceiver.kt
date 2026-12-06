@@ -1,7 +1,6 @@
 package com.rafeeq.quranquiz.prayer
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -9,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -35,7 +33,7 @@ class PrayerAlarmRingReceiver : BroadcastReceiver() {
         const val ACTION_FALLBACK_SNOOZE = "com.rafeeq.quranquiz.prayer.ALARM_FALLBACK_SNOOZE"
 
         private const val TAG = "RafeeqAlarm"
-        private const val FALLBACK_CHANNEL = "rafeeq_prayer_alarm_fallback"
+        internal const val FALLBACK_CHANNEL = "rafeeq_prayer_alarm_fallback"
         private const val FALLBACK_NOTIFICATION_ID = 4231
 
         /** Same window as the reminders: past this, the ring names the wrong moment. */
@@ -57,23 +55,16 @@ class PrayerAlarmRingReceiver : BroadcastReceiver() {
         /** Rings as an insistent notification when the service cannot start. */
         fun postFallback(context: Context, ids: List<String>, prayerAts: LongArray) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // A channel's sound is fixed once created, so this one uses the
-                // device's alarm sound rather than the picked one, which can change.
-                val channel = NotificationChannel(
-                    FALLBACK_CHANNEL,
-                    context.getString(R.string.alarm_fallback_channel_name),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply {
-                    setSound(
-                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-                    )
-                }
-                nm.createNotificationChannel(channel)
+            // A channel's sound is fixed once created, so this one uses the
+            // device's alarm sound rather than the picked one, which can change.
+            AppChannels.create(context, FALLBACK_CHANNEL, NotificationManager.IMPORTANCE_HIGH) {
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+                )
             }
 
-            val res = AlarmText.appResources(context)
+            val res = PrayerConfig.appResources(context)
             val lines = AlarmText.ringLines(context, ids, prayerAts)
             fun action(action: String, code: Int) = PendingIntent.getBroadcast(
                 context, code,

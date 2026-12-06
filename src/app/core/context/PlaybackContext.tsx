@@ -15,8 +15,10 @@ import { DrivingMode } from "../services/native/driving-mode.plugin";
 import {
   getSurahNameArabic,
   getSurahNameEnglish,
+  getSurahNameIn,
   estimatePageForVerse,
 } from "../services/data/metadata.service";
+import { useLang } from "./LanguageContext";
 import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
 
@@ -190,7 +192,9 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     return true;
   }, []);
 
-  const queue = usePlaybackQueue({ ...DEFAULT_OPTS, onQueueEnded: handleQueueEnded });
+  // The surah on the playback card and in the car is named in the app's language.
+  const { lang } = useLang();
+  const queue = usePlaybackQueue({ ...DEFAULT_OPTS, onQueueEnded: handleQueueEnded, lang });
   const listenerRef = useRef<{ remove: () => void } | null>(null);
   const isNative = Capacitor.isNativePlatform();
   const [currentReciterId, setCurrentReciterId] = useState(
@@ -301,7 +305,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
       let suraNum = NaN;
       if (verseKey) {
         suraNum = parseInt(verseKey.split(":")[0], 10);
-        if (!isNaN(suraNum)) surahName = getSurahNameArabic(suraNum);
+        if (!isNaN(suraNum)) surahName = getSurahNameIn(suraNum, lang);
       }
       const ayaNum = verseKey ? parseInt(verseKey.split(":")[1], 10) : NaN;
 
@@ -352,7 +356,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         speed: queue.getPlaybackRate(),
       }).catch(() => {});
     },
-    [isNative, currentReciterId, queue.queue, queue.state],
+    [isNative, currentReciterId, queue.queue, queue.state, lang],
   );
 
   // Always-current reference to pushPlaybackState. Both the sync effect and the seek
@@ -380,6 +384,8 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     queue.state.currentVerse,
     queue.state.durationMs,
     queue.state.repeatPageActive,
+    // A language switch renames the surah on the card and in the car.
+    lang,
   ]);
 
   // Listen for car control events (play/pause/next/prev/selectSurah).

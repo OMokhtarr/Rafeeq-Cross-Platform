@@ -38,9 +38,10 @@ export function useWidgetTheme(theme: Theme): void {
 
 /**
  * Mirror the app's language into native storage, the same way and for the
- * same reason as the theme: the widget's appearance screen is a plain
- * Activity with no WebView, and it should speak the app's language rather
- * than the device's. (The widget itself deliberately follows the device.)
+ * same reason as the theme: notifications, their channel names, the alarm
+ * screen and the widget's appearance screen are all native, with no
+ * WebView, and they should speak the app's language rather than the
+ * device's. (The widget itself deliberately follows the device.)
  */
 export function useWidgetLanguage(lang: Lang): void {
   useEffect(() => {

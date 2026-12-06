@@ -1,7 +1,6 @@
 package com.rafeeq.quranquiz.prayer
 
 import android.content.Context
-import android.content.res.Configuration
 import android.content.res.Resources
 import com.rafeeq.quranquiz.R
 import java.time.DayOfWeek
@@ -45,13 +44,6 @@ object AlarmText {
         return parts.joinToString(if (arabic) "، " else " · ")
     }
 
-    /** Resources in the app's own language, which the alarm screens speak. */
-    fun appResources(ctx: Context): Resources {
-        val config = Configuration(ctx.resources.configuration)
-        config.setLocale(PrayerConfig.appLocale(ctx))
-        return ctx.createConfigurationContext(config).resources
-    }
-
     /**
      * Whether [prayer] at [prayerAt] is the Friday prayer. Judged by the
      * prayer's own time, so an alarm after Dhuhr on a Friday still names
@@ -84,7 +76,7 @@ object AlarmText {
      * which decides whether Dhuhr is named Jumu'ah.
      */
     fun ringLines(ctx: Context, ids: List<String>, prayerAts: LongArray): List<String> {
-        val res = appResources(ctx)
+        val res = PrayerConfig.appResources(ctx)
         val arabic = PrayerConfig.appLocale(ctx).language == "ar"
         val byId = PrayerAlarmConfig.alarms(ctx).associateBy { it.id }
         return ids.indices.mapNotNull { i ->

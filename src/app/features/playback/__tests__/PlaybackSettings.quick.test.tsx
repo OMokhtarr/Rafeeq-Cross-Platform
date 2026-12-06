@@ -55,6 +55,7 @@ jest.mock("../../../core/services/data/metadata.service", () => {
       { id: 2, verses_count: 286, name_arabic: "البقرة", name_simple: "Al-Baqarah" },
     ],
     getSurahNameArabic: () => "البقرة",
+    getSurahNameIn: () => "البقرة",
     getSurahNameEnglish: () => "Al-Baqarah",
     getJuzStart: () => v(1, 1),
     getJuzEnd: () => v(2, 141),

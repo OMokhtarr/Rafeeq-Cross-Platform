@@ -462,9 +462,17 @@ class RafeeqPrayerPlugin : Plugin() {
         if (call.data.has("appNight")) {
             call.getBoolean("appNight")?.let { PrayerConfig.setAppNight(context, it) }
         }
-        // The app's language, for the widget's appearance screen (see
-        // PrayerConfig.appLocale). The widget itself follows the device.
-        call.getString("appLang")?.let { if (it == "ar" || it == "en") PrayerConfig.setAppLang(context, it) }
+        // The app's language, for what the app says outside the WebView:
+        // notifications, the alarm screens and the widget's appearance screen
+        // (see PrayerConfig.appLocale). The widget itself follows the device.
+        // Sent on every launch, which also renames channels made before their
+        // names followed the app's language.
+        call.getString("appLang")?.let {
+            if (it == "ar" || it == "en") {
+                PrayerConfig.setAppLang(context, it)
+                AppChannels.rename(context)
+            }
+        }
         PrayerWidgetProvider.refresh(context)
         call.resolve()
     }

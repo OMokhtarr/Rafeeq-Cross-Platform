@@ -78,4 +78,20 @@
     <string name="alarm_channel_desc">منبّهات ترنّ حول أوقات الصلاة</string>
     <string name="alarm_missed_channel_name">منبّهات الصلاة الفائتة</string>
     <string name="alarm_fallback_channel_name">منبّهات الصلاة (عند إيقاف المنبّهات الدقيقة)</string>
+
+    <!-- قنوات الإشعارات -->
+    <string name="prayer_reminder_channel">تنبيهات مواقيت الصلاة</string>
+    <string name="prayer_reminder_channel_desc">تنبيه عند دخول وقت كل صلاة</string>
+    <string name="media_channel">تشغيل التلاوة</string>
+    <string name="media_channel_desc">أزرار التحكم في تشغيل التلاوة</string>
+
+    <!-- بطاقة التشغيل والسيارة -->
+    <string name="media_fallback_title">رفيق</string>
+    <string name="media_play">تشغيل</string>
+    <string name="media_pause">إيقاف</string>
+    <string name="media_prev_verse">الآية السابقة</string>
+    <string name="media_next_verse">الآية التالية</string>
+    <string name="media_prev_page">الصفحة السابقة</string>
+    <string name="media_next_page">الصفحة التالية</string>
+    <string name="media_repeat_page">تكرار الصفحة</string>
 </resources>

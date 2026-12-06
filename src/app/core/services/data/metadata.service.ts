@@ -1,5 +1,6 @@
 import { fetchChapters, fetchJuzs } from "../api/quran-data-provider";
 import { idb } from "../storage/idb.service";
+import type { Lang } from "../../i18n/strings";
 
 export interface PageStart {
   sura: number;
@@ -838,6 +839,10 @@ export function getSurahNameArabic(suraId: number): string {
 export function getSurahNameEnglish(suraId: number): string {
   const ch = chaptersCache.find((c: any) => c.id === suraId);
   return ch?.name_simple ?? ch?.translated_name?.name ?? SURAH_NAMES_EN[suraId] ?? `Surah ${suraId}`;
+}
+/** The surah's name in [lang]: Arabic in Arabic, the transliterated name in English. */
+export function getSurahNameIn(suraId: number, lang: Lang): string {
+  return lang === "ar" ? getSurahNameArabic(suraId) : getSurahNameEnglish(suraId);
 }
 export function getSurahStartPage(suraId: number): number {
   return estimatePageForVerse(suraId, 1);
