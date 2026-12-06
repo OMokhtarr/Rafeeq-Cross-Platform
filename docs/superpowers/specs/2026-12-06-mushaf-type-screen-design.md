@@ -63,3 +63,21 @@ assets, so the screen works offline.
   tour — keep that working.
 - Tests: Settings row navigates; new screen selects/saves and preview src
   follows theme + tajweed.
+
+## As built (2026-12-06)
+
+- Selected card: a thicker **gold** border plus a green-filled tick, not a
+  green frame — the app's rule is green only as a fill, never an outline.
+- Preview images: 600 px wide, about 95 KB each, **about 780 KB** for all 8
+  (not ~300 KB). Lower WebP quality only reached ~600 KB; narrower images
+  would blur on 2× screens.
+- Re-capture with `scripts/capture-mushaf-previews.js` against `npm start`.
+  The token broker only allows the app's origin, so the script fetches its
+  calls outside the page and adds a localhost CORS header.
+- Settings re-reads the store when it comes back into view, and a saved
+  change is no longer treated as pending, so values set on this screen win.
+- The screen scrolls to the chosen card on `ionViewDidEnter`; before that
+  the rail has no size and the scroll is ignored.
+- Open: whether existing 1421 users should be moved to 1405 (they keep 1421).
+- Verified in Chromium on localhost (390 px and 1024 px, Arabic and English,
+  day and night), not yet on an Android build.
