@@ -30,7 +30,8 @@ import {
   getRangeDurations,
   type RangeDurations,
 } from "../services/audio/audio-duration.service";
-import { getSurahNameArabic } from "../services/data/metadata.service";
+import { getSurahNameIn } from "../services/data/metadata.service";
+import type { Lang } from "../i18n/strings";
 import {
   isNativeOutput,
   nativePlayVerse,
@@ -173,6 +174,8 @@ export interface UsePlaybackQueueOptions {
    * caller (PlaybackContext), not here.
    */
   onQueueEnded?: () => boolean;
+  /** The app's language, which names the surah on the playback card and in the car. */
+  lang?: Lang;
 }
 
 /** Max time start() waits for range durations before playing anyway. */
@@ -217,6 +220,8 @@ export function usePlaybackQueue(
     initial.onQueueEnded,
   );
   onQueueEndedRef.current = initial.onQueueEnded;
+  const langRef = useRef<Lang>(initial.lang ?? "ar");
+  langRef.current = initial.lang ?? "ar";
 
   const currentBlobUrlRef = useRef<string | null>(null);
   const prefetchAbortRef = useRef<AbortController | null>(null);
@@ -557,7 +562,7 @@ export function usePlaybackQueue(
       // the 'nativeTrackEnded' carAction (wired in PlaybackContext → advance()).
       if (isNativeOutput()) {
         try {
-          const surahName = getSurahNameArabic(sura);
+          const surahName = getSurahNameIn(sura, langRef.current);
           await nativePlayVerse(
             reciterRef.current,
             sura,
@@ -792,7 +797,7 @@ export function usePlaybackQueue(
       reciterRef.current,
       queue,
       index,
-      getSurahNameArabic(queue[index].sura),
+      getSurahNameIn(queue[index].sura, langRef.current),
     ).catch(() => {});
   }, []);
 
@@ -1020,7 +1025,7 @@ export function usePlaybackQueue(
           reciterRef.current,
           queue,
           index,
-          getSurahNameArabic(sura),
+          getSurahNameIn(sura, langRef.current),
         ).catch(() => {});
       }
 

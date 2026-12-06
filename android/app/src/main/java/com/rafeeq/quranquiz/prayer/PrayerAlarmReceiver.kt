@@ -1,13 +1,10 @@
 package com.rafeeq.quranquiz.prayer
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -88,16 +85,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     }
 
     private fun postNotification(context: Context, prayerName: String?, prayerAt: Long) {
-        createNotificationChannel(context)
+        AppChannels.create(context, CHANNEL_ID, NotificationManager.IMPORTANCE_HIGH)
 
         // The app's own language, as in the rest of the app — not the device's.
         val locale = PrayerConfig.appLocale(context)
-        val res = context.createConfigurationContext(
-            Configuration(context.resources.configuration).apply { setLocale(locale) },
-        ).resources
+        val res = PrayerConfig.appResources(context)
 
         val displayName = NAME_RES[prayerName]?.let { res.getString(it) }
-            ?: context.getString(R.string.app_name)
+            ?: res.getString(R.string.app_name)
         // The prayer's time, not the moment the alarm happened to fire: a
         // delayed alarm otherwise reads as a wrong prayer time.
         val pattern = if (PrayerConfig.use24Hour(context)) "H:mm" else "h:mm a"
@@ -127,18 +122,5 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .notify(NOTIFICATION_ID, notification)
-    }
-
-    private fun createNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Prayer reminders",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "A reminder at each prayer time"
-        }
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
     }
 }

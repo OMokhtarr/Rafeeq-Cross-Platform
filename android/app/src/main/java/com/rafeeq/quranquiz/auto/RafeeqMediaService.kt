@@ -1,7 +1,6 @@
 package com.rafeeq.quranquiz.auto
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -28,6 +27,8 @@ import androidx.media.MediaBrowserServiceCompat
 import androidx.media.session.MediaButtonReceiver
 import com.rafeeq.quranquiz.MainActivity
 import com.rafeeq.quranquiz.R
+import com.rafeeq.quranquiz.prayer.AppChannels
+import com.rafeeq.quranquiz.prayer.PrayerConfig
 
 /**
  * RafeeqMediaService — Android Auto entry point.
@@ -454,7 +455,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 // Show the media card only once playback actually begins.
                 if (isPlaying) {
                     val title = session.controller.metadata
-                        ?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) ?: "رفيق"
+                        ?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) ?: fallbackTitle()
                     promoteToForeground(title, true)
                 }
                 if (jsDriving) {
@@ -526,7 +527,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         val urls = RafeeqAudioUrls.buildSurahUrls(reciter, next)
         if (urls.isEmpty()) return
         Log.d("RafeeqMedia", "playNextSurahNatively: $current -> $next verses=${urls.size}")
-        val title = surahArabicName(next)
+        val title = surahTitle(next)
         nativeRangeBounded = false // whole surah — may roll into the next
         nativeColdStartSura = next
         pageMarkers = RafeeqAudioUrls.pageMarkersForSurah(next)
@@ -596,7 +597,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         val urls = raw.split("\n").filter { it.isNotBlank() }
         if (urls.isEmpty()) return null
         val idx = prefs.getInt(KEY_QUEUE_INDEX, 0).coerceIn(0, urls.lastIndex)
-        val title = prefs.getString(KEY_QUEUE_TITLE, "رفيق") ?: "رفيق"
+        // Named again from the surah when it is known, so a language change since the queue
+        // was saved still shows in the app's current language.
+        val sura = prefs.getInt(KEY_QUEUE_SURA, 0)
+        val title = if (sura > 0) surahTitle(sura) else prefs.getString(KEY_QUEUE_TITLE, null) ?: fallbackTitle()
         return Triple(urls, idx, title)
     }
 
@@ -858,7 +862,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             if (urls.isNotEmpty()) {
                 requestAudioFocus()
                 jsDriving = false
-                val title = surahArabicName(1)
+                val title = surahTitle(1)
                 nativeColdStartSura = 1
                 persistQueue(urls, 0, title, sura = 1, reciter = reciter)
                 player?.loadList(urls, 0, playWhenReady = true)
@@ -1146,7 +1150,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 mainHandler.post {
                     if (nativeColdStartSura == sura) {
                         lastMetaDurationMs = totalMs
-                        if (lastMetaTitle == null) lastMetaTitle = surahArabicName(sura)
+                        if (lastMetaTitle == null) lastMetaTitle = surahTitle(sura)
                         pushMetadata()
                         publishPlaybackState(player?.isPlaying() == true, nativeCumulativePositionMs())
                     }
@@ -1300,7 +1304,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 MediaMetadataCompat.METADATA_KEY_DURATION,
                 if (lastMetaDurationMs >= 0) lastMetaDurationMs else 0L,
             )
-        RafeeqCarEvents.pageSubtitle(currentPage)?.let {
+        RafeeqCarEvents.pageSubtitle(currentPage, appArabic())?.let {
             b.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, it)
             b.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, it)
         }
@@ -1377,32 +1381,39 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             val nextMarker = if (currentIdx < pageMarkers.lastIndex) pageMarkers[currentIdx + 1] else null
             val currentMarker = if (currentIdx >= 0 && currentIdx <= pageMarkers.lastIndex) pageMarkers[currentIdx] else null
 
+            // Icons only on screen; the names are what screen readers say, and a CustomAction
+            // must have one. No page numbers in them.
+            val strings = appStrings()
+            val prevPageName = strings.getString(R.string.media_prev_page)
+            val nextPageName = strings.getString(R.string.media_next_page)
+            val repeatPageName = strings.getString(R.string.media_repeat_page)
+
             // Slot 0 — prev-page (no-op when on the first page). Uses the built-in fast-rewind
             // (double chevron ◀◀) so it's visually distinct from the single-triangle prev-VERSE
             // skip, and renders reliably in Android Auto (custom vectors hit AA's icon cache).
             actions.add(
                 if (prevMarker != null)
-                    PlaybackStateCompat.CustomAction.Builder("prevPage", "◀ ص ${prevMarker.page}", android.R.drawable.ic_media_rew)
+                    PlaybackStateCompat.CustomAction.Builder("prevPage", prevPageName, android.R.drawable.ic_media_rew)
                         .setExtras(Bundle().apply { putInt("aya", prevMarker.aya); putInt("page", prevMarker.page) }).build()
                 else
-                    PlaybackStateCompat.CustomAction.Builder("prevPage_noop", "◀", android.R.drawable.ic_media_rew).build()
+                    PlaybackStateCompat.CustomAction.Builder("prevPage_noop", prevPageName, android.R.drawable.ic_media_rew).build()
             )
             // Slot 1 — next-page (no-op when on the last page)
             actions.add(
                 if (nextMarker != null)
-                    PlaybackStateCompat.CustomAction.Builder("nextPage", "ص ${nextMarker.page} ▶", android.R.drawable.ic_media_ff)
+                    PlaybackStateCompat.CustomAction.Builder("nextPage", nextPageName, android.R.drawable.ic_media_ff)
                         .setExtras(Bundle().apply { putInt("aya", nextMarker.aya); putInt("page", nextMarker.page) }).build()
                 else
-                    PlaybackStateCompat.CustomAction.Builder("nextPage_noop", "▶", android.R.drawable.ic_media_ff).build()
+                    PlaybackStateCompat.CustomAction.Builder("nextPage_noop", nextPageName, android.R.drawable.ic_media_ff).build()
             )
             // Slot 2 — replay-page toggle
             val replayIcon = if (repeatPageActive) R.drawable.ic_repeat_page_active else R.drawable.ic_repeat_page
             actions.add(
                 if (currentMarker != null)
-                    PlaybackStateCompat.CustomAction.Builder("replayPage", "↺ ص ${currentMarker.page}", replayIcon)
+                    PlaybackStateCompat.CustomAction.Builder("replayPage", repeatPageName, replayIcon)
                         .setExtras(Bundle().apply { putInt("aya", currentMarker.aya); putInt("page", currentMarker.page) }).build()
                 else
-                    PlaybackStateCompat.CustomAction.Builder("replayPage_noop", "↺", R.drawable.ic_repeat_page).build()
+                    PlaybackStateCompat.CustomAction.Builder("replayPage_noop", repeatPageName, R.drawable.ic_repeat_page).build()
             )
         }
         return actions
@@ -1574,7 +1585,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             refreshCarConnection()
             promoteToForeground(
                 session.controller.metadata
-                    ?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) ?: "رفيق",
+                    ?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) ?: fallbackTitle(),
                 false,
             )
         }
@@ -1739,7 +1750,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // the existing notification. When paused, we keep the card so transport controls
         // remain available, but we never create it before playback has started.
         if (isPlaying || isForeground) {
-            promoteToForeground(surahName.ifEmpty { "رفيق" }, isPlaying)
+            promoteToForeground(surahName.ifEmpty { fallbackTitle() }, isPlaying)
         }
     }
 
@@ -1765,16 +1776,18 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         markers: List<PageMarker>,
         activePage: Int
     ): Notification {
+        // Icons only on screen; the labels are what screen readers say.
+        val strings = appStrings()
         val playPauseAction = if (playing) {
             NotificationCompat.Action(
-                android.R.drawable.ic_media_pause, "Pause",
+                android.R.drawable.ic_media_pause, strings.getString(R.string.media_pause),
                 MediaButtonReceiver.buildMediaButtonPendingIntent(
                     this, PlaybackStateCompat.ACTION_PAUSE
                 )
             )
         } else {
             NotificationCompat.Action(
-                android.R.drawable.ic_media_play, "Play",
+                android.R.drawable.ic_media_play, strings.getString(R.string.media_play),
                 MediaButtonReceiver.buildMediaButtonPendingIntent(
                     this, PlaybackStateCompat.ACTION_PLAY
                 )
@@ -1830,21 +1843,21 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     putExtra(EXTRA_AYA, prevMarker.aya)
                     putExtra(EXTRA_PAGE, prevMarker.page)
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_rew, "◀ ص ${prevMarker.page}", pi))
+            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_rew, strings.getString(R.string.media_prev_page), pi))
         } else {
-            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_rew, "◀", noopIntent))
+            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_rew, strings.getString(R.string.media_prev_page), noopIntent))
         }
 
         // Index 1 — prev-verse
         builder.addAction(NotificationCompat.Action(
-            android.R.drawable.ic_media_previous, "Previous",
+            android.R.drawable.ic_media_previous, strings.getString(R.string.media_prev_verse),
             MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS)
         ))
         // Index 2 — play/pause
         builder.addAction(playPauseAction)
         // Index 3 — next-verse
         builder.addAction(NotificationCompat.Action(
-            android.R.drawable.ic_media_next, "Next",
+            android.R.drawable.ic_media_next, strings.getString(R.string.media_next_verse),
             MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_SKIP_TO_NEXT)
         ))
 
@@ -1856,9 +1869,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     putExtra(EXTRA_AYA, nextMarker.aya)
                     putExtra(EXTRA_PAGE, nextMarker.page)
                 }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_ff, "ص ${nextMarker.page} ▶", pi))
+            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_ff, strings.getString(R.string.media_next_page), pi))
         } else {
-            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_ff, "▶", noopIntent))
+            builder.addAction(NotificationCompat.Action(android.R.drawable.ic_media_ff, strings.getString(R.string.media_next_page), noopIntent))
         }
 
         // Compact view always shows prev-verse / play / next-verse at fixed indices 1,2,3.
@@ -1899,15 +1912,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     }
 
     private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Rafeeq Playback",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Quran recitation playback controls"
-        }
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
+        AppChannels.create(this, CHANNEL_ID, NotificationManager.IMPORTANCE_LOW)
     }
 
     // ── SessionCallback — hardware button events → JS via plugin ──────────────
@@ -2155,7 +2160,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 currentReciter = reciter
                 val urls = RafeeqAudioUrls.buildSurahUrls(reciter, surahNumber)
                 if (urls.isNotEmpty()) {
-                    val title = surahArabicName(surahNumber)
+                    val title = surahTitle(surahNumber)
                     Log.d("RafeeqMedia", "onPlayFromMediaId: native play surah=$surahNumber reciter=$reciter verses=${urls.size}")
                     // jsDriving=false → player self-advances through the flat list and native
                     // is the sole MediaSession writer (publishPlaybackState). If the WebView is
@@ -2199,10 +2204,33 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         }
     }
 
-    /** Arabic surah name for the notification/metadata title, from the browse-tree data. */
-    private fun surahArabicName(number: Int): String {
-        return surahs.firstOrNull { it.number == number }?.arabicName
-            ?: RafeeqContentDefaults.SURAHS.firstOrNull { it.number == number }?.arabicName
-            ?: "رفيق"
+    /** The surah's name in the app's language, for the notification/metadata title, from the
+     *  browse-tree data. */
+    private fun surahTitle(number: Int): String {
+        val surah = surahs.firstOrNull { it.number == number }
+            ?: RafeeqContentDefaults.SURAHS.firstOrNull { it.number == number }
+            ?: return fallbackTitle()
+        return if (appArabic()) surah.arabicName else surah.name
+    }
+
+    /** The title before any surah is known: the app's name, in the app's language. */
+    private fun fallbackTitle(): String = appStrings().getString(R.string.media_fallback_title)
+
+    // The media card and the car speak the app's language, not the device's.
+    private fun appArabic(): Boolean = PrayerConfig.appLocale(this).language == "ar"
+
+    private var appStringsLocale: java.util.Locale? = null
+    private var appStringsCache: android.content.res.Resources? = null
+
+    /** The app's strings in its own language; rebuilt only when that language changes, since
+     *  the page buttons are rebuilt with every position tick. */
+    private fun appStrings(): android.content.res.Resources {
+        val locale = PrayerConfig.appLocale(this)
+        val cached = appStringsCache
+        if (cached != null && locale == appStringsLocale) return cached
+        return PrayerConfig.appResources(this).also {
+            appStringsLocale = locale
+            appStringsCache = it
+        }
     }
 }

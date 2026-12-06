@@ -50,11 +50,17 @@ class RafeeqCarEventsTest {
 
     @Test
     fun `the line under the surah name is the page number, never the page's text`() {
-        assertEquals("صفحة 3", RafeeqCarEvents.pageSubtitle(3))
+        assertEquals("صفحة 3", RafeeqCarEvents.pageSubtitle(3, arabic = true))
+    }
+
+    @Test
+    fun `the page line follows the app's language`() {
+        assertEquals("Page 3", RafeeqCarEvents.pageSubtitle(3, arabic = false))
     }
 
     @Test
     fun `no line under the surah name while the page is unknown`() {
-        assertNull(RafeeqCarEvents.pageSubtitle(0))
+        assertNull(RafeeqCarEvents.pageSubtitle(0, arabic = true))
+        assertNull(RafeeqCarEvents.pageSubtitle(0, arabic = false))
     }
 }

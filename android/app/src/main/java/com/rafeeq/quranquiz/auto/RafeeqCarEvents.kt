@@ -38,6 +38,11 @@ object RafeeqCarEvents {
     fun isBrainOnly(action: String): Boolean = action in BRAIN_ONLY
 
     /** The line under the surah name on the car's now-playing screen: the Mushaf page being
-     *  recited, never its text (reading while driving is unsafe). Null when the page is unknown. */
-    fun pageSubtitle(page: Int): String? = if (page > 0) "صفحة $page" else null
+     *  recited, never its text (reading while driving is unsafe), in the app's language. Null
+     *  when the page is unknown. */
+    fun pageSubtitle(page: Int, arabic: Boolean): String? = when {
+        page <= 0 -> null
+        arabic -> "صفحة $page"
+        else -> "Page $page"
+    }
 }

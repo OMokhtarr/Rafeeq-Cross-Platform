@@ -27,6 +27,7 @@ jest.mock("../../services/audio/audio-duration.service", () => ({
 }));
 jest.mock("../../services/data/metadata.service", () => ({
   getSurahNameArabic: () => "",
+  getSurahNameIn: () => "",
 }));
 jest.mock("../../services/storage/recitation-history.service", () => ({
   recordRecitationSession: () => {},

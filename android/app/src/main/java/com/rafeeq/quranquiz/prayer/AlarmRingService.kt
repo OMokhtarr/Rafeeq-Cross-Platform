@@ -1,7 +1,6 @@
 package com.rafeeq.quranquiz.prayer
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -56,8 +55,8 @@ class AlarmRingService : Service() {
         const val ACTION_SNOOZE = "com.rafeeq.quranquiz.prayer.ALARM_SNOOZE"
 
         private const val TAG = "RafeeqAlarm"
-        private const val CHANNEL = "rafeeq_prayer_alarm"
-        private const val MISSED_CHANNEL = "rafeeq_prayer_alarm_missed"
+        internal const val CHANNEL = "rafeeq_prayer_alarm"
+        internal const val MISSED_CHANNEL = "rafeeq_prayer_alarm_missed"
         private const val NOTIFICATION_ID = 4230
 
         /** Above every fixed notification id the app uses (42xx). */
@@ -250,26 +249,19 @@ class AlarmRingService : Service() {
     }
 
     private fun ensureChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.alarm_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = getString(R.string.alarm_channel_desc)
-                // The service plays the sound and vibrates itself, with the
-                // ramp and the user's choice; the channel stays silent.
-                setSound(null, null)
-                enableVibration(false)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            },
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(MISSED_CHANNEL, getString(R.string.alarm_missed_channel_name), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        AppChannels.create(this, CHANNEL, NotificationManager.IMPORTANCE_HIGH) {
+            // The service plays the sound and vibrates itself, with the
+            // ramp and the user's choice; the channel stays silent.
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        AppChannels.create(this, MISSED_CHANNEL, NotificationManager.IMPORTANCE_DEFAULT)
     }
 
     private fun buildNotification(): Notification {
         ensureChannels()
-        val res = AlarmText.appResources(this)
+        val res = PrayerConfig.appResources(this)
         val lines = current?.let { AlarmText.ringLines(this, it.ids, it.prayerAts) }.orEmpty()
         val immutable = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -305,7 +297,7 @@ class AlarmRingService : Service() {
     }
 
     private fun postMissed(ringing: Ringing) {
-        val res = AlarmText.appResources(this)
+        val res = PrayerConfig.appResources(this)
         val open = PendingIntent.getActivity(
             this, 4239,
             Intent(this, com.rafeeq.quranquiz.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

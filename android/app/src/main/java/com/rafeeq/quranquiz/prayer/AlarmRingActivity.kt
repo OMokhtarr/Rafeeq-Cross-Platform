@@ -140,6 +140,10 @@ class AlarmRingActivity : AppCompatActivity() {
         val text = if (night) 0xFFE8E8E8.toInt() else 0xFF111111.toInt()
         val gold = if (night) 0xFFD4B48C.toInt() else 0xFFB8860B.toInt()
         val density = resources.displayMetrics.density
+        // Labels straight from the app's language rather than from this
+        // activity's resources, so they cannot fall back to the device's
+        // language if the locale set in attachBaseContext is not kept.
+        val strings = PrayerConfig.appResources(this)
 
         findViewById<View>(R.id.alarm_root).setBackgroundColor(bg)
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -168,6 +172,7 @@ class AlarmRingActivity : AppCompatActivity() {
             }
             backgroundTintList = null
             setTextColor(0xFFFFFFFF.toInt())
+            this.text = strings.getString(R.string.alarm_stop)
         }
         findViewById<Button>(R.id.alarm_snooze).apply {
             background = GradientDrawable().apply {
@@ -178,7 +183,7 @@ class AlarmRingActivity : AppCompatActivity() {
             backgroundTintList = null
             setTextColor(ColorStateList.valueOf(text))
             val minutes = PrayerAlarmConfig.settings(this@AlarmRingActivity).snoozeMinutes
-            this.text = getString(R.string.alarm_snooze_for, minutes)
+            this.text = strings.getString(R.string.alarm_snooze_for, minutes)
         }
     }
 
