@@ -47,9 +47,9 @@ export function fontFamilyForPage(page: number): string {
  * Named palettes for a given page, suitable for the CSS `font-palette`
  * property. V4 fonts ship two built-in palettes (0 = light, 1 = dark);
  * we additionally synthesize a "mono" palette per page that overrides
- * every color slot to `currentColor` so the glyphs render in the active
- * text color when the user disables tajweed coloring in Settings. The two
- * "glow" variants recolour every slot green for the recite-mode glow overlay.
+ * every ink slot to the active text color when the user disables tajweed
+ * coloring in Settings. The two "glow" variants recolour every ink slot
+ * green for the recite-mode glow overlay.
  */
 export function paletteNameForPage(
   page: number,
@@ -271,19 +271,33 @@ async function injectFontFace(family: string, blob: Blob): Promise<void> {
 const palettedPages = new Set<number>();
 const PALETTE_STYLE_ID = "qpc-v4-palettes";
 const MONO_STYLE_ID = "qpc-v4-mono-palettes";
-let currentMonoColor = "#000";
 
-/** Slots 0–9 all set to one colour (V4 uses ~8; extras are ignored). */
-const allSlots = (color: string): string =>
-  Array.from({ length: 10 }, (_, i) => `${i} ${color}`).join(", ");
-const GLOW_SLOTS_LIGHT = allSlots("#00a33d");
-const GLOW_SLOTS_DARK = allSlots("#4cff9a");
+/** A V4 font's built-in palettes: 0 = light, 1 = dark. */
+type BasePalette = 0 | 1;
+let currentMono: { color: string; base: BasePalette } = { color: "#000", base: 0 };
+
+/**
+ * The palette slots a word's ink can use. V4 fonts carry 16 slots: 0–9 are
+ * tajweed colours and black text, 13 is text (verse-end digits, and the whole
+ * body of some words such as وَٱلنَّسْلَ on page 32), 14 the waqf marks and 15
+ * the grey silent letters. Slots 10–12 only paint the verse-end frame, which
+ * keeps the theme's own colours so its digits stay readable on the fill.
+ *
+ * Any slot left out of an override falls back to the rule's base palette, so
+ * a recolouring palette must name every ink slot and the theme's base palette;
+ * otherwise light-palette black ink lands on the dark page.
+ */
+const INK_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15];
+
+/** One `@font-palette-values` body that paints every ink slot in `color`. */
+const inkOverride = (base: BasePalette, color: string): string =>
+  `base-palette: ${base}; override-colors: ${INK_SLOTS.map((i) => `${i} ${color}`).join(", ")};`;
 
 /**
  * Append two `@font-palette-values` rules for the given page family:
  *   - light  (base-palette 0)         — the V4 font's default colored palette
  *   - dark   (base-palette 1)         — the V4 font's dark-theme colored palette
- *   - glow-light / glow-dark          — all-green, for the recite glow overlay
+ *   - glow-light / glow-dark          — all ink green, for the recite glow overlay
  *
  * The mono palette is generated separately by `setMonoPaletteColor` so it
  * can be rebuilt without touching the colored palettes when the theme flips.
@@ -302,49 +316,42 @@ export function injectPalettesForPage(page: number, family: string): void {
     document.createTextNode(
       `@font-palette-values ${lightName} { font-family: "${family}"; base-palette: 0; }\n` +
         `@font-palette-values ${darkName} { font-family: "${family}"; base-palette: 1; }\n` +
-        `@font-palette-values ${glowLight} { font-family: "${family}"; override-colors: ${GLOW_SLOTS_LIGHT}; }\n` +
-        `@font-palette-values ${glowDark} { font-family: "${family}"; override-colors: ${GLOW_SLOTS_DARK}; }\n`,
+        `@font-palette-values ${glowLight} { font-family: "${family}"; ${inkOverride(0, "#00a33d")} }\n` +
+        `@font-palette-values ${glowDark} { font-family: "${family}"; ${inkOverride(1, "#4cff9a")} }\n`,
     ),
   );
   palettedPages.add(page);
-  appendMonoRule(page, family, currentMonoColor);
+  appendMonoRule(page, family);
 }
 
 /**
- * Set the literal color used by the mono palette and rebuild every
- * already-injected page's mono rule. Called when the theme changes (or
- * when the renderer first decides which color it wants).
+ * Set the literal color and base palette used by the mono palette and
+ * rebuild every already-injected page's mono rule. Called when the theme
+ * changes (or when the renderer first decides which color it wants).
  *
  * Using a literal color rather than `currentColor` inside `override-colors`
  * is intentional — `currentColor` support inside palette overrides is too
  * recent across our browser matrix to rely on; a literal color works
  * everywhere COLRv1 + `override-colors` is supported.
  */
-export function setMonoPaletteColor(color: string): void {
-  if (color === currentMonoColor) return;
-  currentMonoColor = color;
+export function setMonoPaletteColor(color: string, base: BasePalette): void {
+  if (color === currentMono.color && base === currentMono.base) return;
+  currentMono = { color, base };
   const styleEl = ensurePaletteStyleEl(MONO_STYLE_ID);
   // Wholesale rebuild — cheap, even with 604 pages cached, and guarantees
   // we don't accumulate stale rules for the same palette name.
   styleEl.textContent = "";
   for (const page of palettedPages) {
-    appendMonoRule(page, fontFamilyForPage(page), color);
+    appendMonoRule(page, fontFamilyForPage(page));
   }
 }
 
-/**
- * The mono palette covers slots 0–9; V4 fonts use ~8 tajweed colors and any
- * extra overrides for non-existent slots are silently ignored.
- */
-function appendMonoRule(page: number, family: string, color: string): void {
+function appendMonoRule(page: number, family: string): void {
   const styleEl = ensurePaletteStyleEl(MONO_STYLE_ID);
   const monoName = paletteNameForPage(page, "mono");
-  const overrides = Array.from({ length: 10 }, (_, i) => `${i} ${color}`).join(
-    ", ",
-  );
   styleEl.appendChild(
     document.createTextNode(
-      `@font-palette-values ${monoName} { font-family: "${family}"; override-colors: ${overrides}; }\n`,
+      `@font-palette-values ${monoName} { font-family: "${family}"; ${inkOverride(currentMono.base, currentMono.color)} }\n`,
     ),
   );
 }

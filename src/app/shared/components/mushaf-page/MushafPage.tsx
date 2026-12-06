@@ -140,11 +140,13 @@ const MushafPage: React.FC<Props> = ({
   }, []);
 
   // Push the active text color into the V4 mono palette whenever theme
-  // changes. The mono palette overrides every color slot to a literal
+  // changes. The mono palette overrides every ink slot to a literal
   // color (instead of `currentColor`, which has spotty support inside
-  // `override-colors`), so it has to be rebuilt on theme flip.
+  // `override-colors`) on the theme's own base palette, so it has to be
+  // rebuilt on theme flip.
   useEffect(() => {
-    setMonoPaletteColor(theme === "night" ? "#ffffff" : "#000000");
+    if (theme === "night") setMonoPaletteColor("#ffffff", 1);
+    else setMonoPaletteColor("#000000", 0);
   }, [theme]);
 
   // Refs for tap-vs-longpress detection. We treat both gestures the same
