@@ -20,7 +20,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLang } from "../../core/context/LanguageContext";
 import {
+  headingNeedsPermission,
   loadQibla,
+  requestHeadingPermission,
   watchHeading,
   type QiblaDirection,
 } from "../../core/services/prayer/qibla.service";
@@ -111,6 +113,9 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
   const [heading, setHeading] = useState<number | null>(null);
   const [sensorUnavailable, setSensorUnavailable] = useState(false);
   const [needsCalibration, setNeedsCalibration] = useState(false);
+  // iOS: the sensor stays silent until a tap grants access, so the watch
+  // below waits for it rather than timing out into "no compass".
+  const [needsPermission, setNeedsPermission] = useState(headingNeedsPermission);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,7 +135,7 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
   const calibrationSinceRef = useRef<{ absolute: boolean; since: number } | null>(null);
 
   useEffect(() => {
-    if (!hasBearing) return undefined;
+    if (!hasBearing || needsPermission) return undefined;
 
     setSensorUnavailable(false);
     setNeedsCalibration(false);
@@ -156,7 +161,14 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
     );
 
     return stop;
-  }, [hasBearing]);
+  }, [hasBearing, needsPermission]);
+
+  // A refusal also starts the watch: it hears nothing, and after the timeout
+  // the no-compass hint shows, leaving the numeric bearing as the answer.
+  const turnOnCompass = async () => {
+    await requestHeadingPermission();
+    setNeedsPermission(false);
+  };
 
   const bearing = direction?.bearing ?? 0;
   const magneticBearing = direction?.magneticBearing ?? 0;
@@ -352,6 +364,16 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
         >
           {turnLabel}
         </p>
+      )}
+
+      {hasBearing && needsPermission && (
+        <button
+          type="button"
+          className="rf-btn rf-btn--secondary rf-btn--sm qh-compass-btn"
+          onClick={turnOnCompass}
+        >
+          {tp.qiblaTurnOnCompass}
+        </button>
       )}
 
       {sensorUnavailable && <p className="qh-hint">{tp.qiblaNoSensor}</p>}

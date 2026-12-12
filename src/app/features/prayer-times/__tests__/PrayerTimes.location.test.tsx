@@ -60,6 +60,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => {
 jest.mock("../../../core/services/prayer/qibla.service", () => ({
   loadQibla: async () => ({ hasLocation: true, bearing: 135, magneticBearing: 131 }),
   watchHeading: () => () => {},
+  headingNeedsPermission: () => false,
 }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

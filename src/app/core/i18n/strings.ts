@@ -129,6 +129,8 @@ export interface AppStrings {
     qiblaFromNorth: string;
     qiblaNoSensor: string;
     qiblaCalibrate: string;
+    /** iOS only: the compass waits for this tap before it can read the sensor. */
+    qiblaTurnOnCompass: string;
     prayersTab: string;
     /** Compass turn guidance — shown only when a heading is available. */
     turnLeft: string;
@@ -995,6 +997,7 @@ const ar: AppStrings = {
     qiblaFromNorth: "{deg}° من الشمال",
     qiblaNoSensor: "لا تتوفر بوصلة في هذا الجهاز. اتجاه القبلة من الشمال مذكور أعلاه.",
     qiblaCalibrate: "حرّك الجهاز على شكل رقم ٨ لمعايرة البوصلة",
+    qiblaTurnOnCompass: "تشغيل البوصلة",
     prayersTab: "الصلوات",
     turnLeft: "استدر يساراً",
     turnRight: "استدر يميناً",
@@ -1862,6 +1865,7 @@ const en: AppStrings = {
     qiblaFromNorth: "{deg}° from north",
     qiblaNoSensor: "This device has no compass. The bearing from north is shown above.",
     qiblaCalibrate: "Move the device in a figure eight to calibrate the compass",
+    qiblaTurnOnCompass: "Turn on compass",
     prayersTab: "Prayers",
     turnLeft: "Turn left",
     turnRight: "Turn right",

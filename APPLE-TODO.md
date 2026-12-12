@@ -140,8 +140,8 @@ Proposed scope: ship the core app first, add native extras in later updates.
 | Prayer home-screen widgets (`PrayerWidget*`) | WidgetKit, in Swift, with an App Group to share data | No, later |
 | Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
-| Native prayer-times engine + place name | JS path (`adhan`) | Yes; check place name falls back cleanly |
-| Qibla compass | `webkitCompassHeading` is read, but iOS 13+ also needs `DeviceOrientationEvent.requestPermission()` from a tap, which isn't called yet | Yes; add the permission call |
+| **Prayer page: times, location, settings, place name, Qibla bearing** (`RafeeqPrayer` plugin: `PrayerTimesEngine.kt`, `QiblaEngine.kt`, `PlaceNameResolver.kt`) | **Nothing.** There is no JS fallback: `prayer-times.service.ts` and `loadQibla()` call the native plugin whenever `isNativePlatform()`, so on iOS the calls reject and the page is empty. Needs an iOS `RafeeqPrayer` (Swift, e.g. the adhan-swift library) or a JS engine (`adhan` npm) + `@capacitor/geolocation` + JS bearing and declination | **Yes, a blocker.** Biggest iOS task |
+| Qibla compass needle | `webkitCompassHeading` is read; iOS 13+ needs `DeviceOrientationEvent.requestPermission()` from a tap: done, a "Turn on compass" button under the dial (`qibla.service.ts`, `QiblaHeader.tsx`) | Yes; appears once the bearing above works |
 | Hifz native file copy | localStorage only | Yes as is |
 | Landscape viewer (`useViewerRotation.ts`) | Check it rotates, or lock portrait | Check |
 
