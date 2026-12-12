@@ -67,6 +67,53 @@ export async function loadQibla(): Promise<QiblaDirection> {
   };
 }
 
+/** iOS 13+ adds `requestPermission` to the constructor; nothing else does. */
+type OrientationPermissionApi = {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
+
+function orientationPermissionApi(): OrientationPermissionApi | undefined {
+  return typeof DeviceOrientationEvent === "undefined"
+    ? undefined
+    : (DeviceOrientationEvent as unknown as OrientationPermissionApi);
+}
+
+/**
+ * WebKit's grant lasts as long as the page, and so does this module, so one
+ * tap covers every later visit to the compass until the app restarts.
+ */
+let headingPermissionGranted = false;
+
+/**
+ * Whether the compass must wait for a tap before it can start.
+ *
+ * On iOS 13+ WebKit delivers no orientation events until
+ * `DeviceOrientationEvent.requestPermission()` has been called, and refuses
+ * that call outside a user gesture. Without the call, `watchHeading` would
+ * hear nothing and report a working compass as missing. Android and desktop
+ * have no such call, so this is false there.
+ */
+export function headingNeedsPermission(): boolean {
+  if (headingPermissionGranted) return false;
+  return typeof orientationPermissionApi()?.requestPermission === "function";
+}
+
+/**
+ * Ask for orientation access. Call it straight from a tap handler: WebKit
+ * rejects the request without a user gesture. In the app, Capacitor grants it
+ * without a dialog. Resolves true where no permission is needed.
+ */
+export async function requestHeadingPermission(): Promise<boolean> {
+  const api = orientationPermissionApi();
+  if (typeof api?.requestPermission !== "function") return true;
+  try {
+    headingPermissionGranted = (await api.requestPermission()) === "granted";
+  } catch {
+    headingPermissionGranted = false;
+  }
+  return headingPermissionGranted;
+}
+
 /** A resolved compass heading and whether it was reported against absolute
  * (true/magnetic) north rather than an arbitrary relative reference. */
 export interface HeadingReading {
@@ -78,8 +125,9 @@ export interface HeadingReading {
  * Listen for the device's compass heading.
  *
  * `onUnavailable` fires once if nothing arrives within HEADING_TIMEOUT_MS,
- * which is what a device with no magnetometer looks like from here. Returns a
- * teardown function; callers must call it.
+ * which is what a device with no magnetometer looks like from here. On iOS,
+ * call it only once `headingNeedsPermission()` is false. Returns a teardown
+ * function; callers must call it.
  */
 export function watchHeading(
   onHeading: (reading: HeadingReading) => void,

@@ -113,3 +113,63 @@ describe("watchHeading", () => {
     expect(onHeading).not.toHaveBeenCalled();
   });
 });
+
+describe("heading permission", () => {
+  type Service = typeof service;
+  const g = globalThis as unknown as { DeviceOrientationEvent?: unknown };
+
+  // The grant is remembered for the module's lifetime, so each case loads a
+  // fresh copy of the module.
+  const freshService = (): Service => {
+    let fresh: Service | undefined;
+    jest.isolateModules(() => {
+      fresh = require("../qibla.service");
+    });
+    return fresh as Service;
+  };
+
+  /** Stand in for iOS 13+, whose constructor carries requestPermission. */
+  const iosOrientation = (requestPermission: jest.Mock) => {
+    g.DeviceOrientationEvent = Object.assign(function DeviceOrientationEvent() {}, {
+      requestPermission,
+    });
+  };
+
+  afterEach(() => {
+    delete g.DeviceOrientationEvent;
+  });
+
+  it("needs no tap where the browser has no requestPermission (Android)", async () => {
+    g.DeviceOrientationEvent = function DeviceOrientationEvent() {};
+    const s = freshService();
+
+    expect(s.headingNeedsPermission()).toBe(false);
+    await expect(s.requestHeadingPermission()).resolves.toBe(true);
+  });
+
+  it("needs a tap on iOS until access is granted, then stops asking", async () => {
+    const requestPermission = jest.fn().mockResolvedValue("granted");
+    iosOrientation(requestPermission);
+    const s = freshService();
+
+    expect(s.headingNeedsPermission()).toBe(true);
+    await expect(s.requestHeadingPermission()).resolves.toBe(true);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(s.headingNeedsPermission()).toBe(false);
+  });
+
+  it("reports a refusal, and keeps asking for a tap", async () => {
+    iosOrientation(jest.fn().mockResolvedValue("denied"));
+    const s = freshService();
+
+    await expect(s.requestHeadingPermission()).resolves.toBe(false);
+    expect(s.headingNeedsPermission()).toBe(true);
+  });
+
+  it("treats a rejected request (no user gesture) as a refusal", async () => {
+    iosOrientation(jest.fn().mockRejectedValue(new Error("NotAllowedError")));
+    const s = freshService();
+
+    await expect(s.requestHeadingPermission()).resolves.toBe(false);
+  });
+});

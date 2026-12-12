@@ -340,6 +340,12 @@
   max-width: 320px;
 }
 
+/* iOS only: sits where the hints do, until the compass is turned on. */
+.qh-compass-btn {
+  align-self: center;
+  margin-top: var(--space-2);
+}
+
 [dir="ltr"] .qh-turn,
 [dir="ltr"] .qh-hint {
   font-family: var(--font-latin);
