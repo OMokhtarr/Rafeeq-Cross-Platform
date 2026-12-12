@@ -1,0 +1,198 @@
+/**
+ * The iOS path, in its own file because the services pick their backend once
+ * at module load. iOS has no RafeeqPrayer plugin: times, settings and the
+ * qibla come from prayer-engine.ts and prayer-local.ts, and the plugin must
+ * never be called (it would throw "not implemented on ios").
+ */
+
+jest.mock("@capacitor/core", () => {
+  const plugin = new Proxy(
+    {},
+    {
+      // Any plugin method the service reaches for is a recorded jest.fn, so
+      // a single assertion can prove none was called.
+      get: (target: Record<string, jest.Mock>, name: string) =>
+        (target[name] ??= jest.fn().mockRejectedValue(new Error("not implemented on ios"))),
+    },
+  );
+  return {
+    registerPlugin: () => plugin,
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" },
+  };
+});
+
+jest.mock("@capacitor/geolocation", () => ({
+  Geolocation: {
+    getCurrentPosition: jest.fn(),
+    checkPermissions: jest.fn(),
+    requestPermissions: jest.fn(),
+  },
+}));
+
+import { registerPlugin } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
+import * as service from "../prayer-times.service";
+import { loadQibla } from "../qibla.service";
+
+const plugin = registerPlugin("RafeeqPrayer") as unknown as Record<string, jest.Mock>;
+const geo = Geolocation as unknown as Record<
+  "getCurrentPosition" | "checkPermissions" | "requestPermissions",
+  jest.Mock
+>;
+
+const CAIRO = { latitude: 30.0444, longitude: 31.2357 };
+const granted = { location: "granted", coarseLocation: "granted" };
+const servicesOff = Object.assign(new Error("Location services are not enabled."), {
+  code: "OS-PLUG-GLOC-0007",
+});
+
+const expectPluginUntouched = () =>
+  Object.values(plugin).forEach((fn) => expect(fn).not.toHaveBeenCalled());
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  localStorage.clear();
+  geo.checkPermissions.mockResolvedValue(granted);
+  geo.requestPermissions.mockResolvedValue(granted);
+  geo.getCurrentPosition.mockResolvedValue({ coords: CAIRO });
+});
+
+describe("before a location is set", () => {
+  it("reports no location, so the page shows its prompt", async () => {
+    await expect(service.loadPrayerDay()).resolves.toEqual({
+      hasLocation: false,
+      times: null,
+      next: null,
+    });
+    await expect(loadQibla()).resolves.toMatchObject({ hasLocation: false, bearing: null });
+    expect((await service.getPrayerConfig()).hasLocation).toBe(false);
+    expectPluginUntouched();
+  });
+});
+
+describe("requestLocation", () => {
+  it("stores the fix, after which the page has times, a next prayer and a qibla", async () => {
+    await expect(service.requestLocation()).resolves.toBe("granted");
+
+    const day = await service.loadPrayerDay();
+    expect(day.hasLocation).toBe(true);
+    ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].forEach((key) =>
+      expect(day.times?.[key as "fajr"]).toBeInstanceOf(Date),
+    );
+    expect(day.next?.at.getTime()).toBeGreaterThan(Date.now());
+
+    const qibla = await loadQibla();
+    expect(qibla.hasLocation).toBe(true);
+    expect(Math.abs(qibla.bearing! - 136.14)).toBeLessThan(1);
+
+    expect((await service.getPrayerConfig()).hasLocation).toBe(true);
+    expectPluginUntouched();
+  });
+
+  it("asks for the permission when it has not been decided yet", async () => {
+    geo.checkPermissions.mockResolvedValue({ location: "prompt", coarseLocation: "prompt" });
+
+    await expect(service.requestLocation()).resolves.toBe("granted");
+    expect(geo.requestPermissions).toHaveBeenCalled();
+  });
+
+  it("reports denied and stores nothing when the permission is refused", async () => {
+    const denied = { location: "denied", coarseLocation: "denied" };
+    geo.checkPermissions.mockResolvedValue(denied);
+    geo.requestPermissions.mockResolvedValue(denied);
+
+    await expect(service.requestLocation()).resolves.toBe("denied");
+    expect((await service.loadPrayerDay()).hasLocation).toBe(false);
+  });
+
+  it("reports services-off when iOS refuses because location is switched off", async () => {
+    geo.checkPermissions.mockRejectedValue(servicesOff);
+
+    await expect(service.requestLocation()).resolves.toBe("services-off");
+    expectPluginUntouched();
+  });
+
+  it("reports failed when the fix does not arrive but location is on", async () => {
+    geo.getCurrentPosition.mockRejectedValue(new Error("timeout"));
+
+    await expect(service.requestLocation()).resolves.toBe("failed");
+  });
+});
+
+describe("locationServicesEnabled", () => {
+  it("reads location as on unless iOS refuses with the services-off code", async () => {
+    await expect(service.locationServicesEnabled()).resolves.toBe(true);
+
+    geo.checkPermissions.mockRejectedValueOnce(servicesOff);
+    await expect(service.locationServicesEnabled()).resolves.toBe(false);
+  });
+});
+
+describe("settings", () => {
+  it("keeps the calculation method and madhab, and recomputes with them", async () => {
+    await service.requestLocation();
+    const shafiAsr = (await service.loadPrayerDay()).times!.asr!;
+
+    await service.setPrayerConfig({ method: "umm_al_qura", madhab: "hanafi" });
+
+    expect(await service.getPrayerConfig()).toMatchObject({
+      method: "umm_al_qura",
+      madhab: "hanafi",
+    });
+    const hanafiAsr = (await service.loadPrayerDay()).times!.asr!;
+    expect(hanafiAsr.getTime()).toBeGreaterThan(shafiAsr.getTime());
+  });
+
+  it("starts from the Android defaults", async () => {
+    expect(await service.getPrayerConfig()).toEqual({
+      method: "egyptian",
+      madhab: "shafi",
+      use24Hour: false,
+      hasLocation: false,
+    });
+    expect(await service.getVisibleTimes()).toEqual([
+      "fajr",
+      "sunrise",
+      "dhuhr",
+      "asr",
+      "maghrib",
+      "isha",
+    ]);
+  });
+
+  it("keeps the chosen times, never hiding the five prayers", async () => {
+    await service.setVisibleTimes(["duha", "last_third"]);
+
+    expect(await service.getVisibleTimes()).toEqual([
+      "fajr",
+      "dhuhr",
+      "asr",
+      "maghrib",
+      "isha",
+      "duha",
+      "last_third",
+    ]);
+  });
+
+  it("shows the requested day's times", async () => {
+    await service.requestLocation();
+
+    const day = await service.loadPrayerDay("2026-09-19");
+    // 05:14 in Cairo (UTC+3) on that date.
+    expect(day.times!.fajr!.toISOString().slice(0, 10)).toBe("2026-09-19");
+  });
+});
+
+describe("what iOS does not have yet", () => {
+  it("answers as off or unsupported instead of calling the absent plugin", async () => {
+    await expect(service.getPlace()).resolves.toBeNull();
+    await expect(service.getReminders()).resolves.toMatchObject({ enabled: false });
+    await expect(service.enableReminders()).resolves.toBe(false);
+    await expect(service.getAzkarReminders()).resolves.toBe(false);
+    await expect(service.getFastingReminders()).resolves.toBe(false);
+    await expect(service.getWidgetInfo()).resolves.toEqual({ supported: false, placed: 0 });
+    await expect(service.syncAppTheme(true)).resolves.toBeUndefined();
+    expect(service.onPlaceChanged(() => {})).toEqual(expect.any(Function));
+    expectPluginUntouched();
+  });
+});

@@ -3,17 +3,19 @@
  * The only module that talks to the plugin's qibla call and to the device
  * orientation sensor.
  *
- * The bearing itself is computed natively, together with the magnetic
- * declination: adhan-java reports relative to true north while the sensor
- * reports relative to magnetic north, and correcting that in one place keeps
- * every consumer honest.
+ * The bearing is computed together with the magnetic declination (natively
+ * on Android, in prayer-engine.ts on iOS): adhan reports relative to true
+ * north while the sensor reports relative to magnetic north, and correcting
+ * that in one place keeps every consumer honest.
  *
  * The sensor is treated as an enhancement, never a requirement. Phones without
  * a magnetometer never fire the event at all, so silence is turned into an
  * answer after HEADING_TIMEOUT_MS rather than leaving a spinner forever.
  */
 
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { registerPlugin } from "@capacitor/core";
+import { qiblaFor } from "./prayer-engine";
+import { localCoords, prayerBackend } from "./prayer-local";
 
 interface RafeeqQiblaPlugin {
   getQibla(): Promise<{
@@ -26,7 +28,7 @@ interface RafeeqQiblaPlugin {
 
 const RafeeqPrayer = registerPlugin<RafeeqQiblaPlugin>("RafeeqPrayer");
 
-const isNative = Capacitor.isNativePlatform();
+const backend = prayerBackend();
 
 /** How long to wait for a first orientation event before giving up on it. */
 export const HEADING_TIMEOUT_MS = 3000;
@@ -48,7 +50,12 @@ const NO_DIRECTION: QiblaDirection = {
 };
 
 export async function loadQibla(): Promise<QiblaDirection> {
-  if (!isNative) return NO_DIRECTION;
+  if (backend === "local") {
+    const coords = localCoords();
+    if (!coords) return NO_DIRECTION;
+    return { hasLocation: true, ...qiblaFor(coords.lat, coords.lng) };
+  }
+  if (backend !== "native") return NO_DIRECTION;
 
   const raw = await RafeeqPrayer.getQibla();
   if (

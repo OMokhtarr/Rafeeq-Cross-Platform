@@ -1,8 +1,9 @@
 /**
  * Types for the prayer-times plugin boundary.
  *
- * Calculation itself is native (see PrayerTimesEngine.kt) because the home
- * screen widget has no WebView; the web layer only ever reads results.
+ * On Android, calculation is native (see PrayerTimesEngine.kt) because the
+ * home screen widget has no WebView; the web layer only reads results. On iOS
+ * it is prayer-engine.ts, the same rules in JavaScript.
  */
 
 export type PrayerKey =

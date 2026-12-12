@@ -2,10 +2,15 @@
  * PRAYER TIMES SERVICE
  * The only module that talks to the native prayer plugin.
  *
- * Calculation is native (PrayerTimesEngine.kt) because the home-screen widget
- * renders in the launcher process with no WebView. This service owns the web
- * side of it: acquiring a location, and turning the plugin's ISO strings into
- * Dates the page can render.
+ * On Android, calculation is native (PrayerTimesEngine.kt) because the
+ * home-screen widget renders in the launcher process with no WebView. On iOS
+ * there is no plugin: times come from the JavaScript port (prayer-engine.ts)
+ * over settings kept in prayer-local.ts. This service hides the difference:
+ * it acquires a location and hands every caller Dates, whichever backend
+ * produced them.
+ *
+ * Widgets, alarms and reminders exist only natively, so on iOS those calls
+ * answer as they do in a browser: off, unsupported, nothing to schedule.
  */
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
@@ -19,6 +24,16 @@ import type {
 } from "./prayer-times.types";
 import { ADDITIONAL_KEYS, PRAYER_KEYS, PRAYERS_ONLY } from "./prayer-times.types";
 import type { PrayerAlarmPlugin } from "./prayer-alarms.types";
+import { nextAfter, timesFor } from "./prayer-engine";
+import {
+  localConfig,
+  localCoords,
+  localVisibleTimes,
+  prayerBackend,
+  setLocalConfig,
+  setLocalCoords,
+  setLocalVisibleTimes,
+} from "./prayer-local";
 
 interface RafeeqPrayerPlugin extends PrayerAlarmPlugin {
   getTimes(options?: { date?: string }): Promise<RawPrayerDay>;
@@ -81,22 +96,43 @@ export interface ReminderHealth {
 export const RafeeqPrayer = registerPlugin<RafeeqPrayerPlugin>("RafeeqPrayer");
 
 /**
- * The plugin is Kotlin-only — calculation lives natively so the home-screen
- * widget can read it without a WebView. In a desktop browser (`npm start`)
- * there is nothing behind the bridge, and every call throws
- * `"RafeeqPrayer" plugin is not implemented on web`.
+ * The plugin is Kotlin-only, so it is called on Android alone. Anywhere else
+ * every call throws `"RafeeqPrayer" plugin is not implemented on <platform>`.
  *
- * Prayer times are the one feature that genuinely cannot degrade to a web
- * fallback, so the service reports "no location" there instead. The page
- * already renders that as its permission prompt, which is the honest thing
- * to show: on web there is no way to get times, and a fabricated set would
- * be worse than none.
+ * iOS calculates in JavaScript instead (`isLocal`). A desktop browser
+ * (`npm start`) reports "no location", which the page renders as its
+ * permission prompt.
  */
-const isNative = Capacitor.isNativePlatform();
+const backend = prayerBackend();
+const isNative = backend === "native";
+const isLocal = backend === "local";
+
+const NO_DAY: PrayerDay = { hasLocation: false, times: null, next: null };
+
+/** A `yyyy-MM-dd` day as a local Date at noon, or now when absent or unreadable. */
+function localDay(date?: string): Date {
+  const match = date ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
+  if (!match) return new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+}
+
+/** The iOS path: the same shape getTimes gives on Android, computed here. */
+function loadLocalPrayerDay(date?: string): PrayerDay {
+  const coords = localCoords();
+  if (!coords) return NO_DAY;
+  const { method, madhab } = localConfig();
+  return {
+    hasLocation: true,
+    times: timesFor(coords.lat, coords.lng, localDay(date), method, madhab),
+    // Measured from now, whatever day is shown, as on Android.
+    next: nextAfter(new Date(), coords.lat, coords.lng, method, madhab),
+  };
+}
 
 /** Today's times, or a hasLocation:false day when none has been granted. */
 export async function loadPrayerDay(date?: string): Promise<PrayerDay> {
-  if (!isNative) return { hasLocation: false, times: null, next: null };
+  if (isLocal) return loadLocalPrayerDay(date);
+  if (!isNative) return NO_DAY;
 
   const raw = await RafeeqPrayer.getTimes(date ? { date } : undefined);
 
@@ -124,8 +160,25 @@ export async function loadPrayerDay(date?: string): Promise<PrayerDay> {
   };
 }
 
+/**
+ * The code @capacitor/geolocation's iOS side rejects with when the device's
+ * location services are switched off (GeolocationError.swift), even from
+ * checkPermissions.
+ */
+const IOS_LOCATION_SERVICES_OFF = "OS-PLUG-GLOC-0007";
+
 /** Whether the device's location services are switched on. */
 export async function locationServicesEnabled(): Promise<boolean> {
+  if (isLocal) {
+    // iOS has no call that only asks this; a permission check refuses with
+    // the services-off code instead.
+    try {
+      await Geolocation.checkPermissions();
+      return true;
+    } catch (e) {
+      return (e as { code?: string } | null)?.code !== IOS_LOCATION_SERVICES_OFF;
+    }
+  }
   if (!isNative) return false;
   try {
     const { enabled } = await RafeeqPrayer.locationServicesEnabled();
@@ -164,12 +217,18 @@ export type LocationOutcome = "granted" | "denied" | "services-off" | "failed";
 export async function requestLocation(): Promise<LocationOutcome> {
   // Nothing to store a fix into off-device, and no way to tell why — so this
   // is "failed" rather than a more specific claim it cannot support.
-  if (!isNative) return "failed";
+  if (!isNative && !isLocal) return "failed";
 
-  // Location off is fixable in place, so offer the system's switch first.
-  // It must come before any Geolocation call: the plugin rejects even
-  // checkPermissions/requestPermissions while location is off.
-  if (!(await locationServicesEnabled()) && !(await promptEnableLocation())) {
+  // Location off is fixable in place on Android, so offer the system's switch
+  // first. It must come before any Geolocation call: the plugin rejects even
+  // checkPermissions/requestPermissions while location is off. iOS has no
+  // such switch to offer; there the permission check below refuses instead,
+  // and the catch reports services-off.
+  if (
+    isNative &&
+    !(await locationServicesEnabled()) &&
+    !(await promptEnableLocation())
+  ) {
     return "services-off";
   }
 
@@ -188,10 +247,14 @@ export async function requestLocation(): Promise<LocationOutcome> {
       enableHighAccuracy: false,
       timeout: 10_000,
     });
-    await RafeeqPrayer.setLocation({
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-    });
+    if (isLocal) {
+      setLocalCoords(pos.coords.latitude, pos.coords.longitude);
+    } else {
+      await RafeeqPrayer.setLocation({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+      });
+    }
     return "granted";
   } catch {
     // The permission is held by this point, so a failure here is either the
@@ -208,6 +271,7 @@ export async function getPrayerConfig(): Promise<{
   use24Hour: boolean;
   hasLocation: boolean;
 }> {
+  if (isLocal) return localConfig();
   if (!isNative) {
     return {
       method: "egyptian",
@@ -225,6 +289,11 @@ export async function setPrayerConfig(patch: {
   use24Hour?: boolean;
   appNight?: boolean;
 }): Promise<void> {
+  if (isLocal) {
+    // appNight is for the Android widget; there is none here.
+    setLocalConfig(patch);
+    return;
+  }
   if (!isNative) return;
   await RafeeqPrayer.setConfig(patch);
 }
@@ -453,12 +522,17 @@ export async function requestExactAlarms(): Promise<void> {
 }
 
 export async function getVisibleTimes(): Promise<PrayerKey[]> {
+  if (isLocal) return localVisibleTimes();
   if (!isNative) return [...PRAYER_KEYS];
   const { times } = await RafeeqPrayer.getVisibleTimes();
   return times as PrayerKey[];
 }
 
 export async function setVisibleTimes(times: PrayerKey[]): Promise<void> {
+  if (isLocal) {
+    setLocalVisibleTimes(times);
+    return;
+  }
   if (!isNative) return;
   await RafeeqPrayer.setVisibleTimes({ times });
 }
@@ -601,6 +675,7 @@ export async function openAppSettings(): Promise<boolean> {
  * network call — so this is a read from storage, not a lookup, and works
  * offline. Null is a normal outcome (offline fix, no geocoder backend, or
  * coordinates with no named place), which the page renders as its own title.
+ * Always null on iOS, which has no geocoder yet.
  */
 export async function getPlace(): Promise<string | null> {
   if (!isNative) return null;

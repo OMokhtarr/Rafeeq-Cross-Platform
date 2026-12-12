@@ -33,7 +33,7 @@ jest.mock("@capacitor/core", () => {
   };
   return {
     registerPlugin: () => plugin,
-    Capacitor: { isNativePlatform: () => false },
+    Capacitor: { isNativePlatform: () => false, getPlatform: () => "web" },
   };
 });
 
