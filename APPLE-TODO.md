@@ -1,26 +1,87 @@
 # Apple TODO
 
 Everything needed to ship Rafeeq on iPhone. Nothing here blocks the Android
-release. There is no `ios/` project yet, and most steps need a Mac with Xcode 16+
-(Capacitor 8 wants iOS 14+ as the deployment target). Store detail lives in
-`PLAY-CONSOLE-PREP.md` §6 ("iPhone").
+release. There is no `ios/` project yet. Capacitor 8 targets iOS 14+. Store
+detail lives in `PLAY-CONSOLE-PREP.md` §6 ("iPhone").
+
+## 0. How iOS gets built here (no Mac)
+
+There is no Mac, only Windows and an iPhone. The loop is:
+
+1. Edit code and the `ios/` project files as text on Windows, and commit.
+2. Push a tag starting with `ios-v` (e.g. `ios-v1.1.0-1`). Codemagic builds
+   on a cloud Mac, signs, and uploads to App Store Connect
+   (`codemagic.yaml`).
+3. After Apple processes the build (usually 5–30 min), it installs on the
+   iPhone through the **TestFlight** app.
+
+What this means in practice:
+
+- **Every native fix is a full cloud build.** Get the web side right on
+  Android/desktop first; keep iOS-only changes few and batched.
+- **No Xcode UI.** Capabilities, Info.plist keys and entitlements are edited
+  as text in `ios/App/App/Info.plist`, `App.entitlements` and
+  `project.pbxproj`. Adding a *new file* to the Xcode project (a localized
+  `InfoPlist.strings`, a privacy manifest) means a `project.pbxproj` entry
+  too; Ionic's `@trapezedev/configure` can script these edits from Windows.
+  If a change gets too fiddly, rent a cloud Mac (MacinCloud etc.) for an hour
+  rather than hand-editing the pbxproj.
+- **Debugging the WebView.** Safari Web Inspector needs a Mac. TestFlight
+  builds are Release builds, so the WebView isn't inspectable unless
+  `ios.webContentsDebuggingEnabled: true` is set in `capacitor.config.ts`
+  (test builds only, never the store build). From Windows, inspect.dev can
+  attach to it; otherwise rely on on-screen or remote logging.
+- **Codemagic free tier** is limited in macOS build minutes a month; one
+  build is roughly 10–20 min.
 
 ## 1. Accounts and project
 
-- [ ] **Apple Developer Program** membership, and an App Store Connect app
-      record for the bundle id `com.rafeeq.quranquiz`.
-- [ ] **`npx cap add ios`** on a Mac, then `npx cap sync ios`. Commit the new
-      `ios/` folder.
-- [ ] **Icons and splash**: generate the iOS set with `@capacitor/assets`.
+Start these first; they have waiting times.
+
+- [ ] **Apple Developer Program** membership ($99/year). Enrolling as an
+      organisation needs a D-U-N-S number first (can take days to weeks);
+      as an individual it is usually quick.
+- [ ] **Paid Apps agreement + banking + tax** in App Store Connect →
+      Business. Subscriptions, even sandbox ones, don't load until this is
+      active.
+- [ ] **App Store Small Business Program**: apply, so Apple's cut of Pro is
+      15% rather than 30%.
+- [ ] **App Store Connect app record** for bundle id `com.rafeeq.quranquiz`
+      (register the App ID in Certificates, Identifiers & Profiles first,
+      with the **Sign in with Apple** capability ticked). Note the app's
+      **Apple ID** (App Information) for `APP_STORE_APPLE_ID` in
+      `codemagic.yaml`.
+- [ ] **TestFlight internal group** named exactly `Internal testers`, with
+      your Apple ID as a tester. Install TestFlight on the iPhone.
+- [ ] **Create the iOS project on Windows**: `npm run build:prod`, then
+      `npx cap add ios`, then `npx cap sync ios`. This works on Windows: Capacitor 8
+      makes a Swift Package Manager project (all of Rafeeq's plugins ship a
+      `Package.swift`), and the CLI only skips the CocoaPods and
+      `xcodebuild clean` steps with a warning. Commit `ios/` (its own
+      `.gitignore` keeps out the copied web build).
+- [ ] **Version**: set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
+      to the Android `versionName` (currently 1.1.0). The build number is
+      set by Codemagic on each upload.
+- [ ] **Icons and splash**: generate the iOS set with `@capacitor/assets`
+      (runs on Windows). The App Store icon must have no transparency.
 
 ## 2. Info.plist and capabilities
+
+All as text edits (see §0).
 
 - [ ] `NSMicrophoneUsageDescription` (English + Arabic) for recite mode.
 - [ ] `NSLocationWhenInUseUsageDescription` (English + Arabic) for prayer
       times and Qibla (`@capacitor/geolocation`).
+- [ ] Arabic versions of those two go in `ar.lproj/InfoPlist.strings`
+      (needs a pbxproj entry); add `ar` to `CFBundleLocalizations` so iOS
+      treats the app as Arabic-capable.
 - [ ] **Background audio**: `UIBackgroundModes` → `audio`, so recitation keeps
       playing with the screen locked.
-- [ ] **Sign in with Apple** capability on the App target.
+- [ ] **Sign in with Apple**: `com.apple.developer.applesignin` in
+      `App.entitlements`, and `CODE_SIGN_ENTITLEMENTS` pointing at it in
+      the pbxproj.
+- [ ] **Export compliance**: `ITSAppUsesNonExemptEncryption` = `NO` (HTTPS
+      only), or every TestFlight build waits on the encryption question.
 - [ ] **Privacy manifest** (`PrivacyInfo.xcprivacy`) covering the
       required-reason APIs the plugins use (for example UserDefaults via
       `@capacitor/preferences`); check each plugin ships its own.
@@ -38,8 +99,10 @@ release. There is no `ios/` project yet, and most steps need a Mac with Xcode 16
 - [ ] **Google sign-in on iOS**: an iOS OAuth client in Google Cloud.
       `SocialLogin.initialize` in `auth.service.ts` must pass `iOSClientId`
       (that client) and `iOSServerClientId` (the Web client id); today only
-      `webClientId` is passed. Add the iOS client id to the Supabase Google
-      provider's client ids too.
+      `webClientId` is passed, so this needs a new `REACT_APP_` variable (add
+      it to the Codemagic group too). Add the iOS client id to the Supabase
+      Google provider's client ids, and its reversed client id as a URL
+      scheme in Info.plist.
 - [ ] **Apple button**: check the glyph and proportions in `SignInSheet`
       against Apple's official assets (or use the native button). Apple
       rejects a hand-drawn logo under its Human Interface Guidelines.
@@ -51,26 +114,39 @@ release. There is no `ios/` project yet, and most steps need a Mac with Xcode 16
 ## 4. Rafeeq Pro on iOS
 
 - [ ] Create the `monthly` and `yearly` subscriptions in App Store Connect
-      and link them in RevenueCat (iOS app, App Store Connect API key, the
-      same entitlement `com_rafeeq_quranquiz_pro` and `default` offering).
-- [ ] Put the `appl_…` public key in `.env.production` as
-      `REACT_APP_REVENUECAT_IOS_KEY`.
-- [ ] Sandbox purchase test: buy, renew, expire, reinstall + Restore,
-      Customer Center.
+      (one subscription group) and link them in RevenueCat (iOS app, App
+      Store Connect API key + in-app purchase key, the same entitlement
+      `com_rafeeq_quranquiz_pro` and `default` offering).
+- [ ] Put the `appl_…` public key in `.env.production` **and** the Codemagic
+      `rafeeq_env` group as `REACT_APP_REVENUECAT_IOS_KEY`.
+- [ ] Retention offers: Play's Nov 14 retention offers have no automatic iOS
+      twin; set up promotional/win-back offers in App Store Connect if
+      wanted.
+- [ ] Sandbox purchase test on the iPhone via TestFlight (TestFlight
+      purchases are free and renew fast): buy, renew, expire, reinstall +
+      Restore, Customer Center.
 
-## 5. Android-only features to decide on
+## 5. Android-only features: scope of the first iOS release
 
-These run on Android only today (`getPlatform() === "android"` checks); on
-iOS they fall back or are absent. Decide per item whether iOS needs its own
-version before the first release.
+These are native Kotlin on Android (`android/app/src/main/java/com/rafeeq/`)
+or behind `getPlatform() === "android"` checks; none of it exists on iOS.
+Proposed scope: ship the core app first, add native extras in later updates.
 
-- [ ] **Audio engine**: Android uses native Media3 and a shared file cache;
-      iOS uses the web `<audio>` path. Check lock-screen controls and
-      background playback.
-- [ ] **Prayer alarms**: Android-only (native alarms). iOS would need local
-      notifications instead.
-- [ ] **Hifz storage**: Android keeps a native file copy beside
-      localStorage; iOS uses localStorage alone.
+| Android feature | iOS equivalent | First release? |
+|---|---|---|
+| Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work | No, later |
+| Ringing prayer alarms (`prayer/AlarmRing*`) | No equivalent; AlarmKit (iOS 26+) is the nearest, else a notification with a ≤30 s sound | No, notifications instead (or nothing) |
+| Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | Local notifications (add `@capacitor/local-notifications`); iOS holds at most 64 pending, so schedule a few days ahead and top up on app open | Yes |
+| Prayer home-screen widgets (`PrayerWidget*`) | WidgetKit, in Swift, with an App Group to share data | No, later |
+| Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads |
+| In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
+| Native prayer-times engine + place name | JS path (`adhan`) | Yes; check place name falls back cleanly |
+| Qibla compass | `webkitCompassHeading` is read, but iOS 13+ also needs `DeviceOrientationEvent.requestPermission()` from a tap, which isn't called yet | Yes; add the permission call |
+| Hifz native file copy | localStorage only | Yes as is |
+| Landscape viewer (`useViewerRotation.ts`) | Check it rotates, or lock portrait | Check |
+
+Checks that apply whatever the scope:
+
 - [ ] **Text size**: Ionic 8 scales the root font with Dynamic Type on iOS
       (`--ion-dynamic-font`, on by default, Safari only). Check it against
       the 130% text-size cap in `src/index.css`, so large accessibility sizes
@@ -79,16 +155,42 @@ version before the first release.
       (Android uses `https`), so iOS has its own localStorage/IndexedDB
       origin. Check that storage and the WebView CSS floor
       (`docs/webview-compat-audit.md`) behave on the oldest supported iOS.
+- [ ] **Safe areas**: notch / Dynamic Island / home indicator against the
+      fixed `BottomNavBar` and the mushaf.
+- [ ] **Onboarding / What's new copy**: hide tours and slides about
+      Android-only features (Android Auto, alarms, widgets) on iOS.
 
 ## 6. Build and store
 
-- [ ] **Codemagic** (`codemagic.yaml`): pins Node 18, but `package.json`
-      requires Node 22+. Also triggers on every push to `main`, so builds
-      will fail until signing and the App Store Connect key are set up there.
+- [ ] **Codemagic setup** (`codemagic.yaml` is ready; Node 22, SPM,
+      tag-only trigger):
+  - Connect the GitHub repo.
+  - Team integrations → App Store Connect: add an API key (App Store
+    Connect → Users and Access → Integrations, role App Manager) and name
+    it `Rafeeq ASC Key`.
+  - Code signing: let Codemagic fetch/create the distribution certificate
+    and App Store profile for `com.rafeeq.quranquiz` with that key.
+  - Environment variable group `rafeeq_env` with every key from
+    `.env.production`: `REACT_APP_CONTENT_API_BASE`,
+    `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_PRO_GATE`,
+    `REACT_APP_QF_CLIENT_ID`, `REACT_APP_SUPABASE_PUBLISHABLE_KEY`,
+    `REACT_APP_SUPABASE_URL`, `REACT_APP_TOKEN_BROKER_URL`,
+    `REACT_APP_REVENUECAT_IOS_KEY` (plus the Google iOS client id from §3).
+    Keep it in step whenever `.env.production` changes.
+  - Replace `APP_STORE_APPLE_ID` in `codemagic.yaml`.
+- [ ] **Token broker CORS**: the iOS WebView origin is `ionic://localhost`.
+      The Worker echoes only origins listed in its `ALLOWED_ORIGIN` secret
+      (`token-broker/src/index.ts`), so add `ionic://localhost` there with
+      `wrangler secret put ALLOWED_ORIGIN`, or every broker call (Soniox,
+      content API) fails on iOS only.
 - [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
       safety: name, email, user id, purchase history, user content for Pro
-      sync).
+      sync, audio sent to Soniox for recite).
 - [ ] **App Review notes**: reviewer account with promotional Pro (the
       RevenueCat reviewer account already has lifetime Pro); in-app account
-      deletion is in Account (Guideline 5.1.1(v)).
-- [ ] Screenshots, listing text (English + Arabic), age rating.
+      deletion is in Account (Guideline 5.1.1(v)); explain what the
+      microphone is for.
+- [ ] Screenshots (6.9" iPhone required; iPad too unless the app is set
+      iPhone-only), listing text (English + Arabic), age rating.
+- [ ] **Release notes**: add iOS "What's New" alongside `RELEASE-NOTES.md`
+      for each App Store version.

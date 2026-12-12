@@ -1,98 +1,101 @@
+# Rafeeq iOS build on Codemagic (a cloud Mac).
+#
+# There is no local Mac, so this workflow is the only way iOS builds get made:
+# it builds the web app, syncs it into the committed ios/ project, signs it
+# with the App Store Connect API key, uploads it to App Store Connect and hands
+# it to the TestFlight "Internal testers" group, where it installs on the iPhone.
+#
+# The ios/ project uses Swift Package Manager (the Capacitor 8 default), so
+# there is no CocoaPods step and no App.xcworkspace: the build points at
+# App.xcodeproj. ios/ must be committed: it holds the Info.plist,
+# entitlements and capability edits, which a CI-generated project would lose.
+#
+# Runs only when you push a tag starting with ios-v (for example
+# `git tag ios-v1.1.0-1 && git push origin ios-v1.1.0-1`), or when you start it
+# by hand in the Codemagic UI. Never on ordinary pushes to main.
+#
+# One-time setup in the Codemagic UI: APPLE-TODO.md §6.
+
 workflows:
   ios-release:
     name: Rafeeq iOS Release
     max_build_duration: 60
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
 
     triggering:
       events:
-        - push
         - tag
-      branch_patterns:
-        - pattern: main
-          include: true
       tag_patterns:
         - pattern: "ios-v*"
           include: true
 
     integrations:
-      app_store_connect: Rafeeq ASC Key # name you give it in Codemagic UI
+      app_store_connect: Rafeeq ASC Key # the key's name in Codemagic → Team integrations
 
     environment:
       ios_signing:
-        distribution_type: app_store # or: ad_hoc, development
+        distribution_type: app_store
         bundle_identifier: com.rafeeq.quranquiz
-      node: 18
+      node: 22 # package.json engines: >=22
       xcode: latest
-      cocoapods: default
+      groups:
+        # The REACT_APP_* values from .env.production, which is gitignored and
+        # so not in the checkout. Without this group the build runs with no
+        # Supabase, broker, RevenueCat or Google keys. List: APPLE-TODO.md §6.
+        - rafeeq_env
       vars:
-        CI: "false"  # prevents CRA treating warnings as errors
+        CI: "false" # stops react-scripts treating lint warnings as errors
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        # The app's Apple ID: App Store Connect → the app → App Information.
+        APP_STORE_APPLE_ID: "0000000000" # TODO: replace once the app record exists
 
     scripts:
+      - name: Check the iOS project is committed
+        script: |
+          if [ ! -d "ios/App/App.xcodeproj" ]; then
+            echo "ios/ is missing. Run 'npx cap add ios' locally and commit it (APPLE-TODO.md §1)."
+            exit 1
+          fi
+
       - name: Install dependencies
         script: npm ci
 
       - name: Build web assets
         script: npm run build:prod
 
-      - name: Add iOS platform if missing
-        script: |
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          fi
-
       - name: Sync Capacitor iOS
         script: npx cap sync ios
 
-      - name: Install CocoaPods
+      - name: Set up code signing on the Xcode project
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
+
+      - name: Set the build number
         script: |
+          # TestFlight refuses a build number it has seen before. The first
+          # upload has no earlier build, so start from 0.
+          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") || LATEST_BUILD=0
           cd ios/App
-          pod install
+          agvtool new-version -all $((LATEST_BUILD + 1))
 
-      - name: Set up code signing settings on Xcode project
-        script: xcode-project use-profiles
-
-      - name: Generate export options plist
+      - name: Build IPA
         script: |
-          cat > /Users/builder/export_options.plist <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key>
-            <string>app-store</string>
-            <key>signingStyle</key>
-            <string>automatic</string>
-            <key>uploadSymbols</key>
-            <true/>
-          </dict>
-          </plist>
-          EOF
-
-      - name: Build iOS archive
-        script: |
-          xcodebuild archive \
-            -workspace ios/App/App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -archivePath build/Rafeeq.xcarchive \
-            -destination "generic/platform=iOS" \
-            | xcpretty
-
-      - name: Export IPA
-        script: |
-          xcodebuild -exportArchive \
-            -archivePath build/Rafeeq.xcarchive \
-            -exportPath build/ipa \
-            -exportOptionsPlist /Users/builder/export_options.plist \
-            | xcpretty
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
 
     artifacts:
-      - build/ipa/*.ipa
+      - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
 
     publishing:
       app_store_connect:
-        auth: integration # uses the integration you connected in UI
-        submit_to_testflight: true # set false if you don't want TestFlight
-        submit_to_app_store: false # set true when ready for production
+        auth: integration
+        # Hands the build to the internal group below. Internal testers need
+        # no Beta App Review; the group must exist in App Store Connect →
+        # TestFlight with the exact same name.
+        submit_to_testflight: true
+        beta_groups:
+          - Internal testers
+        submit_to_app_store: false # submit for review by hand when ready
