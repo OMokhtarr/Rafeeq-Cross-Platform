@@ -51,11 +51,26 @@ let socialLoginReady: Promise<void> | null = null;
 
 const isIos = () => Capacitor.getPlatform() === "ios";
 
+const WEB_CLIENT_ID = process.env.REACT_APP_GOOGLE_WEB_CLIENT_ID;
+
+/**
+ * iOS signs in through Google's iOS SDK, which needs the iOS OAuth client.
+ * The Web client goes in as the server client so the ID token's audience
+ * stays the Web client id that Supabase's Google provider already accepts.
+ */
+function googleIosClients() {
+  return {
+    iOSClientId: process.env.REACT_APP_GOOGLE_IOS_CLIENT_ID,
+    iOSServerClientId: WEB_CLIENT_ID,
+  };
+}
+
 function initSocialLogin(): Promise<void> {
   if (!socialLoginReady) {
     socialLoginReady = SocialLogin.initialize({
       google: {
-        webClientId: process.env.REACT_APP_GOOGLE_WEB_CLIENT_ID,
+        webClientId: WEB_CLIENT_ID,
+        ...(isIos() ? googleIosClients() : {}),
         mode: "online",
       },
       // Native Sign in with Apple exists only on iOS. "Proper token

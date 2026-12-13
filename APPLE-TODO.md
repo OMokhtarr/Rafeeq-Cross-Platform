@@ -96,13 +96,17 @@ All as text edits (see §0).
       `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID`. Without them, deleting an
       account that holds an Apple token fails (502) rather than leave Apple's
       grant live.
-- [ ] **Google sign-in on iOS**: an iOS OAuth client in Google Cloud.
-      `SocialLogin.initialize` in `auth.service.ts` must pass `iOSClientId`
-      (that client) and `iOSServerClientId` (the Web client id); today only
-      `webClientId` is passed, so this needs a new `REACT_APP_` variable (add
-      it to the Codemagic group too). Add the iOS client id to the Supabase
-      Google provider's client ids, and its reversed client id as a URL
-      scheme in Info.plist.
+- [ ] **Google sign-in on iOS**: the code is done. `auth.service.ts` passes
+      `REACT_APP_GOOGLE_IOS_CLIENT_ID` as `iOSClientId` and the Web client id
+      as `iOSServerClientId`, and Codemagic adds the reversed client id to
+      Info.plist as a URL scheme. Still to do by hand:
+      - create an **iOS** OAuth client in Google Cloud (same project as the
+        Web client), bundle id `com.rafeeq.quranquiz`;
+      - put its id (`….apps.googleusercontent.com`) in `.env.production` and
+        `.env.local` as `REACT_APP_GOOGLE_IOS_CLIENT_ID`, and in the
+        Codemagic `rafeeq_env` group (the iOS build stops without it);
+      - add it to the Supabase Google provider's client ids, next to the Web
+        client id.
 - [ ] **Apple button**: check the glyph and proportions in `SignInSheet`
       against Apple's official assets (or use the native button). Apple
       rejects a hand-drawn logo under its Human Interface Guidelines.
@@ -176,7 +180,7 @@ Checks that apply whatever the scope:
     `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_PRO_GATE`,
     `REACT_APP_QF_CLIENT_ID`, `REACT_APP_SUPABASE_PUBLISHABLE_KEY`,
     `REACT_APP_SUPABASE_URL`, `REACT_APP_TOKEN_BROKER_URL`,
-    `REACT_APP_REVENUECAT_IOS_KEY` (plus the Google iOS client id from §3).
+    `REACT_APP_REVENUECAT_IOS_KEY`, `REACT_APP_GOOGLE_IOS_CLIENT_ID` (§3).
     Keep it in step whenever `.env.production` changes.
   - Replace `APP_STORE_APPLE_ID` in `codemagic.yaml`.
 - [ ] **Token broker CORS**: the iOS WebView origin is `ionic://localhost`.

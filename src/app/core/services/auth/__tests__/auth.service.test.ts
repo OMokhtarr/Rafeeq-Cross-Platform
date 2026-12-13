@@ -173,6 +173,39 @@ const APPLE_ACCOUNT = {
 /** Lets pending promise chains run (real timers only). */
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+describe("signIn google on iOS", () => {
+  beforeEach(() => {
+    process.env.REACT_APP_GOOGLE_IOS_CLIENT_ID = "ios-id";
+    mockPlatform.mockReturnValue("ios");
+    mockLogin.mockResolvedValue({
+      provider: "google",
+      result: { idToken: "tok" },
+    });
+    mockSignInWithIdToken.mockResolvedValue({
+      data: { user: USER },
+      error: null,
+    });
+  });
+
+  afterEach(() => {
+    delete process.env.REACT_APP_GOOGLE_IOS_CLIENT_ID;
+  });
+
+  it("gives the plugin the iOS client, with the Web client as server client", async () => {
+    const { signIn } = load();
+
+    await signIn("google");
+
+    // The server client sets the ID token's audience, which Supabase checks.
+    expect(mockInitialize.mock.calls[0][0].google).toEqual({
+      webClientId: "web-id",
+      iOSClientId: "ios-id",
+      iOSServerClientId: "web-id",
+      mode: "online",
+    });
+  });
+});
+
 describe("signIn apple on iOS (native)", () => {
   const TOKEN_URL = "https://x.supabase.co/functions/v1/apple-token";
   const mockFetch = jest.fn();

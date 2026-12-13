@@ -67,6 +67,23 @@ workflows:
       - name: Sync Capacitor iOS
         script: npx cap sync ios
 
+      - name: Register Google sign-in's URL scheme
+        script: |
+          # Google's iOS SDK returns to the app through the reversed iOS client
+          # id. It is derived here from the same variable the web build reads,
+          # so the id the app sends and the scheme it answers to always match.
+          if [ -z "$REACT_APP_GOOGLE_IOS_CLIENT_ID" ]; then
+            echo "REACT_APP_GOOGLE_IOS_CLIENT_ID is missing from the rafeeq_env group: Google sign-in would fail on iOS (APPLE-TODO.md §3)."
+            exit 1
+          fi
+          PLIST="ios/App/App/Info.plist"
+          SCHEME="com.googleusercontent.apps.${REACT_APP_GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+          if ! grep -q "$SCHEME" "$PLIST"; then
+            plutil -extract CFBundleURLTypes raw "$PLIST" >/dev/null 2>&1 \
+              || plutil -insert CFBundleURLTypes -array "$PLIST"
+            plutil -insert CFBundleURLTypes -json "{\"CFBundleURLSchemes\":[\"$SCHEME\"]}" -append "$PLIST"
+          fi
+
       - name: Set up code signing on the Xcode project
         script: xcode-project use-profiles --project "$XCODE_PROJECT"
 
