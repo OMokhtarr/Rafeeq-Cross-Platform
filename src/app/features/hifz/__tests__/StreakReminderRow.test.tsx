@@ -7,7 +7,7 @@ import * as prayer from "../../../core/services/prayer/prayer-times.service";
 import * as alarms from "../../../core/services/prayer/prayer-alarms.service";
 
 jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
-  isNativeReminders: jest.fn(),
+  remindersSupported: jest.fn(),
   getStreakReminder: jest.fn(),
   setStreakReminder: jest.fn(),
   enableStreakReminder: jest.fn(),
@@ -62,7 +62,7 @@ const pickTime = async (value: string) => {
 
 beforeEach(() => {
   // react-scripts runs jest with resetMocks: implementations go here, not in the factory.
-  mocked.isNativeReminders.mockReturnValue(true);
+  mocked.remindersSupported.mockReturnValue(true);
   mockedAlarms.getAlarmHealth.mockResolvedValue(health(false));
   stored = { enabled: false, minuteOfDay: 1260 };
   mocked.getStreakReminder.mockImplementation(async () => ({ ...stored }));
@@ -86,7 +86,7 @@ afterEach(() => {
 
 describe("Streak reminder row", () => {
   it("renders nothing off-device", async () => {
-    mocked.isNativeReminders.mockReturnValue(false);
+    mocked.remindersSupported.mockReturnValue(false);
     await render();
     expect(host.innerHTML).toBe("");
   });

@@ -136,7 +136,7 @@ Proposed scope: ship the core app first, add native extras in later updates.
 |---|---|---|
 | Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work | No, later |
 | Ringing prayer alarms (`prayer/AlarmRing*`) | No equivalent; AlarmKit (iOS 26+) is the nearest, else a notification with a ≤30 s sound | No, notifications instead (or nothing) |
-| Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | Local notifications (add `@capacitor/local-notifications`); iOS holds at most 64 pending, so schedule a few days ahead and top up on app open | Yes |
+| Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | **Done in JS:** `ios-reminders.ts` books them as local notifications (`@capacitor/local-notifications` 8.x) with the Android timing rules and wording, the next 64 at most (iOS's pending limit, about a week with everything on), re-booked on every launch, return to the app, and change of setting, location or language. Taps open the same `rafeeq://` pages. Someone who doesn't open the app for that long stops getting reminders until they do. Check on the iPhone: permission prompt, delivery with the app closed, tap routing, Arabic text | Yes; device check pending |
 | Prayer home-screen widgets (`PrayerWidget*`) | WidgetKit, in Swift, with an App Group to share data | No, later |
 | Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |

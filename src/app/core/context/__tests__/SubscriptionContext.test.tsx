@@ -8,11 +8,11 @@ import { hasCachedAccount } from "../../services/auth/auth.service";
 import { SubscriptionProvider, useSubscription } from "../SubscriptionContext";
 import { LanguageProvider, useLang } from "../LanguageContext";
 
-// isNativePlatform/registerPlugin serve LanguageContext's widget sync, which
-// stays a no-op here.
+// registerPlugin serves LanguageContext's widget sync, which on "android"
+// writes the language to the prayer plugin; here that write goes nowhere.
 jest.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: jest.fn(), isNativePlatform: () => false },
-  registerPlugin: () => ({}),
+  registerPlugin: () => ({ setConfig: () => Promise.resolve() }),
 }));
 jest.mock("@revenuecat/purchases-capacitor", () => ({
   Purchases: {

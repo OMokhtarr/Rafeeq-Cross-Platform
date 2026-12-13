@@ -1,5 +1,5 @@
 import {
-  toDayKey, trackingDayKey, isUnlocked, hijriParts, fastingOccasion,
+  toDayKey, trackingDayKey, isUnlocked, hijriParts, fastingOccasion, fastingReminderFor,
   visibleSections, sectionShares, dayScore, freshTimes, monthGrid, earliestViewable,
 } from "../trackerLogic";
 import { SECTIONS, SectionId } from "../trackerCatalog";
@@ -95,6 +95,35 @@ describe("fastingOccasion", () => {
       if (h >= 13 && h <= 15) continue;
       expect(fastingOccasion(day)).toBe(expected);
     }
+  });
+});
+
+describe("fastingReminderFor", () => {
+  // Umm al-Qura dates, as the app shows them: Ramadan 1448 starts on
+  // 8 Feb 2027 and Eid al-Fitr is 9 Mar 2027.
+  const noon = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
+
+  it("never reminds about Ramadan, which is obligatory", () => {
+    expect(fastingOccasion(noon(2027, 2, 8))).toBe("ramadan");
+    expect(fastingReminderFor(noon(2027, 2, 8))).toBeNull();
+  });
+
+  it("announces Shawwal once, for its 2nd, and never Eid itself", () => {
+    expect(fastingReminderFor(noon(2027, 3, 9))).toBeNull();
+    expect(fastingReminderFor(noon(2027, 3, 10))).toBe("shawwal");
+  });
+
+  it("falls back to the ordinary occasions for the rest of Shawwal", () => {
+    // 3 Shawwal is a Thursday, 7 Shawwal a Monday, 4 Shawwal a Friday.
+    expect(fastingReminderFor(noon(2027, 3, 11))).toBe("thursday");
+    expect(fastingReminderFor(noon(2027, 3, 15))).toBe("monday");
+    expect(fastingReminderFor(noon(2027, 3, 12))).toBeNull();
+  });
+
+  it("matches the tracker everywhere else", () => {
+    expect(fastingReminderFor(noon(2026, 12, 14))).toBe("monday");
+    expect(fastingReminderFor(noon(2026, 12, 22))).toBe("whiteDays");
+    expect(fastingReminderFor(noon(2026, 12, 15))).toBeNull();
   });
 });
 

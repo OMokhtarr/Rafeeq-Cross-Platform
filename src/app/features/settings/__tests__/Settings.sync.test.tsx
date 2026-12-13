@@ -23,7 +23,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
   enableReminders: async () => {},
   enableStreakReminder: async () => false,
   getStreakReminder: async () => ({ enabled: false, minuteOfDay: 1260 }),
-  isNativeReminders: () => false,
+  remindersSupported: () => false,
   setStreakReminder: async () => {},
   DEFAULT_STREAK_REMINDER_MINUTE: 1260,
   getAzkarReminders: async () => false,

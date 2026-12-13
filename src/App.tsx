@@ -66,6 +66,10 @@ import { PlaybackProvider } from "./app/core/context/PlaybackContext";
 import { AuthProvider } from "./app/core/context/AuthContext";
 import { completeOAuthRedirect } from "./app/core/services/auth/auth.service";
 import { isAuthConfigured } from "./app/core/services/auth/supabase.client";
+import {
+  onReminderOpened,
+  refreshReminders,
+} from "./app/core/services/prayer/prayer-times.service";
 import { SubscriptionProvider } from "./app/core/context/SubscriptionContext";
 import { SyncProvider } from "./app/core/context/SyncContext";
 import { installWriteHook } from "./app/core/services/sync/local-changes";
@@ -161,7 +165,8 @@ const MainRouterOutlet: React.FC = () => {
   // (AzkarReminderReceiver), a fasting reminder with rafeeq://tracker
   // (FastingReminderReceiver), and a streak reminder with rafeeq://hifz
   // (HifzStreakReminderReceiver). A cold start carries it as the launch URL; a
-  // running app receives it as appUrlOpen. rafeeq://auth/… is the end of
+  // running app receives it as appUrlOpen. iOS reminders carry the same
+  // links, delivered through onReminderOpened. rafeeq://auth/… is the end of
   // Android's Apple sign-in in the browser; a cold start there means the
   // app was killed while the tab was open, and the code still signs in.
   // A build without sign-in configured has nothing to finish, so it is ignored.
@@ -188,6 +193,18 @@ const MainRouterOutlet: React.FC = () => {
       .then((launch) => open(launch?.url))
       .catch(() => {});
     const handle = CapApp.addListener("appUrlOpen", ({ url }) => open(url));
+    const stopReminderTaps = onReminderOpened(open);
+    return () => {
+      handle.then((h) => h.remove());
+      stopReminderTaps();
+    };
+  }, []);
+
+  // iOS books only a week or two of reminders ahead, so every launch and
+  // every return to the app tops them up (a no-op on Android).
+  useEffect(() => {
+    refreshReminders();
+    const handle = CapApp.addListener("resume", refreshReminders);
     return () => {
       handle.then((h) => h.remove());
     };

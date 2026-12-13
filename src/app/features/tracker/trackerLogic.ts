@@ -71,6 +71,14 @@ export function hijriParts(d: Date): { day: number; month: number } {
   return { day: get("day"), month: get("month") };
 }
 
+/** White Days, then Monday, then Thursday: the occasions any month has. */
+function ordinaryOccasion(d: Date, hijriDay: number): "whiteDays" | "monday" | "thursday" | null {
+  if (hijriDay >= 13 && hijriDay <= 15) return "whiteDays";
+  if (d.getDay() === 1) return "monday";
+  if (d.getDay() === 4) return "thursday";
+  return null;
+}
+
 export function fastingOccasion(d: Date): FastingOccasion | null {
   const { day, month } = hijriParts(d);
   // Fasting is prohibited on both Eids and the days of Tashreeq.
@@ -82,10 +90,25 @@ export function fastingOccasion(d: Date): FastingOccasion | null {
   if (month === 1 && day === 10) return "ashura";
   if (month === 1 && day === 9) return "tasua";
   if (month === 10) return "shawwal";
-  if (day >= 13 && day <= 15) return "whiteDays";
-  if (d.getDay() === 1) return "monday";
-  if (d.getDay() === 4) return "thursday";
-  return null;
+  return ordinaryOccasion(d, day);
+}
+
+/** The day the six of Shawwal can start, right after Eid al-Fitr. */
+const SHAWWAL_ANNOUNCE_DAY = 2;
+
+/**
+ * What the evening-before fasting reminder announces for `d`, or null for
+ * none (FastingCalendar.reminderFor on Android). Ramadan is obligatory, so it
+ * is never reminded. Shawwal is announced once, for its 2nd; the rest of the
+ * month falls back to the ordinary occasions instead of the tracker's
+ * blanket "shawwal", which would otherwise hide every Monday and White Day.
+ */
+export function fastingReminderFor(d: Date): Exclude<FastingOccasion, "ramadan"> | null {
+  const occasion = fastingOccasion(d);
+  if (occasion === "ramadan") return null;
+  if (occasion !== "shawwal") return occasion;
+  const { day } = hijriParts(d);
+  return day === SHAWWAL_ANNOUNCE_DAY ? "shawwal" : ordinaryOccasion(d, day);
 }
 
 export function visibleSections(d: Date, enabled: Record<SectionId, boolean>): SectionId[] {

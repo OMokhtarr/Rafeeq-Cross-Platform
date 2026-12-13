@@ -23,7 +23,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
   enableReminders: jest.fn(),
   enableStreakReminder: jest.fn(),
   getStreakReminder: jest.fn(),
-  isNativeReminders: jest.fn(),
+  remindersSupported: jest.fn(),
   setStreakReminder: jest.fn(),
   DEFAULT_STREAK_REMINDER_MINUTE: 1260,
   getAzkarReminders: jest.fn(),
@@ -70,7 +70,7 @@ beforeEach(() => {
   mocked.getReminderHealth.mockResolvedValue({ exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false });
   mocked.enableFastingReminders.mockResolvedValue(true);
   mocked.setFastingReminders.mockResolvedValue();
-  mocked.isNativeReminders.mockReturnValue(true);
+  mocked.remindersSupported.mockReturnValue(true);
   stored = { enabled: false, minuteOfDay: 1260 };
   mocked.getStreakReminder.mockImplementation(async () => ({ ...stored }));
   mocked.setStreakReminder.mockImplementation(async (change) => {

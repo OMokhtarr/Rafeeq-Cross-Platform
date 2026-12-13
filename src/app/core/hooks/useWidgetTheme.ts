@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 
 import type { Theme } from "../context/ThemeContext";
 import type { Lang } from "../i18n/strings";
+import { setReminderLanguage } from "../services/prayer/ios-reminders";
 
 interface RafeeqPrayerThemePlugin {
   setConfig(options: { appNight?: boolean; appLang?: Lang }): Promise<void>;
@@ -31,7 +32,7 @@ const RafeeqPrayer = registerPlugin<RafeeqPrayerThemePlugin>("RafeeqPrayer");
  */
 export function useWidgetTheme(theme: Theme): void {
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (Capacitor.getPlatform() !== "android") return;
     RafeeqPrayer.setConfig({ appNight: theme === "night" }).catch(() => {});
   }, [theme]);
 }
@@ -45,7 +46,10 @@ export function useWidgetTheme(theme: Theme): void {
  */
 export function useWidgetLanguage(lang: Lang): void {
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    RafeeqPrayer.setConfig({ appLang: lang }).catch(() => {});
+    const platform = Capacitor.getPlatform();
+    if (platform === "android") RafeeqPrayer.setConfig({ appLang: lang }).catch(() => {});
+    // iOS has none of those surfaces, but its reminders are booked ahead with
+    // their text already written, so a new language re-books them.
+    if (platform === "ios") setReminderLanguage(lang);
   }, [lang]);
 }

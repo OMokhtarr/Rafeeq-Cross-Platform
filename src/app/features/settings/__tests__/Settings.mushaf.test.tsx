@@ -37,7 +37,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
   enableReminders: jest.fn(),
   enableStreakReminder: jest.fn(),
   getStreakReminder: jest.fn(),
-  isNativeReminders: jest.fn(),
+  remindersSupported: jest.fn(),
   setStreakReminder: jest.fn(),
   DEFAULT_STREAK_REMINDER_MINUTE: 1260,
   getAzkarReminders: jest.fn(),
