@@ -59,11 +59,11 @@ Start these first; they have waiting times.
       `Package.swift`), and the CLI only skips the CocoaPods and
       `xcodebuild clean` steps with a warning. Commit `ios/` (its own
       `.gitignore` keeps out the copied web build).
-- [ ] **Minimum iOS 15.4**: set `IPHONEOS_DEPLOYMENT_TARGET = 15.4` in the
+- [x] **Minimum iOS 15.4** (done 2026-12-13): set `IPHONEOS_DEPLOYMENT_TARGET = 15.4` in the
       pbxproj (Capacitor's floor is 15.0). The mushaf switches the tajweed
       font's palettes with CSS `font-palette`, which Safari has from 15.4;
       below it the night mushaf would draw its black ink on the black page.
-- [ ] **Version**: set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
+- [x] **Version** (done 2026-12-13): set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
       to the Android `versionName` (currently 1.1.0). The build number is
       set by Codemagic on each upload.
 - [ ] **Icons and splash**: generate the iOS set with `@capacitor/assets`
@@ -71,28 +71,33 @@ Start these first; they have waiting times.
 
 ## 2. Info.plist and capabilities
 
-All as text edits (see §0).
+All as text edits (see §0). All done 2026-12-13.
 
-- [ ] `NSMicrophoneUsageDescription` (English + Arabic) for recite mode.
-- [ ] `NSLocationWhenInUseUsageDescription` (English + Arabic) for prayer
-      times and Qibla (`@capacitor/geolocation`).
-- [ ] Arabic versions of those two go in `ar.lproj/InfoPlist.strings`
+- [x] `NSMicrophoneUsageDescription` (English + Arabic) for recite mode.
+- [x] `NSLocationWhenInUseUsageDescription` (English + Arabic) for prayer
+      times and Qibla (`@capacitor/geolocation`). The plugin also needs
+      `NSLocationAlwaysAndWhenInUseUsageDescription`, with the same text (never
+      shown; its location library can run in the background).
+- [x] Arabic versions of those two go in `ar.lproj/InfoPlist.strings`
       (needs a pbxproj entry); add `ar` to `CFBundleLocalizations` so iOS
       treats the app as Arabic-capable.
-- [ ] **Background audio**: `UIBackgroundModes` → `audio`, so recitation keeps
+- [x] **Background audio**: `UIBackgroundModes` → `audio`, so recitation keeps
       playing with the screen locked.
-- [ ] **Sign in with Apple**: `com.apple.developer.applesignin` in
+- [x] **Sign in with Apple**: `com.apple.developer.applesignin` in
       `App.entitlements`, and `CODE_SIGN_ENTITLEMENTS` pointing at it in
       the pbxproj.
-- [ ] **Backups in the Files app**: `UIFileSharingEnabled` and
+- [x] **Backups in the Files app**: `UIFileSharingEnabled` and
       `LSSupportsOpeningDocumentsInPlace`, both `YES`. "Export My Data" saves
       into the app's Documents folder, which Files shows (On My iPhone ›
       Rafeeq) only with these keys; the app's message already points there.
-- [ ] **Export compliance**: `ITSAppUsesNonExemptEncryption` = `NO` (HTTPS
+- [x] **Export compliance**: `ITSAppUsesNonExemptEncryption` = `NO` (HTTPS
       only), or every TestFlight build waits on the encryption question.
-- [ ] **Privacy manifest** (`PrivacyInfo.xcprivacy`) covering the
-      required-reason APIs the plugins use (for example UserDefaults via
-      `@capacitor/preferences`); check each plugin ships its own.
+- [x] **Privacy manifest** (`PrivacyInfo.xcprivacy`) covering the
+      required-reason APIs the plugins use. None of the npm plugins ships
+      one, so the app's declares UserDefaults (`CA92.1`: Preferences,
+      social login) and file timestamps (`C617.1`: Filesystem stat/readdir).
+      Capacitor, RevenueCat and Google Sign-In bring their own. A plugin
+      update that adds a required-reason API needs a line here too.
 
 ## 3. Sign-in
 
@@ -224,7 +229,9 @@ Checks that apply whatever the scope:
       safety: name, email, user id, purchase history, user content for Pro
       sync, audio sent to Soniox for recite). Decide how to answer for the
       place-name lookup: coordinates go to Apple's geocoder (an OS service)
-      when a location is set, never to Rafeeq's servers.
+      when a location is set, never to Rafeeq's servers. Once decided, list the
+      same data types under `NSPrivacyCollectedDataTypes` in
+      `ios/App/App/PrivacyInfo.xcprivacy` (empty for now).
 - [ ] **App Review notes**: reviewer account with promotional Pro (the
       RevenueCat reviewer account already has lifetime Pro); in-app account
       deletion is in Account (Guideline 5.1.1(v)); explain what the
