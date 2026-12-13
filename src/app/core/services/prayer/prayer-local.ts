@@ -51,6 +51,8 @@ interface Stored {
   madhab?: string;
   use24Hour?: boolean;
   visibleTimes?: string[];
+  placeEn?: string;
+  placeAr?: string;
 }
 
 function read(): Stored {
@@ -74,8 +76,58 @@ export function localCoords(): { lat: number; lng: number } | null {
   return isCoordinate(lat, 90) && isCoordinate(lng, 180) ? { lat, lng } : null;
 }
 
+/** A re-fix this close is the same place (PrayerConfig.SAME_PLACE_KM). */
+const SAME_PLACE_KM = 5;
+
+/** Great-circle (haversine) distance in kilometres. */
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+/**
+ * A name belongs to the coordinates it was resolved for, so a real move drops
+ * it: someone who travels is never shown the city they left, even if the new
+ * lookup fails. A re-fix in the same place keeps it, so the heading does not
+ * blank while the fresh lookup is on the network. (PrayerConfig.setCoords)
+ */
 export function setLocalCoords(lat: number, lng: number): void {
-  write({ lat, lng });
+  const old = localCoords();
+  const samePlace = old !== null && distanceKm(old.lat, old.lng, lat, lng) <= SAME_PLACE_KM;
+  write(samePlace ? { lat, lng } : { lat, lng, placeEn: undefined, placeAr: undefined });
+}
+
+/**
+ * Stores the names looked up for (`lat`, `lng`), unless a newer fix has landed
+ * meanwhile: those names would label the new place with the old city. A
+ * missing name keeps the one already stored. Returns whether anything was kept.
+ */
+export function setLocalPlaceNames(
+  lat: number,
+  lng: number,
+  names: { en: string | null; ar: string | null },
+): boolean {
+  const current = localCoords();
+  if (current?.lat !== lat || current.lng !== lng) return false;
+  if (!names.en && !names.ar) return false;
+  const next: Stored = {};
+  if (names.en) next.placeEn = names.en;
+  if (names.ar) next.placeAr = names.ar;
+  write(next);
+  return true;
+}
+
+/**
+ * The stored name in the device's language, falling back to the other one
+ * rather than showing nothing (PrayerConfig.placeName).
+ */
+export function localPlaceName(): string | null {
+  const { placeEn, placeAr } = read();
+  const arabic = navigator.language.toLowerCase().startsWith("ar");
+  return (arabic ? placeAr ?? placeEn : placeEn ?? placeAr) ?? null;
 }
 
 export function localConfig(): {

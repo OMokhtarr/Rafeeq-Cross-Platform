@@ -29,8 +29,13 @@ jest.mock("@capacitor/geolocation", () => ({
   },
 }));
 
+jest.mock("@capgo/nativegeocoder", () => ({
+  NativeGeocoder: { reverseGeocode: jest.fn() },
+}));
+
 import { registerPlugin } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
+import { NativeGeocoder } from "@capgo/nativegeocoder";
 import * as service from "../prayer-times.service";
 import { loadQibla } from "../qibla.service";
 
@@ -40,7 +45,20 @@ const geo = Geolocation as unknown as Record<
   jest.Mock
 >;
 
+const reverseGeocode = NativeGeocoder.reverseGeocode as jest.Mock;
+
 const CAIRO = { latitude: 30.0444, longitude: 31.2357 };
+/** Apple's answer for Cairo, in the language asked for. */
+const cairoAddress = (locale: string) => ({
+  addresses: [
+    {
+      locality: locale === "ar" ? "القاهرة" : "Cairo",
+      administrativeArea: locale === "ar" ? "محافظة القاهرة" : "Cairo Governorate",
+      countryName: locale === "ar" ? "مصر" : "Egypt",
+    },
+  ],
+});
+const flushLookups = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 const granted = { location: "granted", coarseLocation: "granted" };
 const servicesOff = Object.assign(new Error("Location services are not enabled."), {
   code: "OS-PLUG-GLOC-0007",
@@ -55,6 +73,9 @@ beforeEach(() => {
   geo.checkPermissions.mockResolvedValue(granted);
   geo.requestPermissions.mockResolvedValue(granted);
   geo.getCurrentPosition.mockResolvedValue({ coords: CAIRO });
+  reverseGeocode.mockImplementation(async ({ defaultLocale }: { defaultLocale: string }) =>
+    cairoAddress(defaultLocale),
+  );
 });
 
 describe("before a location is set", () => {
@@ -183,9 +204,75 @@ describe("settings", () => {
   });
 });
 
+describe("place name", () => {
+  it("looks the fix up after it is stored and tells the page when the name lands", async () => {
+    const onChange = jest.fn();
+    const stop = service.onPlaceChanged(onChange);
+
+    await service.requestLocation();
+    await flushLookups();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await expect(service.getPlace()).resolves.toBe("Cairo");
+    expect(reverseGeocode).toHaveBeenCalledWith(
+      expect.objectContaining({ latitude: CAIRO.latitude, longitude: CAIRO.longitude }),
+    );
+    stop();
+  });
+
+  it("speaks the device's language, as on Android", async () => {
+    const language = jest.spyOn(navigator, "language", "get").mockReturnValue("ar-EG");
+    await service.requestLocation();
+    await flushLookups();
+
+    await expect(service.getPlace()).resolves.toBe("القاهرة");
+    language.mockRestore();
+  });
+
+  it("falls back to the region when there is no town", async () => {
+    reverseGeocode.mockResolvedValue({
+      addresses: [{ locality: " ", subAdministrativeArea: "", administrativeArea: "Sinai" }],
+    });
+    await service.requestLocation();
+    await flushLookups();
+
+    await expect(service.getPlace()).resolves.toBe("Sinai");
+  });
+
+  it("leaves the page title in place when the lookup fails offline", async () => {
+    reverseGeocode.mockRejectedValue(new Error("CLGeocoder:reverseGeocodeLocation Error"));
+    const onChange = jest.fn();
+    const stop = service.onPlaceChanged(onChange);
+
+    await expect(service.requestLocation()).resolves.toBe("granted");
+    await flushLookups();
+
+    await expect(service.getPlace()).resolves.toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("drops the old city after a real move, but keeps it for a re-fix nearby", async () => {
+    await service.requestLocation();
+    await flushLookups();
+    reverseGeocode.mockRejectedValue(new Error("offline"));
+
+    // About 1 km away: still Cairo while the new lookup fails.
+    geo.getCurrentPosition.mockResolvedValue({ coords: { latitude: 30.05, longitude: 31.24 } });
+    await service.requestLocation();
+    await flushLookups();
+    await expect(service.getPlace()).resolves.toBe("Cairo");
+
+    // Alexandria, about 180 km away: Cairo would now be wrong.
+    geo.getCurrentPosition.mockResolvedValue({ coords: { latitude: 31.2, longitude: 29.92 } });
+    await service.requestLocation();
+    await flushLookups();
+    await expect(service.getPlace()).resolves.toBeNull();
+  });
+});
+
 describe("what iOS does not have yet", () => {
   it("answers as off or unsupported instead of calling the absent plugin", async () => {
-    await expect(service.getPlace()).resolves.toBeNull();
     await expect(service.getReminders()).resolves.toMatchObject({ enabled: false });
     await expect(service.enableReminders()).resolves.toBe(false);
     await expect(service.getAzkarReminders()).resolves.toBe(false);

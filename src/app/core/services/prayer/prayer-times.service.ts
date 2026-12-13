@@ -15,6 +15,7 @@
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
+import type { Address } from "@capgo/nativegeocoder";
 import type {
   PrayerDay,
   PrayerKey,
@@ -28,10 +29,12 @@ import { nextAfter, timesFor } from "./prayer-engine";
 import {
   localConfig,
   localCoords,
+  localPlaceName,
   localVisibleTimes,
   prayerBackend,
   setLocalConfig,
   setLocalCoords,
+  setLocalPlaceNames,
   setLocalVisibleTimes,
 } from "./prayer-local";
 
@@ -249,6 +252,10 @@ export async function requestLocation(): Promise<LocationOutcome> {
     });
     if (isLocal) {
       setLocalCoords(pos.coords.latitude, pos.coords.longitude);
+      // Not awaited: the name is decoration, and the lookup is a network call
+      // that must not hold up the times. The page hears about it through
+      // onPlaceChanged, as on Android.
+      void resolveLocalPlaceName(pos.coords.latitude, pos.coords.longitude);
     } else {
       await RafeeqPrayer.setLocation({
         lat: pos.coords.latitude,
@@ -261,6 +268,56 @@ export async function requestLocation(): Promise<LocationOutcome> {
     // device's location services being off or a fix that did not arrive.
     const on = await locationServicesEnabled();
     return on ? "failed" : "services-off";
+  }
+}
+
+/**
+ * The most human field of an address, in descending specificity; blank counts
+ * as absent (PlaceNameResolver.pick).
+ */
+function pickPlaceName(address: Address | undefined): string | null {
+  if (!address) return null;
+  const name = [
+    address.locality,
+    address.subAdministrativeArea,
+    address.administrativeArea,
+    address.countryName,
+  ].find((field) => field?.trim());
+  return name?.trim() ?? null;
+}
+
+/**
+ * One reverse lookup through Apple's geocoder. A failure is null: offline is
+ * a normal outcome, and the page then shows its own title. The plugin is
+ * loaded here, on first use, because only iOS ever needs it.
+ */
+async function lookUpPlaceName(lat: number, lng: number, locale: string): Promise<string | null> {
+  try {
+    const { NativeGeocoder } = await import("@capgo/nativegeocoder");
+    const { addresses } = await NativeGeocoder.reverseGeocode({
+      latitude: lat,
+      longitude: lng,
+      defaultLocale: locale,
+      maxResults: 1,
+    });
+    return pickPlaceName(addresses[0]);
+  } catch {
+    return null;
+  }
+}
+
+const placeListeners = new Set<() => void>();
+
+/**
+ * Names the iOS fix in English and Arabic, one after the other (Apple's
+ * geocoder handles one request at a time), and tells listeners if a name
+ * was stored.
+ */
+async function resolveLocalPlaceName(lat: number, lng: number): Promise<void> {
+  const en = await lookUpPlaceName(lat, lng, "en_US");
+  const ar = await lookUpPlaceName(lat, lng, "ar");
+  if (setLocalPlaceNames(lat, lng, { en, ar })) {
+    placeListeners.forEach((listener) => listener());
   }
 }
 
@@ -671,13 +728,14 @@ export async function openAppSettings(): Promise<boolean> {
 /**
  * The cached name for the stored location, or null.
  *
- * Resolved natively when a fix is taken, because Android's Geocoder is a
- * network call — so this is a read from storage, not a lookup, and works
- * offline. Null is a normal outcome (offline fix, no geocoder backend, or
- * coordinates with no named place), which the page renders as its own title.
- * Always null on iOS, which has no geocoder yet.
+ * Resolved when a fix is taken, because the geocoder (Android's, or Apple's
+ * on iOS) is a network call — so this is a read from storage, not a lookup,
+ * and works offline. Null is a normal outcome (offline fix, no geocoder
+ * backend, or coordinates with no named place), which the page renders as
+ * its own title.
  */
 export async function getPlace(): Promise<string | null> {
+  if (isLocal) return localPlaceName();
   if (!isNative) return null;
   try {
     const { name } = await RafeeqPrayer.getPlace();
@@ -694,6 +752,12 @@ export async function getPlace(): Promise<string | null> {
  * Returns the unsubscribe.
  */
 export function onPlaceChanged(onChange: () => void): () => void {
+  if (isLocal) {
+    placeListeners.add(onChange);
+    return () => {
+      placeListeners.delete(onChange);
+    };
+  }
   if (!isNative) return () => {};
   const handle = RafeeqPrayer.addListener("placeChanged", onChange);
   return () => {

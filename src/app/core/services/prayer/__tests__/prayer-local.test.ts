@@ -11,6 +11,7 @@ import {
   sanitiseVisibleTimes,
   setLocalConfig,
   setLocalCoords,
+  setLocalPlaceNames,
 } from "../prayer-local";
 
 const KEY = "rafiq_prayer_v1";
@@ -86,5 +87,25 @@ describe("visible times", () => {
     localStorage.setItem(KEY, JSON.stringify({ visibleTimes: ["dhuhr"] }));
 
     expect(localVisibleTimes()).toEqual(["fajr", "dhuhr", "asr", "maghrib", "isha"]);
+  });
+});
+
+describe("place names", () => {
+  it("refuses names looked up for a fix that has since been replaced", () => {
+    setLocalCoords(30.0444, 31.2357);
+    setLocalCoords(31.2, 29.92);
+
+    expect(setLocalPlaceNames(30.0444, 31.2357, { en: "Cairo", ar: "القاهرة" })).toBe(false);
+  });
+
+  it("keeps a name already stored when one language fails", () => {
+    setLocalCoords(30.0444, 31.2357);
+    setLocalPlaceNames(30.0444, 31.2357, { en: "Cairo", ar: "القاهرة" });
+    setLocalPlaceNames(30.0444, 31.2357, { en: null, ar: "القاهرة الجديدة" });
+
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({
+      placeEn: "Cairo",
+      placeAr: "القاهرة الجديدة",
+    });
   });
 });
