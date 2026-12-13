@@ -1,0 +1,4 @@
+/* Arabic permission prompts. English is in Info.plist. */
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
+"NSLocationWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
+"NSMicrophoneUsageDescription" = "يستمع رفيق في وضع التسميع ليتابع تلاوتك ويُظهر الأخطاء.";
