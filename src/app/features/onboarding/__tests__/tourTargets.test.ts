@@ -5,7 +5,7 @@
  */
 import * as fs from "fs";
 import * as path from "path";
-import { TOURS, TourId } from "../tourCatalog";
+import { ALL_TOURS, TourId } from "../tourCatalog";
 
 const APP_DIR = path.resolve(__dirname, "../../..");
 const SKIP_DIR = path.resolve(__dirname, "..");
@@ -18,8 +18,8 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const ids = Object.keys(TOURS) as TourId[];
-const refs = new Set(ids.flatMap((id) => TOURS[id].map((s) => `${id}.${s.key}`)));
+const ids = Object.keys(ALL_TOURS) as TourId[];
+const refs = new Set(ids.flatMap((id) => ALL_TOURS[id].map((s) => `${id}.${s.key}`)));
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const idPattern = [...ids].sort((a, b) => b.length - a.length).map(escape).join("|");
 const DOTTED = new RegExp(`"((?:${idPattern})(?:\\.[A-Za-z]+)+)"`, "g");

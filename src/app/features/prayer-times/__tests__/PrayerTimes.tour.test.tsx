@@ -78,7 +78,7 @@ beforeEach(() => {
 });
 afterEach(() => act(() => root.unmount()));
 
-it("explains the location button, then once a location is granted walks next prayer → Qibla → menu", async () => {
+it("explains the location button, then once a location is granted walks next prayer → Qibla → options", async () => {
   act(() =>
     root.render(
       <MemoryRouter>
@@ -106,7 +106,8 @@ it("explains the location button, then once a location is granted walks next pra
   act(() => primary().click());
   expect(cardTitle()).toBe(t.qibla.title);
   act(() => primary().click());
-  expect(cardTitle()).toBe(t.menu.title);
+  // No widget on the web, so the options step without widget settings.
+  expect(document.querySelector(".ob-card-body")?.textContent).toBe(t.options.body);
   expect(primary().textContent).toBe(copy.controls.done);
   act(() => primary().click());
 

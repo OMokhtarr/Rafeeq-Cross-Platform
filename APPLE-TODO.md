@@ -162,8 +162,11 @@ Checks that apply whatever the scope:
       (`docs/webview-compat-audit.md`) behave on the oldest supported iOS.
 - [ ] **Safe areas**: notch / Dynamic Island / home indicator against the
       fixed `BottomNavBar` and the mushaf.
-- [ ] **Onboarding / What's new copy**: hide tours and slides about
-      Android-only features (Android Auto, alarms, widgets) on iOS.
+- [x] **Onboarding / What's new copy**: steps, slides and What's new
+      features carry `platforms` (`tourCatalog.ts`). iOS drops the widget
+      and alarm content and gets its own steps: "Turn on the compass" on the
+      Qibla, and a prayer-reminders step saying to open the app weekly.
+      Device check: the compass step shows before access is granted.
 
 ## 6. Build and store
 

@@ -405,7 +405,7 @@ const PrayerTimes: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      {...tourAttr("prayerTimes.menu", "prayerTimes.alarms.menu")}
+                      {...tourAttr("prayerTimes.menu", "prayerTimes.options", "prayerTimes.alarms.menu")}
                       className="pt-menu-btn"
                       onClick={() => setSheet("menu")}
                       aria-haspopup="dialog"

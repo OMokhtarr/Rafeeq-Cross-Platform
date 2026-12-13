@@ -7,6 +7,11 @@
  * (spread `tourAttr(...)` onto it). A step whose target is not on screen is
  * skipped, so steps for conditional UI are safe.
  *
+ * Steps, slides and release features may carry `platforms`: they are then
+ * shown only there (TOURS, WELCOME_SLIDES and RELEASES are already filtered
+ * for the running platform). Where a step's wording depends on the platform,
+ * give each wording its own key, both on the same element.
+ *
  * Shipping a feature later:
  *  1. Add a tour with a NEW id here (+ copy, + data-tour targets, + the page's
  *     usePageTour list).
@@ -19,7 +24,23 @@ import { Capacitor } from "@capacitor/core";
 
 export type Gesture = "swipe" | "longPress" | "doubleTap";
 
-export interface TourStep {
+interface PlatformLimited {
+  /** Where it applies, as Capacitor names platforms; everywhere when absent. */
+  platforms?: string[];
+}
+
+/** The items that apply on [platform]. */
+function forPlatform<T extends PlatformLimited>(items: T[], platform: string): T[] {
+  return items.filter((item) => !item.platforms || item.platforms.includes(platform));
+}
+
+const PLATFORM = Capacitor.getPlatform();
+
+/** Only Android has the home-screen widgets. */
+const HAS_WIDGET = ["android"];
+const NO_WIDGET = ["ios", "web"];
+
+export interface TourStep extends PlatformLimited {
   key: string;
   gesture?: Gesture;
   /** Ring every matching element together instead of only the first. */
@@ -69,7 +90,8 @@ export type TourId =
   | "account"
   | "account.sync";
 
-export const TOURS: Record<TourId, TourStep[]> = {
+/** Every step on every platform; pages read TOURS. */
+export const ALL_TOURS: Record<TourId, TourStep[]> = {
   home: [{ key: "tabs" }, { key: "more" }],
   viewer: [
     { key: "swipe", gesture: "swipe" },
@@ -118,7 +140,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // Split so the next-prayer / Qibla / menu steps still play the first time a
   // location exists, rather than being marked seen while only "grant" showed.
   "prayerTimes.setup": [{ key: "grant" }],
-  prayerTimes: [{ key: "next" }, { key: "qibla" }, { key: "menu" }],
+  prayerTimes: [
+    { key: "next" },
+    // iOS lets the compass start only from a tap; the button shows until then.
+    { key: "compass", platforms: ["ios"] },
+    { key: "qibla" },
+    { key: "menu", platforms: HAS_WIDGET },
+    { key: "options", platforms: NO_WIDGET },
+  ],
   // Announced in 1.2.0. Its own id so existing users, who have seen the tour
   // above, still get it from "Show me".
   "prayerTimes.alarms": [{ key: "menu" }],
@@ -131,7 +160,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { key: "header" },
   ],
   bookmarks: [{ key: "tabs" }],
-  settings: [{ key: "look", union: true }, { key: "sync" }, { key: "reminders" }, { key: "tours" }],
+  settings: [
+    { key: "look", union: true },
+    { key: "sync" },
+    { key: "reminders", platforms: ["android", "web"] },
+    // iOS reminders are booked ahead and topped up when the app opens.
+    { key: "remindersIos", platforms: ["ios"] },
+    { key: "tours" },
+  ],
   "settings.mushaf": [{ key: "select" }],
   "settings.fasting": [{ key: "switch" }],
   mushafType: [{ key: "cards" }],
@@ -142,6 +178,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
   "account.sync": [{ key: "identity" }, { key: "pro" }],
 };
 
+function toursForPlatform(tours: Record<TourId, TourStep[]>, platform: string): Record<TourId, TourStep[]> {
+  return Object.fromEntries(
+    Object.entries(tours).map(([id, steps]) => [id, forPlatform(steps, platform)]),
+  ) as Record<TourId, TourStep[]>;
+}
+
+export const TOURS = toursForPlatform(ALL_TOURS, PLATFORM);
+
 export type TourRef = `${TourId}.${string}`;
 
 /** Spread onto a DOM element to make it the target of one or more steps. */
@@ -151,18 +195,26 @@ export function tourAttr(...refs: TourRef[]): { "data-tour": string } {
 
 export type IllustrationId = "brand" | "mushaf" | "recite" | "quiz" | "worship" | "qibla";
 
-export type WelcomeSlideId = "welcome" | "read" | "recite" | "quiz" | "worship" | "prayer";
+export type WelcomeSlideId = "welcome" | "read" | "recite" | "quiz" | "worship" | "prayer" | "prayerNoWidget";
 
-export const WELCOME_SLIDES: { id: WelcomeSlideId; art: IllustrationId }[] = [
+export interface WelcomeSlide extends PlatformLimited {
+  id: WelcomeSlideId;
+  art: IllustrationId;
+}
+
+export const ALL_WELCOME_SLIDES: WelcomeSlide[] = [
   { id: "welcome", art: "brand" },
   { id: "read", art: "mushaf" },
   { id: "recite", art: "recite" },
   { id: "quiz", art: "quiz" },
   { id: "worship", art: "worship" },
-  { id: "prayer", art: "qibla" },
+  { id: "prayer", art: "qibla", platforms: HAS_WIDGET },
+  { id: "prayerNoWidget", art: "qibla", platforms: NO_WIDGET },
 ];
 
-export interface ReleaseFeature {
+export const WELCOME_SLIDES = forPlatform(ALL_WELCOME_SLIDES, PLATFORM);
+
+export interface ReleaseFeature extends PlatformLimited {
   /**
    * The feature's identity, unique across every release and never reused:
    * "seen" remembers it, and its copy lives at onboardingCopy releases[key].
@@ -173,8 +225,6 @@ export interface ReleaseFeature {
   route: string;
   /** Played on arrival; must be in that page's usePageTour list. */
   tourId: TourId;
-  /** Where the feature exists, as Capacitor names platforms; everywhere when absent. */
-  platforms?: string[];
 }
 
 /**
@@ -209,8 +259,8 @@ export const ALL_RELEASES: Release[] = [
       { key: "similarVerses", art: "mushaf", route: "/viewer", tourId: "viewer.similar" },
       { key: "mushaf1405", art: "mushaf", route: "/settings", tourId: "settings.mushaf" },
       { key: "hifzStreakCare", art: "recite", route: "/hifz", tourId: "hifzDashboard.streakCare" },
-      // The reminders are scheduled by the Android alarm code.
-      { key: "fastingReminders", art: "worship", route: "/settings", tourId: "settings.fasting", platforms: ["android"] },
+      // Booked natively on Android and as local notifications on iOS.
+      { key: "fastingReminders", art: "worship", route: "/settings", tourId: "settings.fasting", platforms: ["android", "ios"] },
       { key: "quizCrossSurah", art: "quiz", route: "/mutashabihat-setup", tourId: "quizSetup.crossSurah" },
       { key: "mushafType", art: "mushaf", route: "/mushaf-settings", tourId: "mushafType" },
     ],
@@ -223,14 +273,11 @@ export const ALL_RELEASES: Release[] = [
  */
 export function releasesForPlatform(releases: Release[], platform: string): Release[] {
   return releases
-    .map((r) => ({
-      ...r,
-      features: r.features.filter((f) => !f.platforms || f.platforms.includes(platform)),
-    }))
+    .map((r) => ({ ...r, features: forPlatform(r.features, platform) }))
     .filter((r) => r.features.length > 0);
 }
 
-export const RELEASES: Release[] = releasesForPlatform(ALL_RELEASES, Capacitor.getPlatform());
+export const RELEASES: Release[] = releasesForPlatform(ALL_RELEASES, PLATFORM);
 
 /** Every announced feature's key; a new user starts with all of them seen. */
 export const RELEASE_FEATURE_KEYS = RELEASES.flatMap((r) => r.features.map((f) => f.key));
