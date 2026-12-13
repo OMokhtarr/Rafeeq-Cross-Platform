@@ -1,6 +1,7 @@
 /**
  * The daily hifz-streak reminder's state, shared by the Hifz page's streak
- * panel and Settings → Notifications. Native owns the truth; this mirrors it.
+ * panel and Settings → Notifications. The prayer service owns the truth
+ * (native on Android, its local store on iOS); this mirrors it.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -8,15 +9,15 @@ import {
   DEFAULT_STREAK_REMINDER_MINUTE,
   enableStreakReminder,
   getStreakReminder,
-  isNativeReminders,
+  remindersSupported,
   setStreakReminder,
 } from "../../core/services/prayer/prayer-times.service";
 import { getAlarmHealth } from "../../core/services/prayer/prayer-alarms.service";
 
 export interface StreakReminderState {
   /**
-   * Whether to show the reminder at all: false off-device (web/iOS), and
-   * until native has answered, so it never flashes "off, 21:00" first.
+   * Whether to show the reminder at all: false in a browser, and until the
+   * stored state has been read, so it never flashes "off, 21:00" first.
    */
   visible: boolean;
   enabled: boolean;
@@ -28,7 +29,7 @@ export interface StreakReminderState {
 }
 
 export function useStreakReminder(): StreakReminderState {
-  const native = isNativeReminders();
+  const supported = remindersSupported();
   const [loaded, setLoaded] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [minuteOfDay, setMinuteOfDay] = useState(DEFAULT_STREAK_REMINDER_MINUTE);
@@ -50,7 +51,7 @@ export function useStreakReminder(): StreakReminderState {
   // settings, which retires a "denied" note (the switch itself stays off
   // until they turn it on).
   useEffect(() => {
-    if (!native) return;
+    if (!supported) return;
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
       void load();
@@ -63,7 +64,7 @@ export function useStreakReminder(): StreakReminderState {
     void load();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, [native, load]);
+  }, [supported, load]);
 
   // Each write sends only the field it changes, then re-reads native: the
   // Hifz panel and Settings each hold a copy, and either may be stale. A
@@ -103,5 +104,5 @@ export function useStreakReminder(): StreakReminderState {
     [load],
   );
 
-  return { visible: native && loaded, enabled, minuteOfDay, denied, toggle, setMinute };
+  return { visible: supported && loaded, enabled, minuteOfDay, denied, toggle, setMinute };
 }

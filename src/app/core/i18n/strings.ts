@@ -718,6 +718,28 @@ export interface AppStrings {
     noteDismiss: string;
   };
 
+  /**
+   * The reminder notifications iOS schedules from JavaScript. Android posts
+   * the same wording from its strings.xml (values and values-ar); keep the
+   * two in step.
+   */
+  reminderNotifications: {
+    azkarMorningTitle: string;
+    azkarMorningText: string;
+    azkarEveningTitle: string;
+    azkarEveningText: string;
+    fastingText: string;
+    fastingMondayTitle: string;
+    fastingThursdayTitle: string;
+    fastingWhiteDaysTitle: string;
+    fastingArafahTitle: string;
+    fastingAshuraTitle: string;
+    fastingTasuaTitle: string;
+    fastingShawwalTitle: string;
+    streakTitle: string;
+    streakText: string;
+  };
+
   account: {
     signInTitle: string;
     signInWhy: string;
@@ -1577,6 +1599,23 @@ const ar: AppStrings = {
     noteLine: "حدّث التطبيق لتحصل على أحدث الإصلاحات والميزات",
     noteCta: "تحديث",
     noteDismiss: "لاحقًا",
+  },
+
+  reminderNotifications: {
+    azkarMorningTitle: "أذكار الصباح",
+    azkarMorningText: "حان وقت أذكار الصباح",
+    azkarEveningTitle: "أذكار المساء",
+    azkarEveningText: "حان وقت أذكار المساء",
+    fastingText: "صيام سنة. جهّز سحورك وانوِ الصيام الليلة.",
+    fastingMondayTitle: "غداً يوم الاثنين",
+    fastingThursdayTitle: "غداً يوم الخميس",
+    fastingWhiteDaysTitle: "غداً من الأيام البيض",
+    fastingArafahTitle: "غداً يوم عرفة",
+    fastingAshuraTitle: "غداً يوم عاشوراء",
+    fastingTasuaTitle: "غداً يوم تاسوعاء",
+    fastingShawwalTitle: "يمكنك البدء بصيام الست من شوال غداً",
+    streakTitle: "سلسلة المواظبة على الحفظ",
+    streakText: "لا تقطع سلسلتك، حفظ اليوم بانتظارك.",
   },
 
   account: {
@@ -2443,6 +2482,23 @@ const en: AppStrings = {
     noteLine: "Update for the latest fixes and features.",
     noteCta: "Update",
     noteDismiss: "Later",
+  },
+
+  reminderNotifications: {
+    azkarMorningTitle: "Morning azkar",
+    azkarMorningText: "Time for the morning remembrances",
+    azkarEveningTitle: "Evening azkar",
+    azkarEveningText: "Time for the evening remembrances",
+    fastingText: "A Sunnah fast. Plan your suhoor and make your intention tonight.",
+    fastingMondayTitle: "Tomorrow is Monday",
+    fastingThursdayTitle: "Tomorrow is Thursday",
+    fastingWhiteDaysTitle: "Tomorrow is one of the White Days",
+    fastingArafahTitle: "Tomorrow is the Day of Arafah",
+    fastingAshuraTitle: "Tomorrow is Ashura",
+    fastingTasuaTitle: "Tomorrow is Tasu'a",
+    fastingShawwalTitle: "The six days of Shawwal can start tomorrow",
+    streakTitle: "Your hifz streak",
+    streakText: "Don't break your streak: today's hifz is waiting.",
   },
 
   account: {

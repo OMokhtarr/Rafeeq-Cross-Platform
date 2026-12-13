@@ -9,11 +9,13 @@
  * it acquires a location and hands every caller Dates, whichever backend
  * produced them.
  *
- * Widgets, alarms and reminders exist only natively, so on iOS those calls
- * answer as they do in a browser: off, unsupported, nothing to schedule.
+ * Widgets and alarms exist only natively, so on iOS those calls answer as
+ * they do in a browser: off, unsupported, nothing to schedule. Reminders
+ * exist on both: native alarms on Android, notifications booked ahead from
+ * JavaScript on iOS (ios-reminders.ts).
  */
 
-import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import type { Address } from "@capgo/nativegeocoder";
 import type {
@@ -27,16 +29,25 @@ import { ADDITIONAL_KEYS, PRAYER_KEYS, PRAYERS_ONLY } from "./prayer-times.types
 import type { PrayerAlarmPlugin } from "./prayer-alarms.types";
 import { nextAfter, timesFor } from "./prayer-engine";
 import {
+  DEFAULT_STREAK_REMINDER_MINUTE,
   localConfig,
   localCoords,
   localPlaceName,
+  localReminderSettings,
   localVisibleTimes,
   prayerBackend,
   setLocalConfig,
   setLocalCoords,
   setLocalPlaceNames,
+  setLocalReminderSettings,
   setLocalVisibleTimes,
 } from "./prayer-local";
+import {
+  onReminderTap,
+  refreshRemindersInBackground,
+  requestReminderPermission,
+  rescheduleReminders,
+} from "./ios-reminders";
 
 interface RafeeqPrayerPlugin extends PrayerAlarmPlugin {
   getTimes(options?: { date?: string }): Promise<RawPrayerDay>;
@@ -256,6 +267,8 @@ export async function requestLocation(): Promise<LocationOutcome> {
       // that must not hold up the times. The page hears about it through
       // onPlaceChanged, as on Android.
       void resolveLocalPlaceName(pos.coords.latitude, pos.coords.longitude);
+      // Prayer and azkar reminders follow the times of the new place.
+      refreshRemindersInBackground();
     } else {
       await RafeeqPrayer.setLocation({
         lat: pos.coords.latitude,
@@ -349,6 +362,8 @@ export async function setPrayerConfig(patch: {
   if (isLocal) {
     // appNight is for the Android widget; there is none here.
     setLocalConfig(patch);
+    // The method and madhab move reminder times; the clock style is in their text.
+    refreshRemindersInBackground();
     return;
   }
   if (!isNative) return;
@@ -376,6 +391,10 @@ export async function getReminders(): Promise<{
   enabled: boolean;
   prayers: PrayerKey[];
 }> {
+  if (isLocal) {
+    const { prayers, prayerKeys } = localReminderSettings();
+    return { enabled: prayers, prayers: prayerKeys };
+  }
   if (!isNative) return { enabled: false, prayers: [...PRAYERS_ONLY] };
   return RafeeqPrayer.getReminders();
 }
@@ -384,24 +403,63 @@ export async function setReminders(patch: {
   enabled?: boolean;
   prayers?: PrayerKey[];
 }): Promise<void> {
+  if (isLocal) {
+    setLocalReminderSettings({ prayers: patch.enabled, prayerKeys: patch.prayers });
+    await rescheduleReminders();
+    return;
+  }
   if (!isNative) return;
   await RafeeqPrayer.setReminders(patch);
 }
 
 /**
- * Request POST_NOTIFICATIONS at runtime (Android 13+ only; a no-op resolved
- * true below that, and implicitly granted on older OSes). Off-device there is
- * no notification system to grant anything from, so this reports false.
+ * Ask for permission to post notifications: POST_NOTIFICATIONS on Android
+ * 13+ (resolved true below that, where it is implicitly granted), the
+ * system's notification prompt on iOS. A browser has no notification system
+ * to grant anything from, so there this reports false.
  */
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (!isNative) return false;
+  if (!isNative && !isLocal) return false;
 
   try {
+    if (isLocal) return await requestReminderPermission();
     const { granted } = await RafeeqPrayer.requestNotificationPermission();
     return granted;
   } catch {
     return false;
   }
+}
+
+/**
+ * Best effort, Android only: without exact alarms a reminder can arrive a few
+ * minutes late under Doze, but it still arrives, so a refusal does not block.
+ * iOS has no such permission; its notifications are on time.
+ */
+async function requestExactAlarmIfNative(): Promise<void> {
+  if (!isNative) return;
+  try {
+    await RafeeqPrayer.requestExactAlarm();
+  } catch {
+    // Reminders stay inexact.
+  }
+}
+
+/**
+ * Re-books iOS reminders from the stored settings; nothing to do on Android,
+ * where native alarms re-arm themselves. For the app opening or coming back,
+ * since iOS keeps only a week or two of them booked.
+ */
+export function refreshReminders(): void {
+  if (isLocal) refreshRemindersInBackground();
+}
+
+/**
+ * Calls `open` with the rafeeq:// link of a tapped iOS reminder. Android's
+ * reminders deliver theirs as an app URL instead (appUrlOpen). Returns the
+ * unsubscribe.
+ */
+export function onReminderOpened(open: (url: string) => void): () => void {
+  return isLocal ? onReminderTap(open) : () => {};
 }
 
 /**
@@ -416,37 +474,36 @@ export async function requestNotificationPermission(): Promise<boolean> {
  * either.
  */
 export async function enableReminders(): Promise<boolean> {
-  if (!isNative) return false;
+  if (!isNative && !isLocal) return false;
 
   const config = await getPrayerConfig();
   if (!config.hasLocation) {
-    const granted = await requestLocation();
-    if (!granted) return false;
+    const outcome = await requestLocation();
+    if (outcome !== "granted") return false;
   }
 
   const notificationsGranted = await requestNotificationPermission();
   if (!notificationsGranted) return false;
 
   await setReminders({ enabled: true });
-
-  // Best effort: without exact alarms a reminder can arrive a few minutes
-  // late under Doze, but it still arrives, so a refusal does not block.
-  try {
-    await RafeeqPrayer.requestExactAlarm();
-  } catch {
-    // Reminders stay inexact.
-  }
+  await requestExactAlarmIfNative();
   return true;
 }
 
 /** Whether morning/evening azkar reminders are on; false off-device. */
 export async function getAzkarReminders(): Promise<boolean> {
+  if (isLocal) return localReminderSettings().azkar;
   if (!isNative) return false;
   const { enabled } = await RafeeqPrayer.getAzkarReminders();
   return enabled;
 }
 
 export async function setAzkarReminders(enabled: boolean): Promise<void> {
+  if (isLocal) {
+    setLocalReminderSettings({ azkar: enabled });
+    await rescheduleReminders();
+    return;
+  }
   if (!isNative) return;
   await RafeeqPrayer.setAzkarReminders({ enabled });
 }
@@ -458,29 +515,30 @@ export async function setAzkarReminders(enabled: boolean): Promise<void> {
  * still required, for the same reason it is there.
  */
 export async function enableAzkarReminders(): Promise<boolean> {
-  if (!isNative) return false;
+  if (!isNative && !isLocal) return false;
 
   const notificationsGranted = await requestNotificationPermission();
   if (!notificationsGranted) return false;
 
   await setAzkarReminders(true);
-
-  try {
-    await RafeeqPrayer.requestExactAlarm();
-  } catch {
-    // Reminders stay inexact.
-  }
+  await requestExactAlarmIfNative();
   return true;
 }
 
 /** Whether evening-before Sunnah fasting reminders are on; false off-device. */
 export async function getFastingReminders(): Promise<boolean> {
+  if (isLocal) return localReminderSettings().fasting;
   if (!isNative) return false;
   const { enabled } = await RafeeqPrayer.getFastingReminders();
   return enabled;
 }
 
 export async function setFastingReminders(enabled: boolean): Promise<void> {
+  if (isLocal) {
+    setLocalReminderSettings({ fasting: enabled });
+    await rescheduleReminders();
+    return;
+  }
   if (!isNative) return;
   await RafeeqPrayer.setFastingReminders({ enabled });
 }
@@ -492,18 +550,13 @@ export async function setFastingReminders(enabled: boolean): Promise<void> {
  * permission is still required.
  */
 export async function enableFastingReminders(): Promise<boolean> {
-  if (!isNative) return false;
+  if (!isNative && !isLocal) return false;
 
   const notificationsGranted = await requestNotificationPermission();
   if (!notificationsGranted) return false;
 
   await setFastingReminders(true);
-
-  try {
-    await RafeeqPrayer.requestExactAlarm();
-  } catch {
-    // Reminders stay inexact.
-  }
+  await requestExactAlarmIfNative();
   return true;
 }
 
@@ -513,16 +566,20 @@ export interface StreakReminder {
   minuteOfDay: number;
 }
 
-/** 21:00 — what native also falls back to before the user picks a time. */
-export const DEFAULT_STREAK_REMINDER_MINUTE = 21 * 60;
+/** 21:00, what native also falls back to before the user picks a time. */
+export { DEFAULT_STREAK_REMINDER_MINUTE };
 
-/** The streak reminder is native-Android only, like the other reminders. */
-export function isNativeReminders(): boolean {
-  return Capacitor.getPlatform() === "android";
+/** Reminders exist on Android (native alarms) and iOS (booked notifications). */
+export function remindersSupported(): boolean {
+  return isNative || isLocal;
 }
 
 export async function getStreakReminder(): Promise<StreakReminder> {
-  if (!isNativeReminders()) {
+  if (isLocal) {
+    const { streak, streakMinute } = localReminderSettings();
+    return { enabled: streak, minuteOfDay: streakMinute };
+  }
+  if (!isNative) {
     return { enabled: false, minuteOfDay: DEFAULT_STREAK_REMINDER_MINUTE };
   }
   return RafeeqPrayer.getStreakReminder();
@@ -533,27 +590,27 @@ export async function getStreakReminder(): Promise<StreakReminder> {
  * changed, so one showing stale state cannot overwrite the other field.
  */
 export async function setStreakReminder(change: Partial<StreakReminder>): Promise<void> {
-  if (!isNativeReminders()) return;
+  if (isLocal) {
+    setLocalReminderSettings({ streak: change.enabled, streakMinute: change.minuteOfDay });
+    await rescheduleReminders();
+    return;
+  }
+  if (!isNative) return;
   await RafeeqPrayer.setStreakReminder(change);
 }
 
 /**
- * Turn the streak reminder on at the time native has stored. Needs only the
- * notification permission — it is a fixed clock time, so no location.
+ * Turn the streak reminder on at the time already stored. Needs only the
+ * notification permission: it is a fixed clock time, so no location.
  */
 export async function enableStreakReminder(): Promise<boolean> {
-  if (!isNativeReminders()) return false;
+  if (!remindersSupported()) return false;
 
   const notificationsGranted = await requestNotificationPermission();
   if (!notificationsGranted) return false;
 
   await setStreakReminder({ enabled: true });
-
-  try {
-    await RafeeqPrayer.requestExactAlarm();
-  } catch {
-    // Reminders stay inexact.
-  }
+  await requestExactAlarmIfNative();
   return true;
 }
 

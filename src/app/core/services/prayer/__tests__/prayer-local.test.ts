@@ -4,14 +4,17 @@ jest.mock("@capacitor/core", () => ({
 }));
 
 import {
+  DEFAULT_STREAK_REMINDER_MINUTE,
   localConfig,
   localCoords,
+  localReminderSettings,
   localVisibleTimes,
   prayerBackend,
   sanitiseVisibleTimes,
   setLocalConfig,
   setLocalCoords,
   setLocalPlaceNames,
+  setLocalReminderSettings,
 } from "../prayer-local";
 
 const KEY = "rafiq_prayer_v1";
@@ -106,6 +109,42 @@ describe("place names", () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({
       placeEn: "Cairo",
       placeAr: "القاهرة الجديدة",
+    });
+  });
+});
+
+describe("reminder settings", () => {
+  it("start with every reminder off, all five prayers, 21:00 and Arabic", () => {
+    expect(localReminderSettings()).toEqual({
+      prayers: false,
+      prayerKeys: ["fajr", "dhuhr", "asr", "maghrib", "isha"],
+      azkar: false,
+      fasting: false,
+      streak: false,
+      streakMinute: DEFAULT_STREAK_REMINDER_MINUTE,
+      lang: "ar",
+    });
+  });
+
+  it("change only the fields given, leaving the prayer settings alone", () => {
+    setLocalConfig({ method: "karachi" });
+    setLocalReminderSettings({ azkar: true, lang: "en" });
+    setLocalReminderSettings({ streak: true, prayers: undefined });
+
+    expect(localReminderSettings()).toMatchObject({ azkar: true, streak: true, prayers: false, lang: "en" });
+    expect(localConfig().method).toBe("karachi");
+  });
+
+  it("ignore stored values that are not real prayers or times of day", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ reminderPrayers: ["isha", "sunrise", "fajr"], streakMinute: 24 * 60, appLang: "fr" }),
+    );
+
+    expect(localReminderSettings()).toMatchObject({
+      prayerKeys: ["fajr", "isha"],
+      streakMinute: DEFAULT_STREAK_REMINDER_MINUTE,
+      lang: "ar",
     });
   });
 });

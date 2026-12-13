@@ -4,12 +4,14 @@
  * and the one place that decides which platform uses which backend.
  *
  * On Android the same values live natively in PrayerConfig.kt, because the
- * widget and the alarms read them without a WebView. iOS has neither yet, so
- * plain localStorage is enough. Defaults and the visible-times rule mirror
+ * widget and the alarms read them without a WebView. iOS has neither yet, and
+ * books its reminders from JavaScript (ios-reminders.ts), so plain
+ * localStorage is enough. Defaults and the visible-times rule mirror
  * PrayerConfig.kt, so a user sees the same page on both platforms.
  */
 
 import { Capacitor } from "@capacitor/core";
+import type { Lang } from "../../i18n/strings";
 import type { PrayerKey, PrayerMadhab, PrayerMethod } from "./prayer-times.types";
 import {
   ADDITIONAL_KEYS,
@@ -53,6 +55,13 @@ interface Stored {
   visibleTimes?: string[];
   placeEn?: string;
   placeAr?: string;
+  reminders?: boolean;
+  reminderPrayers?: string[];
+  azkarReminders?: boolean;
+  fastingReminders?: boolean;
+  streakReminder?: boolean;
+  streakMinute?: number;
+  appLang?: string;
 }
 
 function read(): Stored {
@@ -178,4 +187,58 @@ export function localVisibleTimes(): PrayerKey[] {
 
 export function setLocalVisibleTimes(times: readonly string[]): void {
   write({ visibleTimes: sanitiseVisibleTimes(times) });
+}
+
+/** 21:00, before the user picks a time (PrayerConfig.DEFAULT_STREAK_REMINDER_MINUTE). */
+export const DEFAULT_STREAK_REMINDER_MINUTE = 21 * 60;
+
+const MINUTES_PER_DAY = 24 * 60;
+
+/** Which reminders are on, and what they need to be worded and timed (iOS). */
+export interface LocalReminderSettings {
+  prayers: boolean;
+  /** The prayers that get a reminder; all five unless narrowed. */
+  prayerKeys: PrayerKey[];
+  azkar: boolean;
+  fasting: boolean;
+  streak: boolean;
+  /** Minutes since local midnight for the daily hifz-streak reminder. */
+  streakMinute: number;
+  /** The app's language, which the notifications speak. */
+  lang: Lang;
+}
+
+const isMinuteOfDay = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < MINUTES_PER_DAY;
+
+export function localReminderSettings(): LocalReminderSettings {
+  const stored = read();
+  const prayerKeys = Array.isArray(stored.reminderPrayers)
+    ? PRAYERS_ONLY.filter((key) => stored.reminderPrayers!.includes(key))
+    : [...PRAYERS_ONLY];
+  return {
+    prayers: stored.reminders === true,
+    prayerKeys,
+    azkar: stored.azkarReminders === true,
+    fasting: stored.fastingReminders === true,
+    streak: stored.streakReminder === true,
+    streakMinute: isMinuteOfDay(stored.streakMinute)
+      ? stored.streakMinute
+      : DEFAULT_STREAK_REMINDER_MINUTE,
+    // Arabic until told otherwise, as LanguageContext defaults.
+    lang: stored.appLang === "en" ? "en" : "ar",
+  };
+}
+
+/** Stores only the fields given, for the same reason as setLocalConfig. */
+export function setLocalReminderSettings(patch: Partial<LocalReminderSettings>): void {
+  const next: Stored = {};
+  if (patch.prayers !== undefined) next.reminders = patch.prayers;
+  if (patch.prayerKeys !== undefined) next.reminderPrayers = patch.prayerKeys;
+  if (patch.azkar !== undefined) next.azkarReminders = patch.azkar;
+  if (patch.fasting !== undefined) next.fastingReminders = patch.fasting;
+  if (patch.streak !== undefined) next.streakReminder = patch.streak;
+  if (patch.streakMinute !== undefined) next.streakMinute = patch.streakMinute;
+  if (patch.lang !== undefined) next.appLang = patch.lang;
+  write(next);
 }

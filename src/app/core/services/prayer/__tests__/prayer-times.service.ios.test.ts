@@ -33,11 +33,25 @@ jest.mock("@capgo/nativegeocoder", () => ({
   NativeGeocoder: { reverseGeocode: jest.fn() },
 }));
 
+jest.mock("@capacitor/local-notifications", () => ({
+  LocalNotifications: {
+    getPending: jest.fn(),
+    cancel: jest.fn(),
+    checkPermissions: jest.fn(),
+    requestPermissions: jest.fn(),
+    schedule: jest.fn(),
+    addListener: jest.fn(),
+  },
+}));
+
 import { registerPlugin } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import { NativeGeocoder } from "@capgo/nativegeocoder";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import * as service from "../prayer-times.service";
 import { loadQibla } from "../qibla.service";
+import { setReminderLanguage } from "../ios-reminders";
+import { PRAYERS_ONLY } from "../prayer-times.types";
 
 const plugin = registerPlugin("RafeeqPrayer") as unknown as Record<string, jest.Mock>;
 const geo = Geolocation as unknown as Record<
@@ -46,6 +60,16 @@ const geo = Geolocation as unknown as Record<
 >;
 
 const reverseGeocode = NativeGeocoder.reverseGeocode as jest.Mock;
+const notifications = LocalNotifications as unknown as Record<
+  "getPending" | "cancel" | "checkPermissions" | "requestPermissions" | "schedule",
+  jest.Mock
+>;
+/** The titles of the last booking, in order. */
+const bookedTitles = (): string[] => {
+  const calls = notifications.schedule.mock.calls;
+  if (calls.length === 0) return [];
+  return calls[calls.length - 1][0].notifications.map((n: { title: string }) => n.title);
+};
 
 const CAIRO = { latitude: 30.0444, longitude: 31.2357 };
 /** Apple's answer for Cairo, in the language asked for. */
@@ -76,6 +100,11 @@ beforeEach(() => {
   reverseGeocode.mockImplementation(async ({ defaultLocale }: { defaultLocale: string }) =>
     cairoAddress(defaultLocale),
   );
+  notifications.getPending.mockResolvedValue({ notifications: [] });
+  notifications.cancel.mockResolvedValue(undefined);
+  notifications.checkPermissions.mockResolvedValue({ display: "granted" });
+  notifications.requestPermissions.mockResolvedValue({ display: "granted" });
+  notifications.schedule.mockResolvedValue({ notifications: [] });
 });
 
 describe("before a location is set", () => {
@@ -271,13 +300,87 @@ describe("place name", () => {
   });
 });
 
-describe("what iOS does not have yet", () => {
-  it("answers as off or unsupported instead of calling the absent plugin", async () => {
-    await expect(service.getReminders()).resolves.toMatchObject({ enabled: false });
-    await expect(service.enableReminders()).resolves.toBe(false);
+describe("reminders", () => {
+  it("start off, at the Android defaults", async () => {
+    expect(service.remindersSupported()).toBe(true);
+    await expect(service.getReminders()).resolves.toEqual({ enabled: false, prayers: [...PRAYERS_ONLY] });
     await expect(service.getAzkarReminders()).resolves.toBe(false);
     await expect(service.getFastingReminders()).resolves.toBe(false);
+    await expect(service.getStreakReminder()).resolves.toEqual({
+      enabled: false,
+      minuteOfDay: service.DEFAULT_STREAK_REMINDER_MINUTE,
+    });
+  });
+
+  it("turn on once notifications are allowed, and are booked", async () => {
+    await expect(service.enableAzkarReminders()).resolves.toBe(true);
+
+    await expect(service.getAzkarReminders()).resolves.toBe(true);
+    expect(bookedTitles()).toContain("أذكار الصباح");
+    expectPluginUntouched();
+  });
+
+  it("stay off when notifications are refused", async () => {
+    notifications.requestPermissions.mockResolvedValue({ display: "denied" });
+
+    await expect(service.enableFastingReminders()).resolves.toBe(false);
+    await expect(service.enableStreakReminder()).resolves.toBe(false);
+
+    await expect(service.getFastingReminders()).resolves.toBe(false);
+    await expect(service.getStreakReminder()).resolves.toMatchObject({ enabled: false });
+    expect(notifications.schedule).not.toHaveBeenCalled();
+  });
+
+  it("take a location first for prayer reminders, then book the prayers", async () => {
+    await expect(service.enableReminders()).resolves.toBe(true);
+
+    expect(geo.getCurrentPosition).toHaveBeenCalled();
+    await expect(service.getReminders()).resolves.toMatchObject({ enabled: true });
+    expect(bookedTitles()).toEqual(expect.arrayContaining(["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]));
+  });
+
+  it("stay off for prayers when the location is refused, without asking about notifications", async () => {
+    geo.checkPermissions.mockResolvedValue({ location: "prompt", coarseLocation: "prompt" });
+    geo.requestPermissions.mockResolvedValue({ location: "denied", coarseLocation: "denied" });
+
+    await expect(service.enableReminders()).resolves.toBe(false);
+
+    await expect(service.getReminders()).resolves.toMatchObject({ enabled: false });
+    expect(notifications.requestPermissions).not.toHaveBeenCalled();
+  });
+
+  it("change the streak time alone, keeping it on", async () => {
+    await service.enableStreakReminder();
+    await service.setStreakReminder({ minuteOfDay: 6 * 60 });
+
+    await expect(service.getStreakReminder()).resolves.toEqual({ enabled: true, minuteOfDay: 6 * 60 });
+  });
+
+  it("are booked again in the app's language when it changes", async () => {
+    await service.enableAzkarReminders();
+    setReminderLanguage("en");
+    await flushLookups();
+
+    expect(bookedTitles()).toContain("Morning azkar");
+  });
+
+  it("are turned off and cleared", async () => {
+    await service.enableAzkarReminders();
+    notifications.getPending.mockResolvedValue({ notifications: [{ id: 1 }, { id: 2 }] });
+    notifications.schedule.mockClear();
+
+    await service.setAzkarReminders(false);
+
+    await expect(service.getAzkarReminders()).resolves.toBe(false);
+    expect(notifications.cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }, { id: 2 }] });
+    expect(notifications.schedule).not.toHaveBeenCalled();
+  });
+});
+
+describe("what iOS does not have yet", () => {
+  it("answers as off or unsupported instead of calling the absent plugin", async () => {
     await expect(service.getWidgetInfo()).resolves.toEqual({ supported: false, placed: 0 });
+    await expect(service.getReminderHealth()).resolves.toMatchObject({ exactAlarms: true });
     await expect(service.syncAppTheme(true)).resolves.toBeUndefined();
     expect(service.onPlaceChanged(() => {})).toEqual(expect.any(Function));
     expectPluginUntouched();
