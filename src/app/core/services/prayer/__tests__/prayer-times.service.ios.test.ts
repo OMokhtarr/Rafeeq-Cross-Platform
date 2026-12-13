@@ -377,6 +377,31 @@ describe("reminders", () => {
   });
 });
 
+describe("when notifications are off in iPhone Settings", () => {
+  it("reports it in the reminder health", async () => {
+    await expect(service.getReminderHealth()).resolves.toMatchObject({ notifications: true });
+
+    notifications.checkPermissions.mockResolvedValue({ display: "denied" });
+
+    await expect(service.getReminderHealth()).resolves.toMatchObject({
+      notifications: false,
+      exactAlarms: true,
+      batteryUnrestricted: true,
+    });
+    expectPluginUntouched();
+  });
+
+  it("opens Rafeeq's page in the Settings app", async () => {
+    const open = jest.spyOn(window, "open").mockReturnValue(null);
+
+    await expect(service.openAppSettings()).resolves.toBe(true);
+
+    expect(open).toHaveBeenCalledWith("app-settings:", "_blank");
+    expectPluginUntouched();
+    open.mockRestore();
+  });
+});
+
 describe("what iOS does not have yet", () => {
   it("answers as off or unsupported instead of calling the absent plugin", async () => {
     await expect(service.getWidgetInfo()).resolves.toEqual({ supported: false, placed: 0 });

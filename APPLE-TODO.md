@@ -59,6 +59,10 @@ Start these first; they have waiting times.
       `Package.swift`), and the CLI only skips the CocoaPods and
       `xcodebuild clean` steps with a warning. Commit `ios/` (its own
       `.gitignore` keeps out the copied web build).
+- [ ] **Minimum iOS 15.4**: set `IPHONEOS_DEPLOYMENT_TARGET = 15.4` in the
+      pbxproj (Capacitor's floor is 15.0). The mushaf switches the tajweed
+      font's palettes with CSS `font-palette`, which Safari has from 15.4;
+      below it the night mushaf would draw its black ink on the black page.
 - [ ] **Version**: set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
       to the Android `versionName` (currently 1.1.0). The build number is
       set by Codemagic on each upload.
@@ -80,6 +84,10 @@ All as text edits (see §0).
 - [ ] **Sign in with Apple**: `com.apple.developer.applesignin` in
       `App.entitlements`, and `CODE_SIGN_ENTITLEMENTS` pointing at it in
       the pbxproj.
+- [ ] **Backups in the Files app**: `UIFileSharingEnabled` and
+      `LSSupportsOpeningDocumentsInPlace`, both `YES`. "Export My Data" saves
+      into the app's Documents folder, which Files shows (On My iPhone ›
+      Rafeeq) only with these keys; the app's message already points there.
 - [ ] **Export compliance**: `ITSAppUsesNonExemptEncryption` = `NO` (HTTPS
       only), or every TestFlight build waits on the encryption question.
 - [ ] **Privacy manifest** (`PrivacyInfo.xcprivacy`) covering the
@@ -162,6 +170,27 @@ Checks that apply whatever the scope:
       (`docs/webview-compat-audit.md`) behave on the oldest supported iOS.
 - [ ] **Safe areas**: notch / Dynamic Island / home indicator against the
       fixed `BottomNavBar` and the mushaf.
+- [ ] **Tajweed colours**: QF's V4 "colrv1" fonts are in fact COLR
+      **version 0** + CPAL (checked with fontTools, Dec 2026), which Safari
+      draws, except 17.0–17.1 (WebKit bug 262223, fixed in 17.2). Every glyph
+      also has a plain outline, so where colour fails the page is black text,
+      never blank. Check day, night, tajweed off (mono palette) and the recite
+      glow. QF also serves OT-SVG files (`v4/ot-svg/{light,dark}/woff2`), but
+      they bake the colours in, so mono and glow would not work with them.
+- [ ] **Recite mode**: the mic is read at 16 kHz through the WebView
+      (`pcm-capture.ts`). Check recognition works, and that recitation audio
+      afterwards still comes from the speaker, not quietly from the earpiece
+      (a known WKWebView audio-session behaviour once the mic has been used).
+- [ ] **Downloads**: downloaded recitations live in IndexedDB on iOS (the
+      file cache is Android-only). Check a whole-surah download, and that it
+      survives a few days without iOS clearing it.
+- [ ] **Notifications off**: turn Rafeeq's notifications off in iPhone
+      Settings with a reminder on. Settings should show "Reminders can't
+      show", and its button should open Rafeeq's page in the Settings app
+      (`openAppSettings` opens `app-settings:`).
+- [ ] **Backup**: export, then find the file in Files and import it back.
+- [ ] **Copy**: copying the RevenueCat user id and a search result
+      (`navigator.clipboard`).
 - [x] **Onboarding / What's new copy**: steps, slides and What's new
       features carry `platforms` (`tourCatalog.ts`). iOS drops the widget
       and alarm content and gets its own steps: "Turn on the compass" on the

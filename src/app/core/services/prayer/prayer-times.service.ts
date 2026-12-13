@@ -43,6 +43,7 @@ import {
   setLocalVisibleTimes,
 } from "./prayer-local";
 import {
+  notificationsAllowed,
   onReminderTap,
   refreshRemindersInBackground,
   requestReminderPermission,
@@ -104,6 +105,12 @@ export interface ReminderHealth {
   /** A brand (Xiaomi, Huawei, Oppo…) whose battery manager delays or kills
    *  background alarms unless the app may autostart and run unrestricted. */
   aggressiveBattery: boolean;
+  /**
+   * iOS only: whether notifications are allowed in iPhone Settings. Turning
+   * them off there leaves the app's switches on with nothing arriving.
+   * Android's native check does not report it.
+   */
+  notifications?: boolean;
 }
 
 /** Exported for prayer-alarms.service, so the plugin is registered once. */
@@ -614,9 +621,14 @@ export async function enableStreakReminder(): Promise<boolean> {
   return true;
 }
 
-/** Off-device there is nothing to warn about, so everything reads healthy. */
+/**
+ * What could stop reminders arriving. iOS has no exact alarms or battery
+ * managers, so it reports only the notification permission; in a browser
+ * there is nothing to warn about.
+ */
 export async function getReminderHealth(): Promise<ReminderHealth> {
   const healthy = { exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false };
+  if (isLocal) return { ...healthy, notifications: await notificationsAllowed() };
   if (!isNative) return healthy;
   try {
     return await RafeeqPrayer.getReminderHealth();
@@ -772,6 +784,12 @@ export async function openWidgetSettings(): Promise<boolean> {
  * the screen that holds it.
  */
 export async function openAppSettings(): Promise<boolean> {
+  if (isLocal) {
+    // Capacitor hands URLs it does not serve to iOS, which opens Rafeeq's
+    // page in the Settings app for this one.
+    window.open("app-settings:", "_blank");
+    return true;
+  }
   if (!isNative) return false;
 
   try {

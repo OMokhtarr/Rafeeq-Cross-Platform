@@ -192,8 +192,7 @@ async function bookReminders(): Promise<void> {
   if (pending.length > 0) {
     await LocalNotifications.cancel({ notifications: pending.map(({ id }) => ({ id })) });
   }
-  const { display } = await LocalNotifications.checkPermissions();
-  if (display !== "granted") return;
+  if (!(await notificationsAllowed())) return;
 
   const { method, madhab, use24Hour } = localConfig();
   const planned = planReminders({
@@ -242,6 +241,12 @@ export function setReminderLanguage(lang: Lang): void {
 }
 
 /** Asks iOS to allow notifications; true once they are. */
+/** Whether iOS will show Rafeeq's notifications, without asking. */
+export async function notificationsAllowed(): Promise<boolean> {
+  const { display } = await (await loadNotificationsPlugin()).checkPermissions();
+  return display === "granted";
+}
+
 export async function requestReminderPermission(): Promise<boolean> {
   const { display } = await (await loadNotificationsPlugin()).requestPermissions();
   return display === "granted";

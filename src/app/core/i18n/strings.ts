@@ -646,6 +646,9 @@ export interface AppStrings {
     streakReminderDesc: string;
     notificationsDenied: string;
     remindersLate: string;
+    /** iOS: reminders are on but notifications are off in iPhone Settings. */
+    remindersSilenced: string;
+    remindersSilencedDesc: string;
     exactAlarmsDesc: string;
     batteryRestrictedDesc: string;
     allow: string;
@@ -1518,6 +1521,8 @@ const ar: AppStrings = {
     streakReminderDesc: "تنبيه يومي للمحافظة على سلسلة المواظبة في الحفظ",
     notificationsDenied: "اسمح للتطبيق بالإشعارات لتفعيل التذكير",
     remindersLate: "قد تتأخر التنبيهات",
+    remindersSilenced: "لن تصل التذكيرات",
+    remindersSilencedDesc: "إشعارات رفيق متوقفة في إعدادات الآيفون. فعّلها من الإعدادات ثم الإشعارات",
     exactAlarmsDesc: "اسمح بالمنبهات الدقيقة ليصل التذكير في وقته",
     batteryRestrictedDesc: "هاتفك يؤخر تنبيهات التطبيقات في الخلفية. من إعدادات التطبيق فعّل «التشغيل التلقائي» واجعل توفير البطارية «بلا قيود»",
     allow: "سماح",
@@ -2398,6 +2403,8 @@ const en: AppStrings = {
     streakReminderDesc: "A daily reminder to keep your hifz streak",
     notificationsDenied: "Allow notifications to turn on reminders",
     remindersLate: "Reminders may arrive late",
+    remindersSilenced: "Reminders can't show",
+    remindersSilencedDesc: "Notifications are off for Rafeeq in iPhone Settings. Turn them on under Settings, then Notifications",
     exactAlarmsDesc: "Allow exact alarms so reminders arrive on time",
     batteryRestrictedDesc: "Your phone delays background alerts. In app settings, turn on Autostart and set Battery saver to No restrictions",
     allow: "Allow",

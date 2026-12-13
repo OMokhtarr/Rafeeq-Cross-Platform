@@ -196,7 +196,9 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   const { lang } = useLang();
   const queue = usePlaybackQueue({ ...DEFAULT_OPTS, onQueueEnded: handleQueueEnded, lang });
   const listenerRef = useRef<{ remove: () => void } | null>(null);
-  const isNative = Capacitor.isNativePlatform();
+  // The native player, its media notification and Android Auto exist only on
+  // Android. iOS plays through <audio> with the Media Session API.
+  const hasNativePlayer = Capacitor.getPlatform() === "android";
   const [currentReciterId, setCurrentReciterId] = useState(
     DEFAULT_OPTS.reciter,
   );
@@ -234,12 +236,12 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Push content tree once on mount so Android Auto can browse reciters/surahs
   useEffect(() => {
-    if (!isNative) return;
+    if (!hasNativePlayer) return;
     DrivingMode.setContentTree({
       reciters: CAR_RECITERS,
       surahs: ALL_SURAHS,
     }).catch(() => {});
-  }, [isNative]);
+  }, [hasNativePlayer]);
 
   // When repeat-page is enabled and the current verse changes, recompute the page
   // range (first..last queue index for the current page) and push it to the hook.
@@ -296,7 +298,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   // last live position, so the scrubber settles where the user dropped it.
   const pushPlaybackState = React.useCallback(
     (positionOverride?: number) => {
-      if (!isNative) return;
+      if (!hasNativePlayer) return;
       const { currentVerse, isPlaying, durationMs, repeatPageActive } =
         queue.state;
       const positionMs = positionOverride ?? latestPositionMsRef.current;
@@ -356,7 +358,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         speed: queue.getPlaybackRate(),
       }).catch(() => {});
     },
-    [isNative, currentReciterId, queue.queue, queue.state, lang],
+    [hasNativePlayer, currentReciterId, queue.queue, queue.state, lang],
   );
 
   // Always-current reference to pushPlaybackState. Both the sync effect and the seek
@@ -377,7 +379,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!hasSessionRef.current) return;
     pushSeekedPositionRef.current();
   }, [
-    isNative,
+    hasNativePlayer,
     currentReciterId,
     queue.queue,
     queue.state.isPlaying,
@@ -392,7 +394,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   // Registered once on mount — uses stable refs so re-renders don't tear down
   // and re-register the listener (which caused the handler to be silently removed).
   useEffect(() => {
-    if (!isNative) return;
+    if (!hasNativePlayer) return;
 
     DrivingMode.addListener("carAction", (event) => {
       const q = queueRef.current;
@@ -599,13 +601,13 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
       listenerRef.current?.remove();
       listenerRef.current = null;
     };
-  }, [isNative]);
+  }, [hasNativePlayer]);
 
   // On app resume (phone unlocked / brought back to foreground), the native player may have
   // advanced the range while the WebView was frozen. Re-sync the brain to native's actual
   // position so playback continues from where it IS now — not where it was when locked.
   useEffect(() => {
-    if (!isNative) return;
+    if (!hasNativePlayer) return;
     let handle: { remove: () => void } | null = null;
     // Fire on both the Capacitor app resume and the WebView becoming visible; syncFromNative is
     // idempotent (no-ops when native isn't driving), so double-firing is harmless.
@@ -626,7 +628,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
       document.removeEventListener("visibilitychange", onVisible);
       handle?.remove();
     };
-  }, [isNative]);
+  }, [hasNativePlayer]);
 
   return (
     <PlaybackContext.Provider value={queue}>

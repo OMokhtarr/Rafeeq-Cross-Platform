@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   DEFAULT_STREAK_REMINDER_MINUTE,
   enableStreakReminder,
+  getReminderHealth,
   getStreakReminder,
   remindersSupported,
   setStreakReminder,
@@ -55,9 +56,11 @@ export function useStreakReminder(): StreakReminderState {
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
       void load();
-      getAlarmHealth()
-        .then((health) => {
-          if (health?.notifications) setDenied(false);
+      // Android reports the permission with the alarm health, iOS with the
+      // reminder health; each platform leaves the other one empty.
+      Promise.all([getAlarmHealth(), getReminderHealth()])
+        .then(([alarms, reminders]) => {
+          if (alarms?.notifications || reminders.notifications) setDenied(false);
         })
         .catch(() => {});
     };

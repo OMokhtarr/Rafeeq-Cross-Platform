@@ -476,6 +476,7 @@ const Settings: React.FC = () => {
 
   const remindersOn =
     s.prayerReminders || s.azkarReminders || s.fastingReminders || streak.enabled;
+  const notificationsSilenced = remindersOn && reminderHealth?.notifications === false;
   const needsExactAlarms = remindersOn && reminderHealth?.exactAlarms === false;
   const needsBatteryExemption =
     remindersOn &&
@@ -808,6 +809,22 @@ const Settings: React.FC = () => {
                       </div>
                     )}
                   </>
+                )}
+                {notificationsSilenced && (
+                  <div className="settings-row">
+                    <div className="settings-row-info">
+                      <div className="settings-row-text">
+                        <p className="settings-row-label">{ts.remindersSilenced}</p>
+                        <p className="settings-row-desc">{ts.remindersSilencedDesc}</p>
+                      </div>
+                    </div>
+                    <button
+                      className="settings-sync-btn"
+                      onClick={() => void openAppSettings()}
+                    >
+                      {ts.openSettings}
+                    </button>
+                  </div>
                 )}
                 {needsExactAlarms && (
                   <div className="settings-row">
