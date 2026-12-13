@@ -371,6 +371,7 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
           type="button"
           className="rf-btn rf-btn--secondary rf-btn--sm qh-compass-btn"
           onClick={turnOnCompass}
+          {...tourAttr("prayerTimes.compass")}
         >
           {tp.qiblaTurnOnCompass}
         </button>

@@ -70,6 +70,7 @@ const ar: OnboardingCopy = {
     quiz: { title: "اختبر حفظك", body: "ثلاثة اختبارات: أكمل الآية، والمتشابهات، وأكمل النهايات." },
     worship: { title: "عبادتك اليومية", body: "أذكار الصباح والمساء وغيرها مع عدّاد، ومتابع لعباداتك يومًا بيوم." },
     prayer: { title: "الصلاة والقبلة", body: "مواقيت الصلاة حسب موقعك، وبوصلة القبلة، وأداة على الشاشة الرئيسية في أندرويد." },
+    prayerNoWidget: { title: "الصلاة والقبلة", body: "مواقيت الصلاة حسب موقعك، وبوصلة القبلة، وتذكير بالصلاة والأذكار وصيام السنة." },
   },
   tours: {
     home: {
@@ -193,8 +194,10 @@ const ar: OnboardingCopy = {
     },
     prayerTimes: {
       next: { title: "الصلاة القادمة", body: "الوقت المتبقي حتى الصلاة القادمة." },
+      compass: { title: "شغّل البوصلة", body: "اضغط هنا واسمح بالوصول حين يسألك الآيفون، ليشير المؤشر إلى الكعبة." },
       qibla: { title: "القبلة", body: "أدر هاتفك حتى يشير المؤشر إلى الكعبة." },
       menu: { title: "الخيارات", body: "طريقة الحساب والمذهب، والمواقيت المعروضة، وإعدادات الأداة." },
+      options: { title: "الخيارات", body: "طريقة الحساب والمذهب، والمواقيت المعروضة." },
     },
     "prayerTimes.alarms": {
       menu: { title: "منبّهات الصلاة", body: "من هنا تضبط منبّهًا قبل أي صلاة أو بعدها، يرنّ كل يوم حتى والتطبيق مغلق." },
@@ -216,6 +219,10 @@ const ar: OnboardingCopy = {
       look: { title: "اللغة والمظهر", body: "بدّل بين العربية والإنجليزية، وبين الوضع الليلي والنهاري." },
       sync: { title: "المحتوى دون اتصال", body: "يُبقي رفيق المحتوى محدّثًا، ويمكنك المزامنة الآن." },
       reminders: { title: "تذكير الصلاة", body: "تنبيه عند دخول وقت كل صلاة." },
+      remindersIos: {
+        title: "تذكير الصلاة",
+        body: "تنبيه عند دخول وقت كل صلاة. افتح رفيق مرة في الأسبوع على الأقل ليستمر وصول التذكيرات.",
+      },
       tours: { title: "الجولات والنصائح", body: "أعد مشاهدة شرائح الترحيب ونصائح الصفحات من هنا." },
     },
     "settings.mushaf": {
@@ -331,6 +338,7 @@ const en: OnboardingCopy = {
     quiz: { title: "Test yourself", body: "Three quizzes: Complete the Verse, Similar Verses and Verse Endings." },
     worship: { title: "Daily worship", body: "Morning, evening and other azkar with a counter, plus a tracker for your daily worship." },
     prayer: { title: "Prayer & Qibla", body: "Prayer times for your location, a Qibla compass and a home-screen widget on Android." },
+    prayerNoWidget: { title: "Prayer & Qibla", body: "Prayer times for your location, a Qibla compass, and reminders for prayer, azkar and Sunnah fasting." },
   },
   tours: {
     home: {
@@ -454,8 +462,10 @@ const en: OnboardingCopy = {
     },
     prayerTimes: {
       next: { title: "Next prayer", body: "Time left until the next prayer." },
+      compass: { title: "Turn on the compass", body: "Tap here and allow access when your iPhone asks, so the needle can point to the Kaaba." },
       qibla: { title: "Qibla", body: "Turn your phone until the needle points to the Kaaba." },
       menu: { title: "Options", body: "Calculation method, madhab, which times to show, and widget settings." },
+      options: { title: "Options", body: "Calculation method, madhab and which times to show." },
     },
     "prayerTimes.alarms": {
       menu: { title: "Prayer alarms", body: "Set alarms before or after any prayer here. They ring every day, even with the app closed." },
@@ -477,6 +487,10 @@ const en: OnboardingCopy = {
       look: { title: "Language & look", body: "Switch between Arabic and English, and between night and day mode." },
       sync: { title: "Offline content", body: "Rafeeq keeps content up to date; you can also sync now." },
       reminders: { title: "Prayer reminders", body: "Get notified when each prayer time comes in." },
+      remindersIos: {
+        title: "Prayer reminders",
+        body: "Get notified when each prayer time comes in. Open Rafeeq at least once a week so your reminders keep coming.",
+      },
       tours: { title: "Tours & tips", body: "Replay the welcome slides and page tips from here." },
     },
     "settings.mushaf": {

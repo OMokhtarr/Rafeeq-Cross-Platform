@@ -722,7 +722,7 @@ const Settings: React.FC = () => {
               <p className="settings-section-title">
                 {ts.sectionNotifications}
               </p>
-              <div className="settings-card" {...tourAttr("settings.reminders")}>
+              <div className="settings-card" {...tourAttr("settings.reminders", "settings.remindersIos")}>
                 <ToggleRow
                   icon={ICONS.mosque}
                   label={ts.prayerReminders}
