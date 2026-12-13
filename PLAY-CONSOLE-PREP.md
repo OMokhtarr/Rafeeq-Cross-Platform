@@ -395,11 +395,9 @@ them in RevenueCat; set `REACT_APP_REVENUECAT_IOS_KEY`.
   redirect allow-list (URL Configuration). Set the Edge Function secrets
   `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID`. Set
   `REACT_APP_APPLE_SIGNIN=on` to show Apple on Android (iOS always shows it).
-- **Google sign-in on iOS** needs an iOS OAuth client in Google Cloud, and
-  `SocialLogin.initialize` in `auth.service.ts` must pass `iOSClientId` (that
-  iOS client) and `iOSServerClientId` (the same value as the Web client id).
-  Today only `webClientId` is passed, which is all Android needs. Add the iOS
-  client id to the Supabase Google provider's client ids too.
+- **Google sign-in on iOS** needs an iOS OAuth client in Google Cloud, its id
+  in `REACT_APP_GOOGLE_IOS_CLIENT_ID`, and that id among the Supabase Google
+  provider's client ids. The code already passes it (see `APPLE-TODO.md` §3).
 - **Apple button.** Check the Sign in with Apple glyph and button in
   `SignInSheet` against Apple's official assets (or switch to the native
   button) before iOS review — Apple rejects a hand-drawn logo or wrong
