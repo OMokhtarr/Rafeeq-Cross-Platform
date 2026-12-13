@@ -53,7 +53,7 @@ Start these first; they have waiting times.
       `codemagic.yaml`.
 - [ ] **TestFlight internal group** named exactly `Internal testers`, with
       your Apple ID as a tester. Install TestFlight on the iPhone.
-- [ ] **Create the iOS project on Windows**: `npm run build:prod`, then
+- [x] **Create the iOS project on Windows** (done 2026-12-13; SPM, 13 plugins): `npm run build:prod`, then
       `npx cap add ios`, then `npx cap sync ios`. This works on Windows: Capacitor 8
       makes a Swift Package Manager project (all of Rafeeq's plugins ship a
       `Package.swift`), and the CLI only skips the CocoaPods and
