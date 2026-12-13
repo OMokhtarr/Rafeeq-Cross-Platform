@@ -66,8 +66,10 @@ Start these first; they have waiting times.
 - [x] **Version** (done 2026-12-13): set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
       to the Android `versionName` (currently 1.1.0). The build number is
       set by Codemagic on each upload.
-- [ ] **Icons and splash**: generate the iOS set with `@capacitor/assets`
+- [x] **Icons and splash** (done 2026-12-13): generate the iOS set with `@capacitor/assets`
       (runs on Windows). The App Store icon must have no transparency.
+      Made from `assets/icon.png` with the same defaults as Android (white
+      splash, `#111111` in dark mode): `npx @capacitor/assets generate --ios`.
 
 ## 2. Info.plist and capabilities
 
