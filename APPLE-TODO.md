@@ -1,7 +1,7 @@
 # Apple TODO
 
 Everything needed to ship Rafeeq on iPhone. Nothing here blocks the Android
-release. There is no `ios/` project yet. Capacitor 8 targets iOS 14+. Store
+release. There is no `ios/` project yet. Capacitor 8 targets iOS 15+. Store
 detail lives in `PLAY-CONSOLE-PREP.md` §6 ("iPhone").
 
 ## 0. How iOS gets built here (no Mac)
@@ -140,8 +140,9 @@ Proposed scope: ship the core app first, add native extras in later updates.
 | Prayer home-screen widgets (`PrayerWidget*`) | WidgetKit, in Swift, with an App Group to share data | No, later |
 | Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
-| **Prayer page: times, location, settings, place name, Qibla bearing** (`RafeeqPrayer` plugin: `PrayerTimesEngine.kt`, `QiblaEngine.kt`, `PlaceNameResolver.kt`) | **Nothing.** There is no JS fallback: `prayer-times.service.ts` and `loadQibla()` call the native plugin whenever `isNativePlatform()`, so on iOS the calls reject and the page is empty. Needs an iOS `RafeeqPrayer` (Swift, e.g. the adhan-swift library) or a JS engine (`adhan` npm) + `@capacitor/geolocation` + JS bearing and declination | **Yes, a blocker.** Biggest iOS task |
-| Qibla compass needle | `webkitCompassHeading` is read; iOS 13+ needs `DeviceOrientationEvent.requestPermission()` from a tap: done, a "Turn on compass" button under the dial (`qibla.service.ts`, `QiblaHeader.tsx`) | Yes; appears once the bearing above works |
+| Prayer page: times, location, settings, Qibla bearing (`RafeeqPrayer` plugin: `PrayerTimesEngine.kt`, `QiblaEngine.kt`) | **Done in JS:** `prayer-engine.ts` (`adhan` npm, same rules as adhan-java; declination from `magvar`, WMM2025) over settings in `prayer-local.ts` (localStorage); `prayerBackend()` picks native on Android, JS on iOS. The Worship Tracker and azkar times follow, since they read the same service. Check on the iPhone: location prompt, times against a local timetable, compass | Yes; device check pending |
+| Place name over the prayer page (`PlaceNameResolver.kt`, Android Geocoder) | **Done:** Apple's CLGeocoder through `@capgo/nativegeocoder` (loaded only on iOS), English + Arabic, kept within 5 km like Android (`prayer-times.service.ts`, `prayer-local.ts`). The plugin is MPL-2.0: fine unmodified; credit it if an open-source licences screen is ever added | Yes; device check pending |
+| Qibla compass needle | `webkitCompassHeading` is read; iOS 13+ needs `DeviceOrientationEvent.requestPermission()` from a tap: done, a "Turn on compass" button under the dial (`qibla.service.ts`, `QiblaHeader.tsx`) | Yes; device check pending |
 | Hifz native file copy | localStorage only | Yes as is |
 | Landscape viewer (`useViewerRotation.ts`) | Check it rotates, or lock portrait | Check |
 
@@ -185,7 +186,9 @@ Checks that apply whatever the scope:
       content API) fails on iOS only.
 - [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
       safety: name, email, user id, purchase history, user content for Pro
-      sync, audio sent to Soniox for recite).
+      sync, audio sent to Soniox for recite). Decide how to answer for the
+      place-name lookup: coordinates go to Apple's geocoder (an OS service)
+      when a location is set, never to Rafeeq's servers.
 - [ ] **App Review notes**: reviewer account with promotional Pro (the
       RevenueCat reviewer account already has lifetime Pro); in-app account
       deletion is in Account (Guideline 5.1.1(v)); explain what the

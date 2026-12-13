@@ -33,7 +33,7 @@ jest.mock("@capacitor/core", () => {
     // The service reads this once at module load to decide whether the native
     // bridge exists. These tests exercise the native path, so it is true here;
     // the web path is covered in its own file, which mocks it false.
-    Capacitor: { isNativePlatform: () => true },
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => "android" },
   };
 });
 

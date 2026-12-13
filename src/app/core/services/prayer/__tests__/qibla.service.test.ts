@@ -2,7 +2,7 @@ jest.mock("@capacitor/core", () => {
   const plugin = { getQibla: jest.fn() };
   return {
     registerPlugin: () => plugin,
-    Capacitor: { isNativePlatform: () => true },
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => "android" },
   };
 });
 
