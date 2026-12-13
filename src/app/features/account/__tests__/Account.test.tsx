@@ -4,7 +4,13 @@ import Account from "../Account";
 import { useSync } from "../../../core/context/SyncContext";
 import { loadPlanAsync } from "../../hifz/hifz.service";
 import { fetchAllNotes } from "../../../core/services/storage/notes.service";
-import { parseBackup, readBackupFile, restoreBackup, summarizeBackup } from "../../../core/services/storage/backup.service";
+import {
+  exportBackupToFile,
+  parseBackup,
+  readBackupFile,
+  restoreBackup,
+  summarizeBackup,
+} from "../../../core/services/storage/backup.service";
 import { STRINGS } from "../../../core/i18n/strings";
 
 jest.mock("../../../core/context/SyncContext", () => ({ useSync: jest.fn() }));
@@ -28,6 +34,11 @@ jest.mock("../../hifz/hifz.service", () => ({
 jest.mock("../../../core/services/storage/notes.service", () => ({
   fetchAllNotes: jest.fn(),
   deleteNote: jest.fn(),
+}));
+let mockPlatform = "web";
+jest.mock("@capacitor/core", () => ({
+  Capacitor: { getPlatform: () => mockPlatform },
+  registerPlugin: () => ({}),
 }));
 jest.mock("../../../core/services/storage/backup.service", () => ({
   BackupError: class BackupError extends Error {},
@@ -60,6 +71,7 @@ async function openRestoreConfirm(active: boolean) {
 
 // resetMocks is on, so every mock gets its behaviour here.
 beforeEach(() => {
+  mockPlatform = "web";
   (loadPlanAsync as jest.Mock).mockResolvedValue(null);
   (fetchAllNotes as jest.Mock).mockResolvedValue([]);
   (readBackupFile as jest.Mock).mockResolvedValue("{}");
@@ -93,4 +105,29 @@ it.each([true, false])("asks the restore to keep local items only while syncing 
   await act(async () => confirm.click());
 
   expect(restoreBackup).toHaveBeenCalledWith(expect.anything(), { keepLocal: active });
+});
+
+describe("exporting a backup", () => {
+  async function exportBackup() {
+    (useSync as jest.Mock).mockReturnValue({ active: false, status: "off", lastSyncedAt: null, syncNow: jest.fn() });
+    (exportBackupToFile as jest.Mock).mockResolvedValue("rafeeq-backup.json");
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => root.render(<Account />));
+    const button = [...host.querySelectorAll("button.ac-row")].find(
+      (b) => b.textContent === "تصدير بياناتي",
+    ) as HTMLButtonElement;
+    await act(async () => button.click());
+    return host.querySelector(".ac-backup-msg")?.textContent;
+  }
+
+  it("names the file", async () => {
+    expect(await exportBackup()).toBe("تم حفظ النسخة الاحتياطية: rafeeq-backup.json");
+  });
+
+  it("on iOS also says where in the Files app it is", async () => {
+    mockPlatform = "ios";
+    expect(await exportBackup()).toContain("«الملفات»");
+  });
 });

@@ -11,6 +11,7 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
   getStreakReminder: jest.fn(),
   setStreakReminder: jest.fn(),
   enableStreakReminder: jest.fn(),
+  getReminderHealth: jest.fn(),
   DEFAULT_STREAK_REMINDER_MINUTE: 1260,
 }));
 
@@ -64,6 +65,8 @@ beforeEach(() => {
   // react-scripts runs jest with resetMocks: implementations go here, not in the factory.
   mocked.remindersSupported.mockReturnValue(true);
   mockedAlarms.getAlarmHealth.mockResolvedValue(health(false));
+  // Android's reminder health carries no notification field.
+  mocked.getReminderHealth.mockResolvedValue({ exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false });
   stored = { enabled: false, minuteOfDay: 1260 };
   mocked.getStreakReminder.mockImplementation(async () => ({ ...stored }));
   mocked.setStreakReminder.mockImplementation(async (change) => {
@@ -126,6 +129,21 @@ describe("Streak reminder row", () => {
     await render();
     await act(async () => reminderSwitch().click());
     mockedAlarms.getAlarmHealth.mockResolvedValue(health(true));
+    await returnToApp();
+    expect(host.textContent).not.toContain(STRINGS.en.settings.notificationsDenied);
+  });
+
+  it("on iOS the denied note clears once notifications are allowed in iPhone Settings", async () => {
+    mockedAlarms.getAlarmHealth.mockResolvedValue(null);
+    mocked.enableStreakReminder.mockResolvedValue(false);
+    await render();
+    await act(async () => reminderSwitch().click());
+    mocked.getReminderHealth.mockResolvedValue({
+      exactAlarms: true,
+      batteryUnrestricted: true,
+      aggressiveBattery: false,
+      notifications: true,
+    });
     await returnToApp();
     expect(host.textContent).not.toContain(STRINGS.en.settings.notificationsDenied);
   });

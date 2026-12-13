@@ -113,3 +113,27 @@ describe("Hifz streak reminder in Settings", () => {
     expect(host.textContent).toContain(ts.exactAlarmsDesc);
   });
 });
+
+describe("notifications off in iPhone Settings", () => {
+  const silenced = { exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false, notifications: false };
+
+  it("warns while a reminder is on, and the button opens the Settings app", async () => {
+    stored = { enabled: true, minuteOfDay: 1260 };
+    mocked.getReminderHealth.mockResolvedValue(silenced);
+    mocked.openAppSettings.mockResolvedValue(true);
+    await render();
+
+    expect(host.textContent).toContain(ts.remindersSilencedDesc);
+    const button = [...host.querySelectorAll("button")].find((b) =>
+      b.closest(".settings-row")?.textContent?.includes(ts.remindersSilenced),
+    ) as HTMLButtonElement;
+    await act(async () => button.click());
+    expect(mocked.openAppSettings).toHaveBeenCalled();
+  });
+
+  it("says nothing while every reminder is off", async () => {
+    mocked.getReminderHealth.mockResolvedValue(silenced);
+    await render();
+    expect(host.textContent).not.toContain(ts.remindersSilencedDesc);
+  });
+});

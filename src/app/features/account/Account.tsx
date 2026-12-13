@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IonPage, IonContent, useIonViewWillEnter } from "@ionic/react";
+import { Capacitor } from "@capacitor/core";
 import { useHistory } from "react-router-dom";
 import { useLang } from "../../core/context/LanguageContext";
+import type { Lang } from "../../core/i18n/strings";
 import { useSync } from "../../core/context/SyncContext";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
 import {
@@ -41,6 +43,19 @@ type ModalType =
 
 /** The website pages are the single source for the legal text. */
 const LEGAL_BASE_URL = "https://omokhtarr.github.io/Rafeeq-Cross-Platform";
+
+/**
+ * On iOS the backup lands in the app's own folder, which shows in the Files
+ * app (Info.plist file sharing keys) but which nothing else points to.
+ */
+function backupSavedMessage(lang: Lang, fileName: string): string {
+  if (Capacitor.getPlatform() === "ios") {
+    return lang === "ar"
+      ? `تم حفظ النسخة الاحتياطية في تطبيق «الملفات»، داخل «على iPhone الخاص بي» ثم «Rafeeq»: ${fileName}`
+      : `Backup saved in the Files app, under On My iPhone › Rafeeq: ${fileName}`;
+  }
+  return lang === "ar" ? `تم حفظ النسخة الاحتياطية: ${fileName}` : `Backup saved: ${fileName}`;
+}
 
 const Account: React.FC = () => {
   usePageTour(["account", "account.sync"]);
@@ -117,11 +132,7 @@ const Account: React.FC = () => {
     setBackupMsg(null);
     try {
       const fileName = await exportBackupToFile();
-      setBackupMsg(
-        lang === "ar"
-          ? `تم حفظ النسخة الاحتياطية: ${fileName}`
-          : `Backup saved: ${fileName}`,
-      );
+      setBackupMsg(backupSavedMessage(lang, fileName));
     } catch (err) {
       console.error("[Account] export failed:", err);
       setBackupError(
