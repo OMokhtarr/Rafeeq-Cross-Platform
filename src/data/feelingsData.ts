@@ -53,6 +53,17 @@ export const FEELINGS: Feeling[] = [
     ],
   },
   {
+    id: "lonely",
+    emoji: "🥺",
+    titleAr: "الوحدة",
+    titleEn: "Lonely",
+    verses: ["2:186", "50:16", "21:89-90"],
+    duas: [
+      { categoryId: "distress", zikrId: "ds-4" },
+      { categoryId: "morning", zikrId: "me-4" },
+    ],
+  },
+  {
     id: "afraid",
     emoji: "😨",
     titleAr: "الخوف",
@@ -103,6 +114,18 @@ export const FEELINGS: Feeling[] = [
         text: "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ",
         source: "صحيح مسلم 2654",
       },
+    ],
+  },
+  {
+    id: "guilty",
+    emoji: "😞",
+    titleAr: "الذنب والندم",
+    titleEn: "Guilty & regretful",
+    verses: ["39:53", "4:110", "3:135", "20:82"],
+    duas: [
+      { categoryId: "morning", zikrId: "me-3" },
+      { categoryId: "salah", zikrId: "sp-14" },
+      { categoryId: "daily-misc", zikrId: "dm-7" },
     ],
   },
   {
