@@ -9,7 +9,11 @@
  *   - src/data/feelingsData.ts — the `verses: [...]` arrays ("13:28", "94:5-6")
  *   - Tanzil "Uthmani" text, "Text (with aya numbers)" format — one
  *     `sura|aya|text` line per verse plus a `#` copyright block. Download from
- *     https://tanzil.net/download/ (Quran type: Uthmani).
+ *     https://tanzil.net/download/ (Quran type: Uthmani) with pause marks,
+ *     sajdah signs, rub-el-hizb signs, superscript alef and tatweel all ticked
+ *     — the committed text uses that variant, and other options change the
+ *     text of every verse, not just new ones. Direct link:
+ *     https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true&marks=true&sajdah=true&rub=true&alef=true&tatweel=true
  *
  * Output:
  *   src/data/feelingsVerses.generated.ts — FEELING_VERSES[key] = { text }

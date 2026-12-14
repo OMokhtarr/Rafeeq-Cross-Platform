@@ -45,7 +45,7 @@ export const FEELINGS: Feeling[] = [
     emoji: "😟",
     titleAr: "القلق",
     titleEn: "Anxious",
-    verses: ["13:28", "65:2-3", "2:286"],
+    verses: ["13:28", "65:3", "2:286"],
     duas: [
       { categoryId: "distress", zikrId: "ds-5" },
       { categoryId: "distress", zikrId: "ds-1" },
@@ -81,7 +81,7 @@ export const FEELINGS: Feeling[] = [
     emoji: "😕",
     titleAr: "الحيرة",
     titleEn: "Confused",
-    verses: ["65:2", "2:216", "3:159"],
+    verses: ["28:22", "2:216", "3:159"],
     duas: [
       { categoryId: "istikhara", zikrId: "is-1" },
       { text: "اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي", source: "صحيح مسلم 2725" },
@@ -96,7 +96,7 @@ export const FEELINGS: Feeling[] = [
     duas: [
       {
         text: "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
-        note: "كان أكثر دعاء النبي ﷺ",
+        note: "كان النبي ﷺ يُكثر أن يقوله",
         source: "صحيح الترمذي 2140",
       },
       {
@@ -112,6 +112,7 @@ export const FEELINGS: Feeling[] = [
     titleEn: "Sick",
     verses: ["26:80", "17:82", "21:83-84"],
     duas: [
+      { categoryId: "illness", zikrId: "il-6" },
       { categoryId: "illness", zikrId: "il-7" },
       { categoryId: "illness", zikrId: "il-1" },
       { categoryId: "illness", zikrId: "il-2" },
