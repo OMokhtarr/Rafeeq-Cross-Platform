@@ -1759,6 +1759,20 @@
     --padding-end: max(var(--safe-inset-left), var(--safe-inset-right));
   }
 
+  /* App.css caps every ion-content's scroll part at the phone page width
+     (--max-width-mobile) so portrait pages centre on wide screens. Sideways,
+     that cap left the page a narrow column between two black bands — the
+     whole point of rotating is the full width, so lift it here. */
+  .mushaf-ion-content::part(scroll) {
+    max-width: none;
+  }
+
+  /* …but the title pill would then stretch into a long bar across the whole
+     toolbar; keep it the size it is in portrait. */
+  .toolbar-center-pill {
+    max-width: 440px;
+  }
+
   /* Keeps the padding bands under the toolbar and bottom nav from the base
      rule, so the first and last lines can always scroll clear of them. */
   .mushaf-content {
