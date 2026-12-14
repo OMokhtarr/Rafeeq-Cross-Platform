@@ -45,11 +45,22 @@ export const FEELINGS: Feeling[] = [
     emoji: "😟",
     titleAr: "القلق",
     titleEn: "Anxious",
-    verses: ["13:28", "65:2-3", "2:286"],
+    verses: ["13:28", "65:3", "2:286"],
     duas: [
       { categoryId: "distress", zikrId: "ds-5" },
       { categoryId: "distress", zikrId: "ds-1" },
       { categoryId: "distress", zikrId: "ds-10" },
+    ],
+  },
+  {
+    id: "lonely",
+    emoji: "🥺",
+    titleAr: "الوحدة",
+    titleEn: "Lonely",
+    verses: ["2:186", "50:16", "21:89-90"],
+    duas: [
+      { categoryId: "distress", zikrId: "ds-4" },
+      { categoryId: "morning", zikrId: "me-4" },
     ],
   },
   {
@@ -81,7 +92,7 @@ export const FEELINGS: Feeling[] = [
     emoji: "😕",
     titleAr: "الحيرة",
     titleEn: "Confused",
-    verses: ["65:2", "2:216", "3:159"],
+    verses: ["28:22", "2:216", "3:159"],
     duas: [
       { categoryId: "istikhara", zikrId: "is-1" },
       { text: "اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي", source: "صحيح مسلم 2725" },
@@ -96,7 +107,7 @@ export const FEELINGS: Feeling[] = [
     duas: [
       {
         text: "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
-        note: "كان أكثر دعاء النبي ﷺ",
+        note: "كان النبي ﷺ يُكثر أن يقوله",
         source: "صحيح الترمذي 2140",
       },
       {
@@ -106,12 +117,25 @@ export const FEELINGS: Feeling[] = [
     ],
   },
   {
+    id: "guilty",
+    emoji: "😞",
+    titleAr: "الذنب والندم",
+    titleEn: "Guilty & regretful",
+    verses: ["39:53", "4:110", "3:135", "20:82"],
+    duas: [
+      { categoryId: "morning", zikrId: "me-3" },
+      { categoryId: "salah", zikrId: "sp-14" },
+      { categoryId: "daily-misc", zikrId: "dm-7" },
+    ],
+  },
+  {
     id: "sick",
     emoji: "🤒",
     titleAr: "المرض والرقية",
     titleEn: "Sick",
     verses: ["26:80", "17:82", "21:83-84"],
     duas: [
+      { categoryId: "illness", zikrId: "il-6" },
       { categoryId: "illness", zikrId: "il-7" },
       { categoryId: "illness", zikrId: "il-1" },
       { categoryId: "illness", zikrId: "il-2" },

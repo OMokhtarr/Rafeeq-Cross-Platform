@@ -15,10 +15,12 @@ import {
 const IDS = [
   "sad",
   "anxious",
+  "lonely",
   "afraid",
   "angry",
   "confused",
   "weak-faith",
+  "guilty",
   "sick",
   "impatient",
   "happy",
@@ -27,7 +29,7 @@ const IDS = [
   "lazy",
 ];
 
-test("exactly the 12 feelings, in order, url-safe", () => {
+test("exactly the 14 feelings, in order, url-safe", () => {
   expect(FEELINGS.map((f) => f.id)).toEqual(IDS);
   FEELINGS.forEach((f) => expect(f.id).toMatch(/^[a-z]+(-[a-z]+)*$/));
 });

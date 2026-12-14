@@ -32,7 +32,7 @@ patterns.
 3. Verse text comes only from the generator output; the mushaf page comes from the app's `PAGE_STARTS` table (`estimatePageForVerse`).
 4. Each feeling has ≥ 1 verse and ≥ 1 dua (enforced by test); target 2–4 of each.
 
-## The 12 feelings
+## The feelings (12 at launch, 14 since Dec 2026)
 
 `♻ cat/id` = reused from `azkarData.ts` (category id / zikr id).
 **New** = not in the book; source cited, owner verifies.
@@ -40,10 +40,10 @@ patterns.
 | # | id | Emoji | Arabic | English | Verses | Duas |
 |---|---|---|---|---|---|---|
 | 1 | `sad` | 😢 | الحزن والهم | Sad & worried | 9:40, 12:86, 94:5-6, 3:139 | ♻ distress/ds-8, ♻ distress/mo-9, ♻ distress/ds-2, ♻ distress/ds-4 |
-| 2 | `anxious` | 😟 | القلق | Anxious | 13:28, 65:2-3, 2:286 | ♻ distress/ds-5, ♻ distress/ds-1, ♻ distress/ds-10 |
+| 2 | `anxious` | 😟 | القلق | Anxious | 13:28, 65:3, 2:286 | ♻ distress/ds-5, ♻ distress/ds-1, ♻ distress/ds-10 |
 | 3 | `afraid` | 😨 | الخوف | Afraid | 3:173, 20:46, 9:51 | ♻ fear/fe-1, ♻ fear/fe-2, ♻ fear/fe-3, ♻ morning/me-6 |
 | 4 | `angry` | 😠 | الغضب | Angry | 3:134, 42:37, 7:200 | ♻ sneezing/sn-4, ♻ salah/sp-19 (contains «…كلمة الحق في الرضا والغضب…») |
-| 5 | `confused` | 😕 | الحيرة | Confused | 65:2, 2:216, 3:159 | ♻ istikhara/is-1; **New** «اللهم اهدني وسددني» (مسلم 2725) |
+| 5 | `confused` | 😕 | الحيرة | Confused | 28:22, 2:216, 3:159 | ♻ istikhara/is-1; **New** «اللهم اهدني وسددني» (مسلم 2725) |
 | 6 | `weak-faith` | 😔 | ضعف الإيمان | Weak faith | 57:16, 8:2, 3:8 | **New** «يا مقلب القلوب ثبت قلبي على دينك» (صحيح الترمذي 2140); **New** «اللهم مصرف القلوب صرف قلوبنا على طاعتك» (مسلم 2654) |
 | 7 | `sick` | 🤒 | المرض والرقية | Sick | 26:80, 17:82, 21:83-84 | ♻ a selection from `illness` (il-*) — chosen during content drafting |
 | 8 | `impatient` | 😤 | نفاد الصبر | Impatient | 2:153, 2:155-157, 39:10, 16:127 | ♻ funeral/fn-1 (إنا لله وإنا إليه راجعون، اللهم أجرني في مصيبتي…) |
@@ -51,6 +51,10 @@ patterns.
 | 10 | `content` | 😌 | الرضا والطمأنينة | Content & at peace | 89:27-30, 98:8, 9:59 | ♻ morning/mo-1, ♻ salah/sp-19 (contains «…الرضا بعد القضاء…») |
 | 11 | `love` | 🥰 | الحب | Love | 3:31, 2:165, 30:21 | **New** «اللهم إني أسألك حبك وحب من يحبك…» (صحيح الترمذي 3235); **New** «إني أحبك في الله» + reply «أحبك الذي أحببتني له» (صحيح أبي داود 5125) |
 | 12 | `lazy` | 😩 | الكسل والضعف | Lazy & low | 29:69, 94:7-8, 3:139 | ♻ distress/mo-9, ♻ distress/ds-10; **New** «اللهم إني أعوذ بك من العجز والكسل…» (مسلم 2722) |
+| 13 | `lonely` | 🥺 | الوحدة | Lonely | 2:186, 50:16, 21:89-90 | ♻ distress/ds-4, ♻ morning/me-4 (الصحيحة 227) |
+| 14 | `guilty` | 😞 | الذنب والندم | Guilty & regretful | 39:53, 4:110, 3:135, 20:82 | ♻ morning/me-3, ♻ salah/sp-14, ♻ daily-misc/dm-7 |
+
+Dec 2026 content review (checked against classical sources via Qaf): 65:2 dropped — the full ayah opens with the divorce ruling; anxious keeps 65:3, confused gets 28:22. Grid order puts `lonely` after `anxious` and `guilty` after `weak-faith`; verses that open mid-sentence (18:24, 25:70) were rejected for the same reason.
 
 `salah/sp-19` (صحيح النسائي 1304, «اللهم بعلمك الغيب…») is shown in full for both
 `angry` and `content`; the feeling-specific phrase is not excerpted.
@@ -63,7 +67,7 @@ Grid order = table order. Future candidate (not in v1): 😞 `guilty` / الذن
 
 | File | Role |
 |---|---|
-| `src/data/feelingsData.ts` | Hand-authored: the 12 feelings, verse refs, dua entries |
+| `src/data/feelingsData.ts` | Hand-authored: the feelings, verse refs, dua entries |
 | `src/data/feelingsVerses.generated.ts` | Script output: `Record<verseKey, { text }>`, headed by Tanzil's copyright block |
 | `scripts/generate-feeling-verses.mjs` | Reads refs from `feelingsData.ts`, copies their text from a Tanzil Uthmani dump, writes the generated file |
 | `src/app/features/feelings/Feelings.tsx` | Grid + detail page (one component, two routes — same pattern as `Azkar.tsx`) |
