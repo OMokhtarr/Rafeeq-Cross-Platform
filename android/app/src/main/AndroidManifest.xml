@@ -209,10 +209,8 @@
         <!-- The daily widgets (widgets/DailyWidgets.kt): verse of the day,
              Hifz streak, morning/evening azkar and the worship tracker.
              Exported like the prayer widgets, or they never appear in the
-             launcher's picker. Each declares only APPWIDGET_UPDATE, except
-             the tracker, whose cells send TRACKER_TICK back to it (declared
-             for the same reason the strip declares its arrows: without it
-             the tick reached the provider only while the app was running). -->
+             launcher's picker. Each declares only APPWIDGET_UPDATE;
+             the tracker's ticks go to TrackerTickReceiver below. -->
         <receiver
             android:name=".widgets.VerseOfDayWidget"
             android:label="@string/verse_widget_label"
@@ -255,12 +253,18 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.rafeeq.quranquiz.widgets.TRACKER_TICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tracker_info" />
         </receiver>
+
+        <!-- Ticks made on the tracker widget. Not exported, so no other app
+             can write to the user's tracker; the cells reach it through
+             explicit PendingIntents, which need no intent-filter. -->
+        <receiver
+            android:name=".widgets.TrackerTickReceiver"
+            android:exported="false" />
 
         <!-- The daily widgets' shared refresh alarm. Only AlarmManager sends
              to it, through an explicit PendingIntent, so it is not exported. -->
