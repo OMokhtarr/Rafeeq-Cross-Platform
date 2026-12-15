@@ -58,11 +58,11 @@ it("renders nothing while closed and does not take Back", () => {
 it("offers Google, and Apple only when Apple sign-in is on", () => {
   mount(true, false);
   expect(button("المتابعة عبر Google")).toBeDefined();
-  expect(button("المتابعة عبر Apple")).toBeUndefined();
+  expect(button("الاستمرار باستخدام Apple")).toBeUndefined();
   act(() => root.unmount());
   host.remove();
   mount(true, true);
-  expect(button("المتابعة عبر Apple")).toBeDefined();
+  expect(button("الاستمرار باستخدام Apple")).toBeDefined();
 });
 
 it("signs in with the tapped provider", async () => {
@@ -70,7 +70,7 @@ it("signs in with the tapped provider", async () => {
   mount(true, true);
   await act(async () => button("المتابعة عبر Google")!.click());
   expect(signIn).toHaveBeenCalledWith("google");
-  await act(async () => button("المتابعة عبر Apple")!.click());
+  await act(async () => button("الاستمرار باستخدام Apple")!.click());
   expect(signIn).toHaveBeenCalledWith("apple");
   expect(mockPresentToast).not.toHaveBeenCalled();
   expect(closeSignIn).not.toHaveBeenCalled();

@@ -1,7 +1,8 @@
 # Apple TODO
 
 Everything needed to ship Rafeeq on iPhone. Nothing here blocks the Android
-release. There is no `ios/` project yet. Capacitor 8 targets iOS 15+. Store
+release. The `ios/` project exists (iPhone only, iOS 15.4+)
+but has never been compiled or run on a phone. Store
 detail lives in `PLAY-CONSOLE-PREP.md` §6 ("iPhone").
 
 ## 0. How iOS gets built here (no Mac)
@@ -66,6 +67,10 @@ Start these first; they have waiting times.
 - [x] **Version** (done 2026-12-13): set `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`
       to the Android `versionName` (currently 1.1.0). The build number is
       set by Codemagic on each upload.
+- [x] **iPhone only** (done 2026-12-15): `TARGETED_DEVICE_FAMILY = 1`, so no iPad
+      layout or iPad screenshots are needed. iPads can still install the app
+      and run it as an iPhone app. Adding iPad later is easy; Apple doesn't
+      let an app drop it once released.
 - [x] **Icons and splash** (done 2026-12-13): generate the iOS set with `@capacitor/assets`
       (runs on Windows). The App Store icon must have no transparency.
       Made from `assets/icon.png` with the same defaults as Android (white
@@ -122,9 +127,10 @@ All as text edits (see §0). All done 2026-12-13.
         Codemagic `rafeeq_env` group (the iOS build stops without it);
       - add it to the Supabase Google provider's client ids, next to the Web
         client id.
-- [ ] **Apple button**: check the glyph and proportions in `SignInSheet`
-      against Apple's official assets (or use the native button). Apple
-      rejects a hand-drawn logo under its Human Interface Guidelines.
+- [x] **Apple button** (done 2026-12-15): `SignInSheet` uses Apple's own logo file
+      (the "medium" one in Sign in with Apple JS) at the button's full height,
+      with the title at 43% of that height in the system font and Apple's own
+      Arabic wording. Device check: both titles fit on the narrowest iPhone.
 - [ ] Optional: `REACT_APP_APPLE_SIGNIN=on` shows Apple on Android too (iOS
       always shows it). Known limit: Apple accounts created through the
       Android web flow have no stored Apple token, so deletion can't revoke
@@ -149,15 +155,16 @@ All as text edits (see §0). All done 2026-12-13.
 
 These are native Kotlin on Android (`android/app/src/main/java/com/rafeeq/`)
 or behind `getPlatform() === "android"` checks; none of it exists on iOS.
-Proposed scope: ship the core app first, add native extras in later updates.
+Scope (owner, 2026-12-15): nothing is left for after the first release.
 
 | Android feature | iOS equivalent | First release? |
 |---|---|---|
-| Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work | No, later |
-| Ringing prayer alarms (`prayer/AlarmRing*`) | No equivalent; AlarmKit (iOS 26+) is the nearest, else a notification with a ≤30 s sound | No, notifications instead (or nothing) |
+| Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work. Adding the entitlement before Apple grants it breaks signing | **Not built.** In the first release (owner, 2026-12-15), so the release waits for Apple's approval |
+| Ringing prayer alarms (`prayer/AlarmRing*`) | No equivalent; AlarmKit (iOS 26+) is the nearest, else a notification with a ≤30 s sound | **Not built.** In the first release (owner, 2026-12-15) |
 | Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | **Done in JS:** `ios-reminders.ts` books them as local notifications (`@capacitor/local-notifications` 8.x) with the Android timing rules and wording, the next 64 at most (iOS's pending limit, about a week with everything on), re-booked on every launch, return to the app, and change of setting, location or language. Taps open the same `rafeeq://` pages. Someone who doesn't open the app for that long stops getting reminders until they do. Check on the iPhone: permission prompt, delivery with the app closed, tap routing, Arabic text | Yes; device check pending |
-| Prayer home-screen widgets (`PrayerWidget*`) | WidgetKit, in Swift, with an App Group to share data | No, later |
-| Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads |
+| Home-screen widgets: prayer (`PrayerWidget*`), verse of the day, Hifz streak, tracker, azkar (`widgets/`) | WidgetKit, in Swift, with an App Group to share data. Ticking a prayer on the widget itself needs iOS 17+ | **Not built.** In the first release (owner, 2026-12-15) |
+| App icon shortcuts (`xml/shortcuts.xml`) | **Done 2026-12-15:** `UIApplicationShortcutItems` in Info.plist, opened by `SceneDelegate.swift`; `app-shortcuts.test.ts` keeps them the same as Android's. Check on the iPhone: each one with the app closed and with it open, and the Arabic names | Yes; device check pending |
+| Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads. CarPlay needs a native player, since the car can start the app without its web page |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
 | Prayer page: times, location, settings, Qibla bearing (`RafeeqPrayer` plugin: `PrayerTimesEngine.kt`, `QiblaEngine.kt`) | **Done in JS:** `prayer-engine.ts` (`adhan` npm, same rules as adhan-java; declination from `magvar`, WMM2025) over settings in `prayer-local.ts` (localStorage); `prayerBackend()` picks native on Android, JS on iOS. The Worship Tracker and azkar times follow, since they read the same service. Check on the iPhone: location prompt, times against a local timetable, compass | Yes; device check pending |
 | Place name over the prayer page (`PlaceNameResolver.kt`, Android Geocoder) | **Done:** Apple's CLGeocoder through `@capgo/nativegeocoder` (loaded only on iOS), English + Arabic, kept within 5 km like Android (`prayer-times.service.ts`, `prayer-local.ts`). The plugin is MPL-2.0: fine unmodified; credit it if an open-source licences screen is ever added | Yes; device check pending |
@@ -238,7 +245,6 @@ Checks that apply whatever the scope:
       RevenueCat reviewer account already has lifetime Pro); in-app account
       deletion is in Account (Guideline 5.1.1(v)); explain what the
       microphone is for.
-- [ ] Screenshots (6.9" iPhone required; iPad too unless the app is set
-      iPhone-only), listing text (English + Arabic), age rating.
+- [ ] Screenshots (6.9" iPhone; no iPad set, the app is iPhone-only), listing text (English + Arabic), age rating.
 - [ ] **Release notes**: add iOS "What's New" alongside `RELEASE-NOTES.md`
       for each App Store version.

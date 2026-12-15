@@ -1656,7 +1656,7 @@ const ar: AppStrings = {
     signInTitle: "سجّل الدخول للاشتراك",
     signInWhy: "يبقى اشتراكك مع حسابك",
     continueGoogle: "المتابعة عبر Google",
-    continueApple: "المتابعة عبر Apple",
+    continueApple: "الاستمرار باستخدام Apple",
     close: "إغلاق",
     signInFailed: "تعذّر تسجيل الدخول، حاول مرة أخرى",
     signIn: "تسجيل الدخول",
