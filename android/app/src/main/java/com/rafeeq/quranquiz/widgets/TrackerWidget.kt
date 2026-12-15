@@ -3,6 +3,7 @@ package com.rafeeq.quranquiz.widgets
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -16,8 +17,8 @@ import java.util.TimeZone
 /**
  * Worship tracker: today's five prayers, ticked from the home screen.
  *
- * Each prayer is a cell that sends a broadcast back here; the tick is queued
- * in [TrackerWidgetState] and shown at once, and the app writes it into the
+ * Each prayer is a cell that sends a broadcast to [TrackerTickReceiver]; the
+ * tick is queued in [TrackerWidgetState] and shown at once, and the app writes it into the
  * tracker the next time it opens. A broadcast per cell rather than Android
  * 12's checkbox views, so it works on every version the app supports.
  *
@@ -41,25 +42,12 @@ class TrackerWidget : AppWidgetProvider() {
 
     override fun onDisabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
 
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == ACTION_TICK) {
-            val day = intent.getStringExtra(EXTRA_DAY)
-            val item = intent.getStringExtra(EXTRA_ITEM)
-            if (day != null && item != null && item in TrackerWidgetState.PRAYERS) {
-                tick(ctx, day, item)
-            }
-            return
-        }
-        super.onReceive(ctx, intent)
-    }
-
     /** The views making up one prayer's cell. */
     private data class Cell(val root: Int, val mark: Int, val label: Int)
 
     companion object {
-        internal const val ACTION_TICK = "com.rafeeq.quranquiz.widgets.TRACKER_TICK"
-        private const val EXTRA_DAY = "day"
-        private const val EXTRA_ITEM = "item"
+        internal const val EXTRA_DAY = "day"
+        internal const val EXTRA_ITEM = "item"
 
         /** The tracker page's done fill (--wt-green-done, WorshipTracker.css). */
         private const val DONE_FILL = 0xFF103D21.toInt()
@@ -99,7 +87,7 @@ class TrackerWidget : AppWidgetProvider() {
          * a widget left showing last night's Isha past Fajr must tick the day
          * it shows, and the refresh at Fajr moves it on.
          */
-        private fun tick(ctx: Context, day: String, item: String) {
+        internal fun tick(ctx: Context, day: String, item: String) {
             val done = TrackerWidgetState.doneOn(
                 day,
                 TrackerWidgetState.loadSnapshot(ctx),
@@ -170,8 +158,7 @@ class TrackerWidget : AppWidgetProvider() {
                     PendingIntent.getBroadcast(
                         ctx,
                         requestCode,
-                        Intent(ctx, TrackerWidget::class.java).apply {
-                            action = ACTION_TICK
+                        Intent(ctx, TrackerTickReceiver::class.java).apply {
                             putExtra(EXTRA_DAY, day)
                             putExtra(EXTRA_ITEM, item)
                         },
@@ -185,5 +172,21 @@ class TrackerWidget : AppWidgetProvider() {
 
             mgr.updateAppWidget(widgetId, views)
         }
+    }
+}
+
+/**
+ * Receives a tap on a prayer's cell.
+ *
+ * Separate from [TrackerWidget] because a widget provider has to be exported,
+ * and an exported receiver would let any app on the phone write to the
+ * user's tracker. This one is not exported: only the cells' PendingIntents,
+ * which run as this app, can reach it, with the app open or closed.
+ */
+class TrackerTickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val day = intent.getStringExtra(TrackerWidget.EXTRA_DAY) ?: return
+        val item = intent.getStringExtra(TrackerWidget.EXTRA_ITEM) ?: return
+        if (item in TrackerWidgetState.PRAYERS) TrackerWidget.tick(context, day, item)
     }
 }

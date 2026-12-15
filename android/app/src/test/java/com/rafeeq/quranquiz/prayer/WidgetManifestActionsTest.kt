@@ -47,10 +47,19 @@ class WidgetManifestActionsTest {
         assertDeclared(PrayerWidgetProvider.ACTION_REVERT)
     }
 
-    /** A prayer ticked on the tracker widget with the app closed must still arrive. */
+    /**
+     * Ticks write to the user's tracker, so their receiver must be declared
+     * (or a tap does nothing) but closed to other apps.
+     */
     @Test
-    fun `the tracker widget's tick broadcast is declared`() {
-        assertDeclared(com.rafeeq.quranquiz.widgets.TrackerWidget.ACTION_TICK)
+    fun `the tracker widget's tick receiver is declared and not exported`() {
+        val start = text.indexOf("android:name=\".widgets.TrackerTickReceiver\"")
+        assertTrue("no receiver declared for TrackerTickReceiver", start >= 0)
+        val tag = text.substring(start, text.indexOf(">", start))
+        assertTrue(
+            "TrackerTickReceiver must not be exported",
+            tag.contains("android:exported=\"false\""),
+        )
     }
 
     /** The widget is useless without its own update action, and losing it
