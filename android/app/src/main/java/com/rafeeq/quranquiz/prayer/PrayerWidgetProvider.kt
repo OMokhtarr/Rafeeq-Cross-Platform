@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.widget.RemoteViews
 import com.rafeeq.quranquiz.R
+import com.rafeeq.quranquiz.widgets.DailyWidgets
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.time.chrono.HijrahDate
@@ -233,6 +234,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             // plugin all already do, and a new trigger gets all three widget
             // types without having to know they exist.
             PrayerTimetableWidgetProvider.refresh(ctx)
+
+            // And the daily widgets (verse, Hifz, azkar, tracker), for the
+            // same reason: a location, theme or language change, a reboot or
+            // a time-zone change reaches them without their own trigger.
+            DailyWidgets.refreshAll(ctx)
         }
 
         /**
@@ -479,7 +485,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             // between adhan and iqama, to the iqama — marked with a leading
             // minus so the two cannot be confused.
             val card = cards.getOrNull(shown)
-            if (card == null) {
+            // The Sunnah-fast card (name null) has no time to count down to.
+            if (card == null || card.name == null) {
                 views.setViewVisibility(R.id.widget_timer, android.view.View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_timer, android.view.View.VISIBLE)

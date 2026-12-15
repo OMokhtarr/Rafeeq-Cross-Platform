@@ -101,4 +101,58 @@
     <string name="media_prev_page">Previous page</string>
     <string name="media_next_page">Next page</string>
     <string name="media_repeat_page">Repeat page</string>
+    <!-- Daily widgets (widgets/). Device language, like the prayer widgets. -->
+    <string name="verse_widget_label">Verse of the day</string>
+    <string name="verse_widget_desc">A verse to reflect on, new each day at Fajr</string>
+    <string name="verse_widget_title">Verse of the day</string>
+    <!-- Picker preview only: 13:28, Tanzil's text verbatim (never translated). -->
+    <string name="verse_widget_preview_ref">Ar-Ra\'d 13:28</string>
+    <string name="verse_widget_preview_text" translatable="false">ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ (٢٨)</string>
+
+    <string name="hifz_widget_label">Hifz streak</string>
+    <string name="hifz_widget_desc">Your streak, today\'s session and where you stopped reading</string>
+    <string name="hifz_widget_title">Hifz streak</string>
+    <string name="hifz_widget_days">days in a row</string>
+    <string name="hifz_widget_done_today">Done today</string>
+    <string name="hifz_widget_keep_going">Today\'s hifz is waiting</string>
+    <string name="hifz_widget_start">Start a new streak today</string>
+    <string name="hifz_widget_no_plan">Set up a review plan</string>
+    <string name="hifz_widget_no_data">Open Rafeeq to see your streak</string>
+    <string name="hifz_widget_next_pages">Next: pages %1$s–%2$s</string>
+    <string name="hifz_widget_next_page">Next: page %1$s</string>
+    <string name="hifz_widget_continue">Continue · page %1$s</string>
+    <string name="hifz_widget_open_mushaf">Open the Mushaf</string>
+
+    <string name="azkar_widget_label">Morning and evening azkar</string>
+    <string name="azkar_widget_desc">Morning azkar from Fajr, evening azkar from Asr</string>
+    <string name="azkar_widget_morning">Morning azkar</string>
+    <string name="azkar_widget_evening">Evening azkar</string>
+    <string name="azkar_widget_until_asr">Until Asr · %1$s</string>
+    <string name="azkar_widget_until_fajr">Until Fajr · %1$s</string>
+    <string name="azkar_widget_tap">Tap to read</string>
+
+    <string name="tracker_widget_label">Worship tracker</string>
+    <string name="tracker_widget_desc">Tick today\'s prayers from your home screen</string>
+
+    <!-- App-icon shortcuts (xml/shortcuts.xml). Short labels stay under ten characters. -->
+    <string name="shortcut_read_short">Read</string>
+    <string name="shortcut_read_long">Continue reading</string>
+    <string name="shortcut_hifz_short">Hifz</string>
+    <string name="shortcut_hifz_long">Hifz review</string>
+    <string name="shortcut_azkar_short">Azkar</string>
+    <string name="shortcut_azkar_long">Azkar</string>
+    <string name="shortcut_prayer_short">Prayers</string>
+    <string name="shortcut_prayer_long">Prayer times</string>
+
+    <!-- The prayer strip's Sunnah-fast card (PrayerDeck.fastingCard): short,
+         the card is sized for a prayer name. -->
+    <string name="fast_card_monday">Monday fast</string>
+    <string name="fast_card_thursday">Thursday fast</string>
+    <string name="fast_card_white_days">White Days</string>
+    <string name="fast_card_arafah">Arafah</string>
+    <string name="fast_card_ashura">Ashura</string>
+    <string name="fast_card_tasua">Tasu\'a</string>
+    <string name="fast_card_shawwal">Six of Shawwal</string>
+    <string name="fast_card_today">Today</string>
+    <string name="fast_card_tomorrow">Tomorrow</string>
 </resources>

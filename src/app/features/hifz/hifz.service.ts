@@ -20,6 +20,7 @@ import {
   settleFreezes,
   earnFreezes,
   wasFrozen,
+  freezeCount,
 } from "../../core/services/storage/streak-freeze.service";
 
 const STORAGE_KEY = "rafiq_hifz_v2";
@@ -927,6 +928,56 @@ function allStreakDates(sessions: PlanSession[]): Set<string> {
  */
 export function computeStreakPersistent(sessions: PlanSession[]): number {
   return streakFromDateSet(allStreakDates(sessions));
+}
+
+/** What the Android Hifz streak widget is sent (widget-bridge.ts → HifzWidgetState.kt). */
+export interface HifzWidgetSnapshot {
+  /** The run of days ending at `lastActive`, not at today: the widget works out today itself. */
+  streak: number;
+  /** The newest day up to today that counts toward the streak, or null. */
+  lastActive: string | null;
+  /** Freezes available to bridge missed days. */
+  freezes: number;
+  hasPlan: boolean;
+  /** The next unfinished session's pages. */
+  next: { from: number; to: number } | null;
+}
+
+/**
+ * The streak as the home-screen widget needs it.
+ *
+ * The widget cannot run computeStreakPersistent: it has no WebView, and it
+ * has to keep counting after the app is closed, when "today" moves on. So it
+ * is sent the run up to the last active day, plus the freezes, and applies
+ * the app's rules from there (HifzWidgetState.evaluate).
+ */
+export function hifzWidgetSnapshot(plan: HifzPlan | null): HifzWidgetSnapshot {
+  const sessions = plan?.sessions ?? [];
+  const dates = allStreakDates(sessions);
+  const today = todayStr();
+  const lastActive =
+    Array.from(dates)
+      .filter((d) => d <= today)
+      .sort()
+      .pop() ?? null;
+
+  let streak = 0;
+  if (lastActive) {
+    const d = new Date(`${lastActive}T00:00:00`);
+    while (dates.has(localDateStr(d))) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+  }
+
+  const next = sessions.find((s) => !s.done);
+  return {
+    streak,
+    lastActive,
+    freezes: freezeCount("hifz"),
+    hasPlan: plan !== null,
+    next: next ? { from: next.fromPage, to: next.toPage } : null,
+  };
 }
 
 /**

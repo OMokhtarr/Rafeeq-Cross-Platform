@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tracker widget cell. Transparent until a prayer is done, when
+     TrackerWidget tints it the tracker page's done green. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#00000000" />
+    <corners android:radius="12dp" />
+</shape>

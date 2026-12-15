@@ -297,4 +297,41 @@ class PrayerDeckTest {
     fun `an empty deck opens at zero`() {
         assertEquals(0, PrayerDeck.initialIndex(emptyList()))
     }
+
+    // 2026-12-14 is a Monday (5 Rajab 1448), 2026-12-17 a Thursday (8 Rajab);
+    // the 15th and 16th are neither, and none of them is a White Day.
+
+    @Test
+    fun `the fast card shows today's fast until Maghrib, then tomorrow's`() {
+        val monday = java.time.LocalDate.of(2026, 12, 14)
+        val maghrib = Date(10 * hour)
+        assertEquals(
+            FastingOccasion.MONDAY to true,
+            PrayerDeck.fastingOccasion(monday, Date(9 * hour), maghrib),
+        )
+        // After Maghrib on Monday, Tuesday is no fast day: no card.
+        assertNull(PrayerDeck.fastingOccasion(monday, Date(11 * hour), maghrib))
+    }
+
+    @Test
+    fun `the evening before a fast announces tomorrow`() {
+        val wednesday = java.time.LocalDate.of(2026, 12, 16)
+        assertEquals(
+            FastingOccasion.THURSDAY to false,
+            PrayerDeck.fastingOccasion(wednesday, Date(11 * hour), Date(10 * hour)),
+        )
+        // Before Maghrib on Wednesday, today is no fast day, so tomorrow's
+        // Thursday shows already.
+        assertEquals(
+            FastingOccasion.THURSDAY to false,
+            PrayerDeck.fastingOccasion(wednesday, Date(9 * hour), Date(10 * hour)),
+        )
+    }
+
+    @Test
+    fun `the fast card is never the one the deck opens on`() {
+        val prayer = PrayerDeck.Card(PrayerName.ISHA, "Isha", "7:00", 10 * hour, toIqama = false)
+        val fast = PrayerDeck.Card(null, "Monday fast", "Tomorrow", Long.MAX_VALUE, toIqama = false)
+        assertEquals(0, PrayerDeck.initialIndex(listOf(prayer, fast)))
+    }
 }

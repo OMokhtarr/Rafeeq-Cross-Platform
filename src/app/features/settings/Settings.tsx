@@ -56,6 +56,7 @@ import { Switch } from "../../shared/components/controls/Switch";
 import { useStreakReminder } from "../hifz/useStreakReminder";
 import { StreakReminderTime } from "../hifz/StreakReminderRow";
 import "./Settings.css";
+import WidgetsSection from "./WidgetsSection";
 
 /** The "Offline content" section is a diagnostics readout: content sync runs
  *  on its own (useContentSync, once a day on launch/resume), so release builds
@@ -860,6 +861,9 @@ const Settings: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {/* ── Home-screen widgets (Android) ── */}
+            <WidgetsSection />
 
             {/* ── Tours & tips ── */}
             <div className="settings-section" {...tourAttr("settings.tours")}>

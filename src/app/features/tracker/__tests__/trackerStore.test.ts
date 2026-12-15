@@ -1,4 +1,4 @@
-import { loadDays, toggleItem, loadSettings, saveSettings, ensureSince } from "../trackerStore";
+import { loadDays, toggleItem, setItemDone, loadSettings, saveSettings, ensureSince } from "../trackerStore";
 
 beforeEach(() => localStorage.clear());
 
@@ -48,5 +48,16 @@ describe("since", () => {
   it("replaces a malformed value", () => {
     localStorage.setItem("rafeeq.tracker.since", "garbage");
     expect(ensureSince("2026-09-26")).toBe("2026-09-26");
+  });
+});
+
+describe("setItemDone", () => {
+  it("sets a state outright, so applying it twice changes nothing", () => {
+    setItemDone("2026-12-14", "fajr", true);
+    setItemDone("2026-12-14", "fajr", true);
+    expect(loadDays()["2026-12-14"]).toEqual(["fajr"]);
+    setItemDone("2026-12-14", "fajr", false);
+    setItemDone("2026-12-14", "fajr", false);
+    expect(loadDays()["2026-12-14"]).toEqual([]);
   });
 });

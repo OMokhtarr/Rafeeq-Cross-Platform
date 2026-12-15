@@ -51,14 +51,7 @@ import { useProGate } from "../subscription/useProGate";
 import { useReciteMicError } from "../subscription/useReciteMicError";
 import ProBadge from "../subscription/ProBadge";
 import "./PageViewer.css";
-
-// ─── Last-page persistence ────────────────────────────────────────────────────
-const LAST_PAGE_KEY = "rafiq_last_page_v1";
-function saveLastPage(page: number) {
-  try {
-    localStorage.setItem(LAST_PAGE_KEY, String(page));
-  } catch {}
-}
+import { loadLastPage, saveLastPage } from "./lastPage";
 
 /**
  * Scrolls the page so the highlighted words are on screen, if the page scrolls
@@ -92,15 +85,6 @@ function keepHighlightInView(container: HTMLElement): void {
 
 // Time a page must stay visible before it counts as "read" for Hifz progress.
 const HIFZ_READ_DWELL_MS = 30_000;
-function loadLastPage(): number | null {
-  try {
-    const raw = localStorage.getItem(LAST_PAGE_KEY);
-    const n = raw ? parseInt(raw, 10) : NaN;
-    return Number.isFinite(n) && n >= 1 && n <= 604 ? n : null;
-  } catch {
-    return null;
-  }
-}
 
 // ─── Settings helpers ─────────────────────────────────────────────────────────
 const SETTINGS_KEY = "rafiq_settings_v1";

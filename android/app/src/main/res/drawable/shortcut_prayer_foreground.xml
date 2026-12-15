@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foreground of the "prayer" app-icon shortcut (xml/shortcuts.xml): the
+     same glyph the widgets use, in the app's gold, inside the adaptive icon's
+     safe zone (a 24-unit glyph scaled to 54 of the 108 units). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="27"
+        android:translateY="27"
+        android:scaleX="2.25"
+        android:scaleY="2.25">
+        <path
+            android:fillColor="#D4B48C"
+            android:pathData="M12.3,2.1a9.9,9.9 0,1 0,9.6 12.4A7.7,7.7 0,0 1,12.3 2.1z" />
+    </group>
+</vector>

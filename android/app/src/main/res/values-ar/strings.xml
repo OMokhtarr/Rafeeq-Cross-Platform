@@ -94,4 +94,55 @@
     <string name="media_prev_page">الصفحة السابقة</string>
     <string name="media_next_page">الصفحة التالية</string>
     <string name="media_repeat_page">تكرار الصفحة</string>
+    <!-- الأدوات اليومية (widgets/). بلغة الجهاز، مثل أدوات المواقيت. -->
+    <string name="verse_widget_label">آية اليوم</string>
+    <string name="verse_widget_desc">آية للتدبّر، تتجدّد كل يوم عند الفجر</string>
+    <string name="verse_widget_title">آية اليوم</string>
+    <string name="verse_widget_preview_ref">الرعد · ٢٨</string>
+
+    <string name="hifz_widget_label">سلسلة المواظبة</string>
+    <string name="hifz_widget_desc">سلسلتك، ومراجعة اليوم، وأين توقفت في القراءة</string>
+    <string name="hifz_widget_title">سلسلة المواظبة</string>
+    <string name="hifz_widget_days">يوم متتالي</string>
+    <string name="hifz_widget_done_today">تمّت مراجعة اليوم</string>
+    <string name="hifz_widget_keep_going">مراجعة اليوم بانتظارك</string>
+    <string name="hifz_widget_start">ابدأ سلسلة جديدة اليوم</string>
+    <string name="hifz_widget_no_plan">أنشئ خطة المراجعة</string>
+    <string name="hifz_widget_no_data">افتح رفيق لعرض سلسلتك</string>
+    <string name="hifz_widget_next_pages">التالي: الصفحات %1$s–%2$s</string>
+    <string name="hifz_widget_next_page">التالي: صفحة %1$s</string>
+    <string name="hifz_widget_continue">متابعة القراءة · صفحة %1$s</string>
+    <string name="hifz_widget_open_mushaf">افتح المصحف</string>
+
+    <string name="azkar_widget_label">أذكار الصباح والمساء</string>
+    <string name="azkar_widget_desc">أذكار الصباح من الفجر، وأذكار المساء من العصر</string>
+    <string name="azkar_widget_morning">أذكار الصباح</string>
+    <string name="azkar_widget_evening">أذكار المساء</string>
+    <string name="azkar_widget_until_asr">حتى العصر · %1$s</string>
+    <string name="azkar_widget_until_fajr">حتى الفجر · %1$s</string>
+    <string name="azkar_widget_tap">اضغط للقراءة</string>
+
+    <string name="tracker_widget_label">متابعة العبادات</string>
+    <string name="tracker_widget_desc">سجّل صلوات اليوم من الشاشة الرئيسية</string>
+
+    <!-- اختصارات أيقونة التطبيق (xml/shortcuts.xml). -->
+    <string name="shortcut_read_short">اقرأ</string>
+    <string name="shortcut_read_long">متابعة القراءة</string>
+    <string name="shortcut_hifz_short">الحفظ</string>
+    <string name="shortcut_hifz_long">خطة المراجعة</string>
+    <string name="shortcut_azkar_short">الأذكار</string>
+    <string name="shortcut_azkar_long">الأذكار</string>
+    <string name="shortcut_prayer_short">المواقيت</string>
+    <string name="shortcut_prayer_long">مواقيت الصلاة</string>
+
+    <!-- بطاقة صيام السنة في شريط المواقيت (PrayerDeck.fastingCard). -->
+    <string name="fast_card_monday">صيام الاثنين</string>
+    <string name="fast_card_thursday">صيام الخميس</string>
+    <string name="fast_card_white_days">الأيام البيض</string>
+    <string name="fast_card_arafah">يوم عرفة</string>
+    <string name="fast_card_ashura">عاشوراء</string>
+    <string name="fast_card_tasua">تاسوعاء</string>
+    <string name="fast_card_shawwal">ست من شوال</string>
+    <string name="fast_card_today">اليوم</string>
+    <string name="fast_card_tomorrow">غدًا</string>
 </resources>

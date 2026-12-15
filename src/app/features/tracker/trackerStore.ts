@@ -39,9 +39,20 @@ export function loadDays(): Record<string, ItemId[]> {
 }
 
 export function toggleItem(dayKey: string, id: ItemId): Record<string, ItemId[]> {
+  const current = loadDays()[dayKey] ?? [];
+  return setItemDone(dayKey, id, !current.includes(id));
+}
+
+/**
+ * Sets an item's state outright rather than flipping it. For ticks made on
+ * the home-screen widget, which arrive as "done" / "not done": applying one
+ * twice must not undo it.
+ */
+export function setItemDone(dayKey: string, id: ItemId, done: boolean): Record<string, ItemId[]> {
   const days = loadDays();
   const current = days[dayKey] ?? [];
-  days[dayKey] = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+  if (current.includes(id) === done) return days;
+  days[dayKey] = done ? [...current, id] : current.filter((x) => x !== id);
   try {
     localStorage.setItem(DAYS_KEY, JSON.stringify(days));
   } catch {

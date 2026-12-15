@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Verse of the day, 4x2 and resizable both ways: the verse autosizes, so a
+  bigger widget simply shows it larger.
+
+  updatePeriodMillis (30 minutes, the platform minimum) is a backstop only.
+  DailyWidgets' alarm refreshes at Fajr, when the verse changes; the periodic
+  update re-arms that alarm if a force-stop wiped it.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="70dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_verse_of_day"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_verse_of_day"
+    android:description="@string/verse_widget_desc"
+    android:updatePeriodMillis="1800000" />
