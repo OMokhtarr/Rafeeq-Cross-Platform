@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hifz streak, 2x2 and resizable. updatePeriodMillis is the same 30-minute
+  backstop as the other daily widgets (see widget_verse_of_day_info.xml); the
+  streak's own day changes at midnight, which DailyWidgets' alarm covers.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_hifz_streak"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_hifz_streak"
+    android:description="@string/hifz_widget_desc"
+    android:updatePeriodMillis="1800000" />

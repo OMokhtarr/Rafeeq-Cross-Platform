@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app icon's long-press shortcuts. Each opens MainActivity on a rafeeq://
+  link that App.tsx routes, the same way the widgets and reminders do:
+  a cold start carries it as the launch URL, a running app gets appUrlOpen.
+
+  targetPackage must be the applicationId: static shortcuts cannot use the
+  ${applicationId} placeholder. build.gradle has no applicationIdSuffix, so
+  debug and release builds share it.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="continue_reading"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_read"
+        android:shortcutShortLabel="@string/shortcut_read_short"
+        android:shortcutLongLabel="@string/shortcut_read_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rafeeq://page"
+            android:targetPackage="com.rafeeq.quranquiz"
+            android:targetClass="com.rafeeq.quranquiz.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="hifz"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_hifz"
+        android:shortcutShortLabel="@string/shortcut_hifz_short"
+        android:shortcutLongLabel="@string/shortcut_hifz_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rafeeq://hifz"
+            android:targetPackage="com.rafeeq.quranquiz"
+            android:targetClass="com.rafeeq.quranquiz.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="azkar"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_azkar"
+        android:shortcutShortLabel="@string/shortcut_azkar_short"
+        android:shortcutLongLabel="@string/shortcut_azkar_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rafeeq://azkar"
+            android:targetPackage="com.rafeeq.quranquiz"
+            android:targetClass="com.rafeeq.quranquiz.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="prayer_times"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_prayer"
+        android:shortcutShortLabel="@string/shortcut_prayer_short"
+        android:shortcutLongLabel="@string/shortcut_prayer_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="rafeeq://prayer-times"
+            android:targetPackage="com.rafeeq.quranquiz"
+            android:targetClass="com.rafeeq.quranquiz.MainActivity" />
+    </shortcut>
+
+</shortcuts>

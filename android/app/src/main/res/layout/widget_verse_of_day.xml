@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Verse of the day (4x2, resizable). VerseOfDayWidget paints every colour from
+  the app's theme at render time, so there is no layout-night variant.
+
+  Also the picker preview (previewLayout), which is why the text views carry
+  sample text: 13:28, Tanzil's text verbatim like the asset the widget reads.
+
+  The verse autosizes: the list mixes one-line verses with Ayat al-Kursi, and
+  a fixed size would leave the short ones tiny or cut the long ones.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vd_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_daily_background"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/vd_icon"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/widget_ic_book"
+            android:tint="#D4B48C"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/vd_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/verse_widget_title"
+            android:textColor="#D4B48C"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/vd_ref"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/verse_widget_preview_ref"
+            android:textColor="#B0A898"
+            android:textSize="12sp"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/vd_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textDirection="rtl"
+        android:text="@string/verse_widget_preview_text"
+        android:textColor="#E8E8E8"
+        android:lineSpacingMultiplier="1.2"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeMaxTextSize="24sp"
+        android:autoSizeStepGranularity="1sp" />
+
+</LinearLayout>

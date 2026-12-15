@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Worship tracker: today's five prayers, each tappable (4x1, resizable).
+  TrackerWidget paints every colour from the app's theme at render time, so
+  there is no layout-night variant.
+
+  Five fixed cells because RemoteViews cannot add views at runtime outside a
+  collection view. TrackerWidget.CELLS must list the same ids, in order.
+  Labels are left empty here and filled from the prayer-name strings, so the
+  picker preview shows the rings alone.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/widget_daily_background"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:id="@+id/tw_cell_0"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/widget_cell_background">
+
+        <ImageView
+            android:id="@+id/tw_mark_0"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/widget_ic_circle_open"
+            android:tint="#B0A898"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tw_label_0"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="#E8E8E8"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tw_cell_1"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/widget_cell_background">
+
+        <ImageView
+            android:id="@+id/tw_mark_1"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/widget_ic_circle_open"
+            android:tint="#B0A898"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tw_label_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="#E8E8E8"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tw_cell_2"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/widget_cell_background">
+
+        <ImageView
+            android:id="@+id/tw_mark_2"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/widget_ic_circle_open"
+            android:tint="#B0A898"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tw_label_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="#E8E8E8"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tw_cell_3"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/widget_cell_background">
+
+        <ImageView
+            android:id="@+id/tw_mark_3"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/widget_ic_circle_open"
+            android:tint="#B0A898"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tw_label_3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="#E8E8E8"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/tw_cell_4"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/widget_cell_background">
+
+        <ImageView
+            android:id="@+id/tw_mark_4"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/widget_ic_circle_open"
+            android:tint="#B0A898"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tw_label_4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="#E8E8E8"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -34,6 +34,12 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import com.rafeeq.quranquiz.widgets.AzkarWidget
+import com.rafeeq.quranquiz.widgets.HifzStreakWidget
+import com.rafeeq.quranquiz.widgets.HifzWidgetState
+import com.rafeeq.quranquiz.widgets.TrackerWidget
+import com.rafeeq.quranquiz.widgets.TrackerWidgetState
+import com.rafeeq.quranquiz.widgets.VerseOfDayWidget
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -56,8 +62,11 @@ import java.util.TimeZone
  *   getPlace()                           — cached place name for the stored location, or null
  *   locationServicesEnabled()            — whether device location services are on
  *   getVisibleTimes() / setVisibleTimes({...}) — which prayer times the user wants shown
- *   getWidgetInfo()                      — whether the launcher can pin, and how many are placed
- *   requestPinWidget()                   — asks the launcher to add the widget to the home screen
+ *   getWidgetInfo({ kind? })             — whether the launcher can pin, and how many are placed
+ *   requestPinWidget({ kind? })          — asks the launcher to add a widget to the home screen
+ *   setHifzWidget({ json })              — the Hifz streak widget's data (widgets/HifzWidgetState)
+ *   setTrackerWidget({ json })           — the tracker widget's day (widgets/TrackerWidgetState)
+ *   takeTrackerWidgetChanges()           — prayers ticked on the tracker widget since the last take
  *   openAppSettings()                    — this app's settings page, for launcher-gated permissions
  *   openHomeScreen()                     — leaves the app so the placed widget is visible
  *   openWidgetSettings()                 — the placed widget's appearance screen
@@ -779,15 +788,27 @@ class RafeeqPrayerPlugin : Plugin() {
         result.put("supported", mgr.isRequestPinAppWidgetSupported)
         result.put(
             "placed",
-            mgr.getAppWidgetIds(
-                ComponentName(context, PrayerWidgetProvider::class.java),
-            ).size,
+            mgr.getAppWidgetIds(ComponentName(context, widgetProvider(call))).size,
         )
         call.resolve(result)
     }
 
     /**
-     * Asks the launcher to pin the prayer widget to the home screen.
+     * The widget a call is about: `kind` is "verse", "hifz", "azkar" or
+     * "tracker" for the daily widgets, and anything else (or nothing, as the
+     * prayer times page sends) means the prayer strip.
+     */
+    private fun widgetProvider(call: PluginCall): Class<*> = when (call.getString("kind")) {
+        "verse" -> VerseOfDayWidget::class.java
+        "hifz" -> HifzStreakWidget::class.java
+        "azkar" -> AzkarWidget::class.java
+        "tracker" -> TrackerWidget::class.java
+        else -> PrayerWidgetProvider::class.java
+    }
+
+    /**
+     * Asks the launcher to pin a widget (see [widgetProvider]) to the home
+     * screen.
      *
      * Refuses when one is already placed: a second copy of a widget that
      * shows the same timetable is almost never wanted, and Android would
@@ -810,7 +831,7 @@ class RafeeqPrayerPlugin : Plugin() {
             return
         }
 
-        val provider = ComponentName(context, PrayerWidgetProvider::class.java)
+        val provider = ComponentName(context, widgetProvider(call))
         if (mgr.getAppWidgetIds(provider).isNotEmpty()) {
             result.put("requested", false)
             result.put("alreadyPlaced", true)
@@ -825,6 +846,53 @@ class RafeeqPrayerPlugin : Plugin() {
             .getOrDefault(false)
         result.put("requested", requested)
         result.put("alreadyPlaced", false)
+        call.resolve(result)
+    }
+
+    /**
+     * Stores the Hifz streak widget's data and redraws it. Sent by the app on
+     * start and whenever it goes to the background (widget-bridge.ts).
+     */
+    @PluginMethod
+    fun setHifzWidget(call: PluginCall) {
+        val json = call.getString("json")
+        if (json == null || !HifzWidgetState.save(context, json)) {
+            call.reject("invalid hifz widget data")
+            return
+        }
+        HifzStreakWidget.refresh(context)
+        call.resolve()
+    }
+
+    /** Stores which prayers the app has ticked on the current day, and redraws the tracker widget. */
+    @PluginMethod
+    fun setTrackerWidget(call: PluginCall) {
+        val json = call.getString("json")
+        if (json == null || !TrackerWidgetState.saveSnapshot(context, json)) {
+            call.reject("invalid tracker widget data")
+            return
+        }
+        TrackerWidget.refresh(context)
+        call.resolve()
+    }
+
+    /**
+     * The prayers ticked or unticked on the tracker widget since the last
+     * call, oldest first, and clears them. The app writes them into its own
+     * tracker store, where sync picks them up.
+     */
+    @PluginMethod
+    fun takeTrackerWidgetChanges(call: PluginCall) {
+        val changes = JSArray()
+        TrackerWidgetState.takeChanges(context).forEach { c ->
+            val o = JSObject()
+            o.put("day", c.day)
+            o.put("item", c.item)
+            o.put("done", c.done)
+            changes.put(o)
+        }
+        val result = JSObject()
+        result.put("changes", changes)
         call.resolve(result)
     }
 

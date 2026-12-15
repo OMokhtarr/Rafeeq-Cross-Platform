@@ -47,6 +47,12 @@ class WidgetManifestActionsTest {
         assertDeclared(PrayerWidgetProvider.ACTION_REVERT)
     }
 
+    /** A prayer ticked on the tracker widget with the app closed must still arrive. */
+    @Test
+    fun `the tracker widget's tick broadcast is declared`() {
+        assertDeclared(com.rafeeq.quranquiz.widgets.TrackerWidget.ACTION_TICK)
+    }
+
     /** The widget is useless without its own update action, and losing it
      *  while editing the filter above is an easy mistake to make. */
     @Test
@@ -65,6 +71,10 @@ class WidgetManifestActionsTest {
             ".prayer.PrayerWidgetProvider",
             ".prayer.PrayerTimetableVerticalWidget",
             ".prayer.PrayerTimetableWideWidget",
+            ".widgets.VerseOfDayWidget",
+            ".widgets.HifzStreakWidget",
+            ".widgets.AzkarWidget",
+            ".widgets.TrackerWidget",
         ).forEach { name ->
             val receiver = receiverBlock(name)
             assertTrue(
@@ -82,6 +92,10 @@ class WidgetManifestActionsTest {
             ".prayer.PrayerWidgetProvider",
             ".prayer.PrayerTimetableVerticalWidget",
             ".prayer.PrayerTimetableWideWidget",
+            ".widgets.VerseOfDayWidget",
+            ".widgets.HifzStreakWidget",
+            ".widgets.AzkarWidget",
+            ".widgets.TrackerWidget",
         ).forEach { name ->
             assertTrue(
                 "$name needs an android:label for the widget picker",

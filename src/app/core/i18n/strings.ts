@@ -590,6 +590,22 @@ export interface AppStrings {
     sectionNotifications: string;
     sectionReset: string;
     sectionSync: string;
+    /** Android only: the widgets the app can add to the home screen. */
+    sectionWidgets: string;
+    widgetPrayer: string;
+    widgetPrayerDesc: string;
+    widgetVerse: string;
+    widgetVerseDesc: string;
+    widgetHifz: string;
+    widgetHifzDesc: string;
+    widgetAzkar: string;
+    widgetAzkarDesc: string;
+    widgetTracker: string;
+    widgetTrackerDesc: string;
+    /** Asks the launcher to add the widget. */
+    widgetAdd: string;
+    /** Shown instead once it is placed: leaves the app for the home screen. */
+    widgetShow: string;
     syncLastSynced: string;
     syncNever: string;
     syncNow: string;
@@ -1465,6 +1481,19 @@ const ar: AppStrings = {
     sectionNotifications: "التنبيهات",
     sectionReset: "إعادة الضبط",
     sectionSync: "المحتوى دون اتصال",
+    sectionWidgets: "أدوات الشاشة الرئيسية",
+    widgetPrayer: "مواقيت الصلاة",
+    widgetPrayerDesc: "الصلاة القادمة مع العدّ التنازلي",
+    widgetVerse: "آية اليوم",
+    widgetVerseDesc: "آية للتدبّر، تتجدّد كل يوم عند الفجر",
+    widgetHifz: "سلسلة المواظبة",
+    widgetHifzDesc: "سلسلتك، ومراجعة اليوم، ومتابعة القراءة",
+    widgetAzkar: "أذكار الصباح والمساء",
+    widgetAzkarDesc: "أذكار الصباح من الفجر، وأذكار المساء من العصر",
+    widgetTracker: "متابعة العبادات",
+    widgetTrackerDesc: "سجّل صلوات اليوم من الشاشة الرئيسية",
+    widgetAdd: "إضافة",
+    widgetShow: "عرض",
     syncLastSynced: "آخر مزامنة",
     syncNever: "لم تتم المزامنة بعد",
     syncNow: "مزامنة الآن",
@@ -2346,6 +2375,19 @@ const en: AppStrings = {
     sectionAzkar: "Azkar",
     sectionNotifications: "Notifications",
     sectionReset: "Reset",
+    sectionWidgets: "Home-screen widgets",
+    widgetPrayer: "Prayer times",
+    widgetPrayerDesc: "The next prayer, with a countdown",
+    widgetVerse: "Verse of the day",
+    widgetVerseDesc: "A verse to reflect on, new each day at Fajr",
+    widgetHifz: "Hifz streak",
+    widgetHifzDesc: "Your streak, today's review and where you stopped reading",
+    widgetAzkar: "Morning and evening azkar",
+    widgetAzkarDesc: "Morning azkar from Fajr, evening azkar from Asr",
+    widgetTracker: "Worship tracker",
+    widgetTrackerDesc: "Tick today's prayers from your home screen",
+    widgetAdd: "Add",
+    widgetShow: "Show",
     sectionSync: "Offline content",
     syncLastSynced: "Last synced",
     syncNever: "Not synced yet",

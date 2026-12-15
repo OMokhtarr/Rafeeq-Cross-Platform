@@ -9,6 +9,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.rafeeq.quranquiz.R
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -220,7 +221,8 @@ internal object PrayerDeck {
     /** One card: everything [PrayerDeckFactory] needs to fill a layout, and
      *  nothing Android-specific. */
     data class Card(
-        val name: PrayerName,
+        /** The prayer, or null for the Sunnah-fast card ([fastingCard]), which has no time to count down to. */
+        val name: PrayerName?,
         val label: String,
         val clock: String,
         val millisUntil: Long,
@@ -316,6 +318,46 @@ internal object PrayerDeck {
      * chosen times — not only the five prayers, so after Isha a visible Last
      * third comes before tomorrow's Fajr.
      */
+    /**
+     * The Sunnah fast worth knowing about at [now], for the card after the
+     * prayers: today's until today's Maghrib (the fast is still on), then
+     * tomorrow's (time to plan suhoor). Null when neither day is one.
+     *
+     * The same days the fasting reminders announce ([FastingCalendar.reminderFor]):
+     * Ramadan is left out, since it needs no reminding.
+     *
+     * Returned with "today" true or false. Pure, for tests.
+     */
+    fun fastingOccasion(today: LocalDate, now: Date, maghribToday: Date?): Pair<FastingOccasion, Boolean>? {
+        val beforeMaghrib = maghribToday == null || now.before(maghribToday)
+        if (beforeMaghrib) FastingCalendar.reminderFor(today)?.let { return it to true }
+        return FastingCalendar.reminderFor(today.plusDays(1))?.let { it to false }
+    }
+
+    /**
+     * The Sunnah-fast card, last in the deck. Its millisUntil is the largest
+     * there is, so [initialIndex] never opens the deck on it: the strip opens
+     * on the next prayer, and the fast is one swipe away.
+     */
+    private fun fastingCard(ctx: Context, occasion: FastingOccasion, today: Boolean): Card {
+        val label = when (occasion) {
+            FastingOccasion.MONDAY -> R.string.fast_card_monday
+            FastingOccasion.THURSDAY -> R.string.fast_card_thursday
+            FastingOccasion.WHITE_DAYS -> R.string.fast_card_white_days
+            FastingOccasion.ARAFAH -> R.string.fast_card_arafah
+            FastingOccasion.ASHURA -> R.string.fast_card_ashura
+            FastingOccasion.TASUA -> R.string.fast_card_tasua
+            FastingOccasion.SHAWWAL, FastingOccasion.RAMADAN -> R.string.fast_card_shawwal
+        }
+        return Card(
+            name = null,
+            label = ctx.getString(label),
+            clock = ctx.getString(if (today) R.string.fast_card_today else R.string.fast_card_tomorrow),
+            millisUntil = Long.MAX_VALUE,
+            toIqama = false,
+        )
+    }
+
     fun initialIndex(cards: List<Card>): Int {
         val iqama = cards.indexOfFirst { it.toIqama }
         if (iqama >= 0) return iqama
@@ -402,7 +444,7 @@ internal object PrayerDeck {
         // Ordered, but not truncated: a deck has a card per visible time, so
         // unlike the old fixed-slot layout nothing has to be cut. The ordering
         // still matters — it is the order the user swipes through.
-        return PrayerWidgetProvider.selectForDisplay(visible, withTime).mapNotNull { name ->
+        val prayers = PrayerWidgetProvider.selectForDisplay(visible, withTime).mapNotNull { name ->
             val timer = timerFor(name, now, today, tomorrow) ?: return@mapNotNull null
             // Today's clock time while it is still ahead OR inside its elapsed
             // window — in both cases the card is about today's entry, not
@@ -418,5 +460,13 @@ internal object PrayerDeck {
                 toIqama = timer.toIqama,
             )
         }
+
+        // A Sunnah fast today or tomorrow gets a card after the prayers. Only
+        // alongside them: a deck with no prayer cards stays empty.
+        if (prayers.isEmpty()) return prayers
+        val zone = runCatching { tz.toZoneId() }.getOrDefault(java.time.ZoneId.systemDefault())
+        val day = now.toInstant().atZone(zone).toLocalDate()
+        val fast = fastingOccasion(day, now, today.times[PrayerName.MAGHRIB]) ?: return prayers
+        return prayers + fastingCard(ctx, fast.first, fast.second)
     }
 }

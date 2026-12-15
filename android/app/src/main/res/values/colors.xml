@@ -25,4 +25,7 @@
     <color name="colorPrimary">#0F7A5A</color>
     <color name="colorPrimaryDark">#000000</color>
     <color name="colorAccent">#D4B48C</color>
+
+    <!-- Behind the app-icon shortcuts' gold glyphs: the widgets' dark surface. -->
+    <color name="shortcut_background">#1A1A1A</color>
 </resources>

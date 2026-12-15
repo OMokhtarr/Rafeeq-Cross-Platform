@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Worship tracker, 4x1 and resizable. Its day starts at Fajr and each cell
+  unlocks at its prayer's time; DailyWidgets' alarm fires at all of those.
+  updatePeriodMillis is the usual 30-minute backstop.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_tracker"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_tracker"
+    android:description="@string/tracker_widget_desc"
+    android:updatePeriodMillis="1800000" />

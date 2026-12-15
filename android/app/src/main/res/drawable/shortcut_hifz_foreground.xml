@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foreground of the "hifz" app-icon shortcut (xml/shortcuts.xml): the
+     same glyph the widgets use, in the app's gold, inside the adaptive icon's
+     safe zone (a 24-unit glyph scaled to 54 of the 108 units). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="27"
+        android:translateY="27"
+        android:scaleX="2.25"
+        android:scaleY="2.25">
+        <path
+            android:fillColor="#D4B48C"
+            android:pathData="M20,4C10,4 4,9 4,15.5c0,2 0.6,3.4 1.4,4.2C9,16 12.5,13.6 17,12c-3.6,2.2 -6.6,5 -8.7,8.6c0.9,0.3 1.9,0.4 3,0.4C18,21 20,12.5 20,4z" />
+    </group>
+</vector>

@@ -54,6 +54,7 @@ import PrayerTimes from "./app/features/prayer-times/PrayerTimes";
 import WorshipTracker from "./app/features/tracker/WorshipTracker";
 import { ensureSince } from "./app/features/tracker/trackerStore";
 import { toDayKey } from "./app/features/tracker/trackerLogic";
+import { startWidgetBridge, widgetViewerPath } from "./app/core/services/native/widget-bridge";
 import { TourProvider } from "./app/features/onboarding/TourProvider";
 import UpdateNote from "./app/features/update/UpdateNote";
 import { initOnboarding } from "./app/features/onboarding/onboardingStore";
@@ -186,6 +187,24 @@ const MainRouterOutlet: React.FC = () => {
         historyRef.current.push("/hifz");
         return;
       }
+      // The home-screen widgets (android/…/widgets) and the "continue
+      // reading" app-icon shortcut open the Mushaf:
+      // rafeeq://verse/<surah>:<ayah> at a verse, rafeeq://page/<n> at a
+      // page, rafeeq://page where the reader left off.
+      const viewer = widgetViewerPath(url);
+      if (viewer) {
+        historyRef.current.push(viewer);
+        return;
+      }
+      // The app icon's long-press shortcuts (android/…/xml/shortcuts.xml).
+      if (url === "rafeeq://azkar") {
+        historyRef.current.push("/azkar");
+        return;
+      }
+      if (url === "rafeeq://prayer-times") {
+        historyRef.current.push("/prayer-times");
+        return;
+      }
       const m = url?.match(/^rafeeq:\/\/azkar\/(morning|evening)$/);
       if (m) historyRef.current.push(`/azkar/${m[1]}`);
     };
@@ -199,6 +218,10 @@ const MainRouterOutlet: React.FC = () => {
       stopReminderTaps();
     };
   }, []);
+
+  // The Hifz and tracker home-screen widgets: take the prayers ticked on the
+  // tracker widget, and keep both fed with the app's data (Android only).
+  useEffect(() => startWidgetBridge(), []);
 
   // iOS books only a week or two of reminders ahead, so every launch and
   // every return to the app tops them up (a no-op on Android).

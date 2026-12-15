@@ -81,8 +81,10 @@ interface RafeeqPrayerPlugin extends PrayerAlarmPlugin {
   requestExactAlarm(): Promise<{ granted: boolean }>;
   getVisibleTimes(): Promise<{ times: string[] }>;
   setVisibleTimes(options: { times: string[] }): Promise<void>;
-  getWidgetInfo(): Promise<{ supported: boolean; placed: number }>;
-  requestPinWidget(): Promise<{ requested: boolean; alreadyPlaced: boolean }>;
+  getWidgetInfo(options?: { kind?: WidgetKind }): Promise<{ supported: boolean; placed: number }>;
+  requestPinWidget(options?: {
+    kind?: WidgetKind;
+  }): Promise<{ requested: boolean; alreadyPlaced: boolean }>;
   openAppSettings(): Promise<{ opened: boolean }>;
   openHomeScreen(): Promise<{ opened: boolean }>;
   openWidgetSettings(): Promise<{ opened: boolean }>;
@@ -664,7 +666,14 @@ export async function setVisibleTimes(times: PrayerKey[]): Promise<void> {
 }
 
 /**
- * Whether the home-screen widget can be offered from inside the app, and how
+ * The home-screen widgets the app can offer to add: the prayer strip, and
+ * the daily widgets (verse of the day, Hifz streak, morning/evening azkar,
+ * worship tracker). Matches RafeeqPrayerPlugin.widgetProvider.
+ */
+export type WidgetKind = "prayer" | "verse" | "hifz" | "azkar" | "tracker";
+
+/**
+ * Whether a home-screen widget can be offered from inside the app, and how
  * many copies are already placed.
  *
  * Pinning is the launcher's decision: not every launcher implements it, and
@@ -672,14 +681,14 @@ export async function setVisibleTimes(times: PrayerKey[]): Promise<void> {
  * answer off-device too — a browser has no home screen — and the page renders
  * that by omitting its button rather than showing a dead control.
  */
-export async function getWidgetInfo(): Promise<{
+export async function getWidgetInfo(kind: WidgetKind = "prayer"): Promise<{
   supported: boolean;
   placed: number;
 }> {
   if (!isNative) return { supported: false, placed: 0 };
 
   try {
-    return await RafeeqPrayer.getWidgetInfo();
+    return await RafeeqPrayer.getWidgetInfo({ kind });
   } catch {
     // A bridge failure is indistinguishable from an unsupported launcher as
     // far as the page is concerned: either way there is no button to show.
@@ -730,11 +739,11 @@ export interface PinWidgetOutcome {
  * else is left alone, and the refreshed count on the next
  * `useIonViewWillEnter` is what actually confirms placement.
  */
-export async function requestPinWidget(): Promise<PinWidgetOutcome> {
+export async function requestPinWidget(kind: WidgetKind = "prayer"): Promise<PinWidgetOutcome> {
   if (!isNative) return { requested: false, blocked: false, alreadyPlaced: false };
 
   try {
-    const { requested, alreadyPlaced } = await RafeeqPrayer.requestPinWidget();
+    const { requested, alreadyPlaced } = await RafeeqPrayer.requestPinWidget({ kind });
     // Already placed is neither a request nor a refusal — the page shows the
     // widget rather than warning about something that did not go wrong.
     if (alreadyPlaced) {
