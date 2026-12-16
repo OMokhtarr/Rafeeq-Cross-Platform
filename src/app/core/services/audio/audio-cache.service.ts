@@ -63,7 +63,7 @@ export async function hasCached(
 
 /**
  * Resolve the native file:// URI for a verse (downloading + caching if needed).
- * This is what the native ExoPlayer plays. Android only — throws elsewhere.
+ * This is what the native player plays. In the apps only; throws on the web.
  */
 export async function getNativeAudioUri(
   reciter: string,
@@ -72,7 +72,7 @@ export async function getNativeAudioUri(
   signal?: AbortSignal,
 ): Promise<string> {
   if (!usesFileCache()) {
-    throw new Error("getNativeAudioUri is Android-only");
+    throw new Error("getNativeAudioUri needs the app");
   }
   return getNativeFileUri(reciter, sura, aya, signal);
 }
@@ -199,8 +199,8 @@ export async function getCachedOrDownload(
   aya: number,
   signal?: AbortSignal,
 ): Promise<string> {
-  // On Android, use the shared file cache. The returned URL is a capacitor:// URL the
-  // WebView <audio> element can play; the SAME file is read by ExoPlayer via its
+  // In the apps, use the shared file cache. The returned URL is a capacitor:// URL the
+  // WebView <audio> element can play; the SAME file is read by the native player via its
   // file:// path (see getNativeFileUri). One copy on disk, both engines share it.
   if (usesFileCache()) {
     return getWebPlayableUri(reciter, sura, aya, signal);

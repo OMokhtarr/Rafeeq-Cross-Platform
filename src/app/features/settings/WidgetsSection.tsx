@@ -3,9 +3,11 @@
  * Every home-screen widget the app has, each with a button that asks the
  * launcher to add it, or that shows it once it is there.
  *
- * Android only, and only where the launcher accepts pin requests: the
- * section is absent rather than full of buttons that cannot work. People can
- * still add any widget the usual way, by long-pressing the home screen.
+ * The buttons are Android only, and only where the launcher accepts pin
+ * requests: the section is absent rather than full of buttons that cannot
+ * work. People can still add any widget the usual way, by long-pressing the
+ * home screen, and on an iPhone that is the only way, so there the section
+ * says how.
  *
  * The launcher's "add widget" dialog opens over the app and never reports
  * back, so placement is re-read whenever the app resumes. That also covers a
@@ -68,6 +70,24 @@ const WidgetsSection: React.FC = () => {
     }
     if (refused) setBlocked(kind);
   };
+
+  if (Capacitor.getPlatform() === "ios") {
+    return (
+      <div className="settings-section">
+        <p className="settings-section-title">{ts.sectionWidgets}</p>
+        <div className="settings-card">
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <div className="settings-row-text">
+                <p className="settings-row-label">{ts.widgetHowTo}</p>
+                <p className="settings-row-desc">{ts.widgetHowToDesc}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!supported) return null;
 

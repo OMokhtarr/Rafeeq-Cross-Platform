@@ -69,7 +69,7 @@ const ar: OnboardingCopy = {
     recite: { title: "سمّع واحفظ", body: "سمّع من حفظك فتظهر الآيات كلمة بكلمة، وأخفِ الآيات لتراجع، وسِر على خطة حفظ." },
     quiz: { title: "اختبر حفظك", body: "ثلاثة اختبارات: أكمل الآية، والمتشابهات، وأكمل النهايات." },
     worship: { title: "عبادتك اليومية", body: "أذكار الصباح والمساء وغيرها مع عدّاد، ومتابع لعباداتك يومًا بيوم." },
-    prayer: { title: "الصلاة والقبلة", body: "مواقيت الصلاة حسب موقعك، وبوصلة القبلة، وأداة على الشاشة الرئيسية في أندرويد." },
+    prayer: { title: "الصلاة والقبلة", body: "مواقيت الصلاة حسب موقعك، وبوصلة القبلة، وأدوات للشاشة الرئيسية." },
     prayerNoWidget: { title: "الصلاة والقبلة", body: "مواقيت الصلاة حسب موقعك، وبوصلة القبلة، وتذكير بالصلاة والأذكار وصيام السنة." },
   },
   tours: {
@@ -337,7 +337,7 @@ const en: OnboardingCopy = {
     recite: { title: "Recite & memorize", body: "Recite from memory and the verses appear word by word. Hide verses to revise, and follow a Hifz plan." },
     quiz: { title: "Test yourself", body: "Three quizzes: Complete the Verse, Similar Verses and Verse Endings." },
     worship: { title: "Daily worship", body: "Morning, evening and other azkar with a counter, plus a tracker for your daily worship." },
-    prayer: { title: "Prayer & Qibla", body: "Prayer times for your location, a Qibla compass and a home-screen widget on Android." },
+    prayer: { title: "Prayer & Qibla", body: "Prayer times for your location, a Qibla compass and widgets for your home screen." },
     prayerNoWidget: { title: "Prayer & Qibla", body: "Prayer times for your location, a Qibla compass, and reminders for prayer, azkar and Sunnah fasting." },
   },
   tours: {

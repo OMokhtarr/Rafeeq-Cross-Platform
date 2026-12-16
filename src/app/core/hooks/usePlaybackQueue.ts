@@ -21,6 +21,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import {
   getCachedOrDownload,
   downloadAndCache,
@@ -43,6 +44,8 @@ import {
   nativeSetSpeed as nativeOutSetSpeed,
   nativeSetVerseGap as nativeOutSetVerseGap,
   nativeGetState as nativeOutGetState,
+  nativeHandOver,
+  dropPendingVerse,
   pushNativeQueue,
   pushVerseDurations,
   resolveNativeQueue,
@@ -98,7 +101,7 @@ export interface PlaybackControls {
   /**
    * Attach a brand-new brain (the app was closed, then reopened) to the session native is still
    * holding. Native keeps the audio it has loaded, so nothing is reloaded or restarted. Ignored
-   * if this brain already owns a queue.
+   * if this brain already owns a queue, unless `replace` is set.
    */
   adoptNative: (session: {
     queue: VerseKey[];
@@ -109,6 +112,9 @@ export interface PlaybackControls {
     /** Native could name this queue but not build its urls; resolve them so it can carry on
      *  by itself if the app is closed again. */
     needsUrls: boolean;
+    /** Take it also in place of a queue this brain already owns (iOS, where native continues by
+     *  itself whenever the app is off screen). */
+    replace?: boolean;
     /** The native player's repeat of each verse, and which of those plays this is. */
     repeatVerse?: RepeatMode;
     versePlay?: number;
@@ -199,6 +205,18 @@ const INITIAL_STATE: PlaybackState = {
 };
 
 
+/** The page's own media card. Null on iOS, where the native player fills the lock screen and
+ *  listens to its buttons, and the WebView would compete for both. */
+function pageMediaSession(): MediaSession | null {
+  if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return null;
+  return Capacitor.getPlatform() === "ios" ? null : navigator.mediaSession;
+}
+
+function setMediaPlaybackState(playbackState: MediaSessionPlaybackState) {
+  const session = pageMediaSession();
+  if (session) session.playbackState = playbackState;
+}
+
 export function usePlaybackQueue(
   initial: UsePlaybackQueueOptions,
 ): PlaybackControls {
@@ -216,7 +234,7 @@ export function usePlaybackQueue(
   const repeatRangeRef = useRef<RepeatMode>(initial.repeatRange ?? 1);
   const repeatPageRangeRef = useRef<{ first: number; last: number } | null>(null);
   const verseGapRef = useRef<VerseGap>(initial.verseGap ?? 0);
-  // The silence after a verse (web <audio> only; on Android the native player plays it). While it
+  // The silence after a verse (web <audio> only; in the apps the native player plays it). While it
   // runs, gapNextRef holds what comes after it, and a pause keeps it there for resume.
   const gapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gapNextRef = useRef<(() => void) | null>(null);
@@ -242,6 +260,9 @@ export function usePlaybackQueue(
   // True while transitioning between verses on native — suppresses the spurious
   // "paused" event ExoPlayer fires between tracks.
   const isVerseTransitioningRef = useRef(false);
+  const nativePlayingPauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const [state, setState] = useState<PlaybackState>(INITIAL_STATE);
   const [activeQueue, setActiveQueue] = useState<VerseKey[]>([]);
@@ -306,11 +327,11 @@ export function usePlaybackQueue(
 
   const updateMediaSession = useCallback(
     (verseKey: string, playing: boolean) => {
-      if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-        return;
+      const session = pageMediaSession();
+      if (!session) return;
       const [s, a] = verseKey.split(":");
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({
+        session.metadata = new MediaMetadata({
           title: `سورة ${s} — آية ${a}`,
           artist: "رفيق",
           album: "القرآن الكريم",
@@ -318,7 +339,7 @@ export function usePlaybackQueue(
             { src: "/images/rafeeq.png", sizes: "512x512", type: "image/png" },
           ],
         });
-        navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+        session.playbackState = playing ? "playing" : "paused";
         const el = audioRef.current;
         const totalDuration = totalRangeDurationRef.current;
         if (
@@ -329,7 +350,7 @@ export function usePlaybackQueue(
         ) {
           const rangePosition =
             elapsedBeforeCurrentVerseRef.current + el.currentTime;
-          navigator.mediaSession.setPositionState({
+          session.setPositionState({
             duration: totalDuration,
             playbackRate: el.playbackRate,
             position: Math.min(rangePosition, totalDuration),
@@ -414,8 +435,7 @@ export function usePlaybackQueue(
     lastNativeVerseDurationSecRef.current = 0;
     isVerseTransitioningRef.current = false;
     try {
-      if ("mediaSession" in navigator)
-        navigator.mediaSession.playbackState = "none";
+      setMediaPlaybackState("none");
     } catch {}
     setState({ ...INITIAL_STATE, positionMs: 0, durationMs: 0 });
     setActiveQueue([]);
@@ -540,8 +560,7 @@ export function usePlaybackQueue(
       // Keep Media Session in "playing" state throughout verse transitions
       // so the notification never shows a paused state between verses
       try {
-        if ("mediaSession" in navigator)
-          navigator.mediaSession.playbackState = "playing";
+        setMediaPlaybackState("playing");
       } catch {}
 
       isLoadingRef.current = true;
@@ -560,7 +579,7 @@ export function usePlaybackQueue(
         rangePassCount: rangePassCountRef.current,
       }));
 
-      // ── Native (Android) output path ──────────────────────────────────────
+      // ── Native output path ────────────────────────────────────────────────
       // ExoPlayer plays the resolved file; the JS brain keeps progression. We do
       // NOT touch the <audio> element here. Advancing to the next verse happens via
       // the 'nativeTrackEnded' carAction (wired in PlaybackContext → advance()).
@@ -568,7 +587,7 @@ export function usePlaybackQueue(
         try {
           const surahName = getSurahNameIn(sura, langRef.current);
           const versePlay = verseRepeatCountRef.current + 1;
-          await nativePlayVerse(
+          const played = await nativePlayVerse(
             reciterRef.current,
             sura,
             aya,
@@ -576,6 +595,8 @@ export function usePlaybackQueue(
             surahName,
             versePlay,
           );
+          // Another verse took over while this one downloaded; that one sets the state.
+          if (played === "superseded") return;
           // Set, not added to: unlocking re-syncs twice, and both load this same play of the verse.
           if (indexRef.current === idx) verseRepeatCountRef.current = versePlay;
           isLoadingRef.current = false;
@@ -708,9 +729,8 @@ export function usePlaybackQueue(
 
   // Media Session actions
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator))
-      return;
-    const ms = navigator.mediaSession;
+    const ms = pageMediaSession();
+    if (!ms) return;
     const onPlay = async () => {
       if (finishGap()) return;
       const el = audioRef.current;
@@ -920,7 +940,7 @@ export function usePlaybackQueue(
       else void durationsPromise.then(applyDurations);
 
       if (isNativeOutput()) {
-        // ExoPlayer is the output on Android; the <audio> element is unused.
+        // The native player is the output; the <audio> element is unused.
         if (wantsBismillah) {
           setState((s) => ({
             ...s,
@@ -928,7 +948,8 @@ export function usePlaybackQueue(
             isLoading: true,
           }));
           const nativeMovedOn = await nativeBismillahIntro(reciterRef.current);
-          if (queueRef.current.length === 0) return; // stopped during intro
+          // Stopped, or another session took over, during the intro.
+          if (signal.aborted || queueRef.current.length === 0) return;
           if (nativeMovedOn) {
             await syncFromNativeRef.current({ afterStall: true });
             return;
@@ -990,20 +1011,25 @@ export function usePlaybackQueue(
   // carries on untouched. It runs synchronously so a verse-end right behind this event finds the
   // queue in place.
   const adoptNative = useCallback<PlaybackControls["adoptNative"]>(
-    ({ queue, index, positionMs, playing, repeatRange, needsUrls, repeatVerse, versePlay = 1 }) => {
-      if (queueRef.current.length > 0) return;
+    ({
+      queue, index, positionMs, playing, repeatRange, needsUrls, replace, repeatVerse, versePlay = 1,
+    }) => {
+      if (queueRef.current.length > 0 && !replace) return;
       if (index < 0 || index >= queue.length) return;
       const { sura, aya } = queue[index];
       const verseKey = `${sura}:${aya}`;
 
+      // Whatever this brain was still starting or loading is outdated now.
       prefetchAbortRef.current?.abort();
+      if (replace) dropPendingVerse();
+      if (nativePlayingPauseTimerRef.current) clearTimeout(nativePlayingPauseTimerRef.current);
+      if (repeatVerse != null) repeatVerseRef.current = repeatVerse;
       queueRef.current = queue.slice();
       setActiveQueue(queue.slice());
       indexRef.current = index;
       currentVerseKeyRef.current = verseKey;
       // This verse is already playing. Leaving 0 would replay it when it ends.
       verseRepeatCountRef.current = versePlay;
-      if (repeatVerse != null) repeatVerseRef.current = repeatVerse;
       rangePassCountRef.current = 0;
       repeatRangeRef.current = repeatRange;
       elapsedBeforeCurrentVerseRef.current = 0;
@@ -1064,8 +1090,7 @@ export function usePlaybackQueue(
       el?.pause();
     }
     try {
-      if ("mediaSession" in navigator)
-        navigator.mediaSession.playbackState = "paused";
+      setMediaPlaybackState("paused");
     } catch {}
   }, [pauseGap]);
 
@@ -1081,8 +1106,7 @@ export function usePlaybackQueue(
       nativeOutResume();
       setState((s) => ({ ...s, isPlaying: true }));
       try {
-        if ("mediaSession" in navigator)
-          navigator.mediaSession.playbackState = "playing";
+        setMediaPlaybackState("playing");
       } catch {}
       return;
     }
@@ -1092,8 +1116,7 @@ export function usePlaybackQueue(
     if (el && el.src) {
       await el.play().catch(() => {});
       try {
-        if ("mediaSession" in navigator)
-          navigator.mediaSession.playbackState = "playing";
+        setMediaPlaybackState("playing");
       } catch {}
     }
   }, [start, finishGap]);
@@ -1235,9 +1258,6 @@ export function usePlaybackQueue(
     [],
   );
 
-  const nativePlayingPauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
   const notifyNativePlaying = useCallback((playing: boolean) => {
     // Clear any pending debounced pause.
     if (nativePlayingPauseTimerRef.current) {
@@ -1340,6 +1360,9 @@ export function usePlaybackQueue(
   // check must run even then.
   const syncFromNative = useCallback(async (opts?: { afterStall?: boolean }) => {
     if (!isNativeOutput()) return;
+    // iOS answers with an event instead, which also covers a session the car started while this
+    // brain had none.
+    if (await nativeHandOver()) return;
     if (queueRef.current.length === 0) return;
     const st = await nativeOutGetState();
     if (!st.nativeDriving && !opts?.afterStall) return; // brain never lost control — nothing to adopt

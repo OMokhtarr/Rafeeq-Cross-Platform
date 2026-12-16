@@ -14,6 +14,7 @@ jest.mock("../../services/audio/native-audio-output", () => ({
   nativeSeek: jest.fn(),
   nativeSetSpeed: jest.fn(),
   nativeGetState: jest.fn(),
+  nativeHandOver: async () => false,
   pushNativeQueue: jest.fn(),
   pushVerseDurations: jest.fn(),
 }));

@@ -18,7 +18,63 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A1F0000000000000000000A3 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000A2 /* InfoPlist.strings */; };
 		A1F0000000000000000000A5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000A4 /* PrivacyInfo.xcprivacy */; };
+		A1F0000000000000000000B2 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000B1 /* MainViewController.swift */; };
+		A1F0000000000000000000B4 /* RafeeqPrayerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000B3 /* RafeeqPrayerPlugin.swift */; };
+		A1F0000000000000000000B6 /* RafeeqWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000B5 /* RafeeqWidgets.swift */; };
+		A1F0000000000000000000B8 /* Widgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000B7 /* Widgets.swift */; };
+		A1F0000000000000000000BA /* TrackerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000B9 /* TrackerWidget.swift */; };
+		A1F0000000000000000000BC /* daily_verses.json in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000BB /* daily_verses.json */; };
+		A1F0000000000000000000BE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000BD /* PrivacyInfo.xcprivacy */; };
+		A1F0000000000000000000C5 /* RafeeqCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0000000000000000000C4 /* RafeeqCore */; };
+		A1F0000000000000000000C7 /* RafeeqCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0000000000000000000C6 /* RafeeqCore */; };
+		A1F0000000000000000000C9 /* RafeeqWidgetUI in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0000000000000000000C8 /* RafeeqWidgetUI */; };
+		A1F0000000000000000000D3 /* RafeeqWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000C1 /* RafeeqWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1F0000000000000000000D6 /* AlarmBooker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D5 /* AlarmBooker.swift */; };
+		A1F0000000000000000000D8 /* AlarmMethods.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D7 /* AlarmMethods.swift */; };
+		A1F0000000000000000000DA /* AlarmNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D9 /* AlarmNotifications.swift */; };
+		A1F0000000000000000000DC /* AlarmSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DB /* AlarmSound.swift */; };
+		A1F0000000000000000000DE /* prayer-alarm.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DD /* prayer-alarm.wav */; };
+		A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
+		A1F0000000000000000000E1 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
+		A1F0000000000000000000E3 /* SnoozedAlarmActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */; };
+		A1F0000000000000000000E5 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */; };
+		A1F0000000000000000000E7 /* RafeeqAutoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */; };
+		A1F0000000000000000000E9 /* Recitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E8 /* Recitation.swift */; };
+		A1F0000000000000000000EB /* RecitationFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000EA /* RecitationFiles.swift */; };
+		A1F0000000000000000000ED /* RecitationPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000EC /* RecitationPlayer.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1F0000000000000000000D1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1F0000000000000000000D0;
+			remoteInfo = RafeeqWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		A1F0000000000000000000D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1F0000000000000000000D0 /* RafeeqWidgets */;
+			targetProxy = A1F0000000000000000000D1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1F0000000000000000000D4 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1F0000000000000000000D3 /* RafeeqWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -35,6 +91,28 @@
 		A1F0000000000000000000A1 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A1F0000000000000000000A4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1F0000000000000000000A6 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		A1F0000000000000000000B1 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000B3 /* RafeeqPrayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RafeeqPrayerPlugin.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000B5 /* RafeeqWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RafeeqWidgets.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000B7 /* Widgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widgets.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000B9 /* TrackerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerWidget.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000BB /* daily_verses.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = daily_verses.json; path = ../../android/app/src/main/assets/daily_verses.json; sourceTree = SOURCE_ROOT; };
+		A1F0000000000000000000BD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1F0000000000000000000BF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1F0000000000000000000C0 /* RafeeqWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RafeeqWidgets.entitlements; sourceTree = "<group>"; };
+		A1F0000000000000000000C1 /* RafeeqWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RafeeqWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1F0000000000000000000D5 /* AlarmBooker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmBooker.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000D7 /* AlarmMethods.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmMethods.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000D9 /* AlarmNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmNotifications.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000DB /* AlarmSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmSound.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000DD /* prayer-alarm.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "prayer-alarm.wav"; sourceTree = "<group>"; };
+		A1F0000000000000000000DF /* SnoozedAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SnoozedAlarm.swift; path = Shared/SnoozedAlarm.swift; sourceTree = SOURCE_ROOT; };
+		A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozedAlarmActivity.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RafeeqAutoPlugin.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E8 /* Recitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recitation.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000EA /* RecitationFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationFiles.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000EC /* RecitationPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationPlayer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,6 +121,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				A1F0000000000000000000C5 /* RafeeqCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1F0000000000000000000CB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1F0000000000000000000C7 /* RafeeqCore in Frameworks */,
+				A1F0000000000000000000C9 /* RafeeqWidgetUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -54,6 +142,7 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				A1F0000000000000000000C2 /* RafeeqWidgets */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -62,6 +151,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				A1F0000000000000000000C1 /* RafeeqWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,6 +162,19 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				A1F0000000000000000000EC /* RecitationPlayer.swift */,
+				A1F0000000000000000000EA /* RecitationFiles.swift */,
+				A1F0000000000000000000E8 /* Recitation.swift */,
+				A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */,
+				A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */,
+				A1F0000000000000000000DF /* SnoozedAlarm.swift */,
+				A1F0000000000000000000DD /* prayer-alarm.wav */,
+				A1F0000000000000000000DB /* AlarmSound.swift */,
+				A1F0000000000000000000D9 /* AlarmNotifications.swift */,
+				A1F0000000000000000000D7 /* AlarmMethods.swift */,
+				A1F0000000000000000000D5 /* AlarmBooker.swift */,
+				A1F0000000000000000000B3 /* RafeeqPrayerPlugin.swift */,
+				A1F0000000000000000000B1 /* MainViewController.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -85,6 +188,21 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A1F0000000000000000000C2 /* RafeeqWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A1F0000000000000000000B5 /* RafeeqWidgets.swift */,
+				A1F0000000000000000000B7 /* Widgets.swift */,
+				A1F0000000000000000000B9 /* TrackerWidget.swift */,
+				A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */,
+				A1F0000000000000000000BB /* daily_verses.json */,
+				A1F0000000000000000000BD /* PrivacyInfo.xcprivacy */,
+				A1F0000000000000000000BF /* Info.plist */,
+				A1F0000000000000000000C0 /* RafeeqWidgets.entitlements */,
+			);
+			path = RafeeqWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -95,18 +213,42 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				A1F0000000000000000000D4 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1F0000000000000000000D2 /* PBXTargetDependency */,
+			);
+			name = App;
+			packageProductDependencies = (
+				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				A1F0000000000000000000C4 /* RafeeqCore */,
+			);
+			productName = App;
+			productReference = 504EC3041FED79650016851F /* App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1F0000000000000000000D0 /* RafeeqWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1F0000000000000000000CF /* Build configuration list for PBXNativeTarget "RafeeqWidgets" */;
+			buildPhases = (
+				A1F0000000000000000000CA /* Sources */,
+				A1F0000000000000000000CB /* Frameworks */,
+				A1F0000000000000000000CC /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = App;
+			name = RafeeqWidgets;
 			packageProductDependencies = (
-				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				A1F0000000000000000000C6 /* RafeeqCore */,
+				A1F0000000000000000000C8 /* RafeeqWidgetUI */,
 			);
-			productName = App;
-			productReference = 504EC3041FED79650016851F /* App.app */;
-			productType = "com.apple.product-type.application";
+			productName = RafeeqWidgets;
+			productReference = A1F0000000000000000000C1 /* RafeeqWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -136,12 +278,14 @@
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+				A1F0000000000000000000C3 /* XCLocalSwiftPackageReference "RafeeqCore" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				A1F0000000000000000000D0 /* RafeeqWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -154,11 +298,21 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				A1F0000000000000000000DE /* prayer-alarm.wav in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1F0000000000000000000A3 /* InfoPlist.strings in Resources */,
 				A1F0000000000000000000A5 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1F0000000000000000000CC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1F0000000000000000000BC /* daily_verses.json in Resources */,
+				A1F0000000000000000000BE /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -170,7 +324,31 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A1F0000000000000000000ED /* RecitationPlayer.swift in Sources */,
+				A1F0000000000000000000EB /* RecitationFiles.swift in Sources */,
+				A1F0000000000000000000E9 /* Recitation.swift in Sources */,
+				A1F0000000000000000000E7 /* RafeeqAutoPlugin.swift in Sources */,
+				A1F0000000000000000000E5 /* CarPlaySceneDelegate.swift in Sources */,
+				A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */,
+				A1F0000000000000000000DC /* AlarmSound.swift in Sources */,
+				A1F0000000000000000000DA /* AlarmNotifications.swift in Sources */,
+				A1F0000000000000000000D8 /* AlarmMethods.swift in Sources */,
+				A1F0000000000000000000D6 /* AlarmBooker.swift in Sources */,
+				A1F0000000000000000000B4 /* RafeeqPrayerPlugin.swift in Sources */,
+				A1F0000000000000000000B2 /* MainViewController.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1F0000000000000000000CA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1F0000000000000000000B6 /* RafeeqWidgets.swift in Sources */,
+				A1F0000000000000000000B8 /* Widgets.swift in Sources */,
+				A1F0000000000000000000BA /* TrackerWidget.swift in Sources */,
+				A1F0000000000000000000E3 /* SnoozedAlarmActivity.swift in Sources */,
+				A1F0000000000000000000E1 /* SnoozedAlarm.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,7 +511,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -355,7 +533,55 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A1F0000000000000000000CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = RafeeqWidgets/RafeeqWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = RafeeqWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafeeq.quranquiz.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1F0000000000000000000CE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = RafeeqWidgets/RafeeqWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = RafeeqWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rafeeq.quranquiz.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -380,12 +606,25 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A1F0000000000000000000CF /* Build configuration list for PBXNativeTarget "RafeeqWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1F0000000000000000000CD /* Debug */,
+				A1F0000000000000000000CE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
 		D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "CapApp-SPM";
+		};
+		A1F0000000000000000000C3 /* XCLocalSwiftPackageReference "RafeeqCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = RafeeqCore;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -394,6 +633,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		A1F0000000000000000000C4 /* RafeeqCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F0000000000000000000C3 /* XCLocalSwiftPackageReference "RafeeqCore" */;
+			productName = RafeeqCore;
+		};
+		A1F0000000000000000000C6 /* RafeeqCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F0000000000000000000C3 /* XCLocalSwiftPackageReference "RafeeqCore" */;
+			productName = RafeeqCore;
+		};
+		A1F0000000000000000000C8 /* RafeeqWidgetUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1F0000000000000000000C3 /* XCLocalSwiftPackageReference "RafeeqCore" */;
+			productName = RafeeqWidgetUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

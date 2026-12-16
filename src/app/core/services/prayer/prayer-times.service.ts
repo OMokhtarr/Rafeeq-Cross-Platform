@@ -4,15 +4,16 @@
  *
  * On Android, calculation is native (PrayerTimesEngine.kt) because the
  * home-screen widget renders in the launcher process with no WebView. On iOS
- * there is no plugin: times come from the JavaScript port (prayer-engine.ts)
- * over settings kept in prayer-local.ts. This service hides the difference:
+ * the app's own times come from the JavaScript port (prayer-engine.ts) over
+ * settings kept in prayer-local.ts; the widgets get those settings from
+ * widget-bridge.ts and work the times out in Swift (RafeeqCore). This service hides the difference:
  * it acquires a location and hands every caller Dates, whichever backend
  * produced them.
  *
- * Widgets and alarms exist only natively, so on iOS those calls answer as
- * they do in a browser: off, unsupported, nothing to schedule. Reminders
- * exist on both: native alarms on Android, notifications booked ahead from
- * JavaScript on iOS (ios-reminders.ts).
+ * The app cannot add a widget to the iPhone's home screen, so on iOS those
+ * calls answer as they do in a browser: unsupported. Reminders exist on both:
+ * native alarms on Android, notifications booked ahead from JavaScript on iOS
+ * (ios-reminders.ts). The ringing alarms are prayer-alarms.service.ts.
  */
 
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
@@ -369,7 +370,7 @@ export async function setPrayerConfig(patch: {
   appNight?: boolean;
 }): Promise<void> {
   if (isLocal) {
-    // appNight is for the Android widget; there is none here.
+    // On iOS appNight goes to the widgets through useWidgetTheme.
     setLocalConfig(patch);
     // The method and madhab move reminder times; the clock style is in their text.
     refreshRemindersInBackground();

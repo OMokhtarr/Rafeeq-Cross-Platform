@@ -296,7 +296,7 @@ permitted or kept fresh through Content Sync. Rafeeq caches indefinitely, so:
      migrate onto Content Sync.
 
 > ⚠️ **Known gap.** Android recitation eviction is still a stub:
-> `evictRecitation` clears the IndexedDB store used by web/iOS, but on Android
+> `evictRecitation` clears the web's IndexedDB store and the iPhone's files, but on Android
 > the blobs are files under `quran-audio/` and that branch does nothing, so a
 > `RESOURCE_INVALIDATE` for a recitation evicts nothing on Android. This
 > affects freshness, not the retention rule.
@@ -398,7 +398,4 @@ them in RevenueCat; set `REACT_APP_REVENUECAT_IOS_KEY`.
 - **Google sign-in on iOS** needs an iOS OAuth client in Google Cloud, its id
   in `REACT_APP_GOOGLE_IOS_CLIENT_ID`, and that id among the Supabase Google
   provider's client ids. The code already passes it (see `APPLE-TODO.md` §3).
-- **Apple button.** Check the Sign in with Apple glyph and button in
-  `SignInSheet` against Apple's official assets (or switch to the native
-  button) before iOS review — Apple rejects a hand-drawn logo or wrong
-  proportions under its Human Interface Guidelines.
+- **Apple button:** done; `SignInSheet` uses Apple's official logo file.

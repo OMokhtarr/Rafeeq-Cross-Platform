@@ -35,6 +35,8 @@ jest.mock("@capgo/nativegeocoder", () => ({
 
 jest.mock("@capacitor/local-notifications", () => ({
   LocalNotifications: {
+    // As Capacitor's plugin objects do: see ios-reminders.test.ts.
+    then: () => undefined,
     getPending: jest.fn(),
     cancel: jest.fn(),
     checkPermissions: jest.fn(),

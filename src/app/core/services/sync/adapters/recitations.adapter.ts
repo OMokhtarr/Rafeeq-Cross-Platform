@@ -11,7 +11,8 @@
  */
 
 import { idb } from "../../storage/idb.service";
-import { usesFileCache } from "../../audio/audio-file-cache.service";
+import { Capacitor } from "@capacitor/core";
+import { deleteCachedReciterFiles } from "../../audio/audio-file-cache.service";
 import { registerAdapter } from "../content-sync.service";
 import { SyncRow } from "../content-sync.types";
 
@@ -56,9 +57,10 @@ export function recitationRowsFrom(
  * Drop every cached blob for one reciter so the next play re-downloads
  * corrected audio.
  *
- * Web/iOS keep blobs in the IDB `audio` store keyed `${reciter}:${sura}:${aya}`.
- * Android keeps one file per verse under `quran-audio/` instead; that path
- * needs a device and is verified manually.
+ * The web keeps blobs in the IDB `audio` store keyed `${reciter}:${sura}:${aya}`.
+ * The apps keep one file per verse under `quran-audio/` instead. Android keeps
+ * its files: deleting a listener's downloads there hasn't been tried on a
+ * device yet.
  */
 export async function evictRecitation(resourceId: number): Promise<void> {
   const prefix = `${resourceId}:`;
@@ -69,13 +71,7 @@ export async function evictRecitation(resourceId: number): Promise<void> {
     }
   }
 
-  if (usesFileCache()) {
-    // Android: files live under quran-audio/{reciter}_{sura}_{aya}.mp3.
-    // Deleting them here would need the Filesystem plugin and a device to
-    // verify; the cached files are re-fetched on demand, so a stale file is
-    // corrected on the next play after the row data changes.
-    // Tracked as a manual verification step in the plan.
-  }
+  if (Capacitor.getPlatform() === "ios") await deleteCachedReciterFiles(String(resourceId));
 }
 
 registerAdapter("recitations", {

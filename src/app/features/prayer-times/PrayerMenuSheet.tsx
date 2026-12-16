@@ -28,7 +28,7 @@ interface Props {
   methodLabel: string;
   /** Absent where the platform has no home-screen widget. */
   widgetStatus: string | null;
-  /** Absent where alarms cannot ring (anywhere but Android). */
+  /** Absent where alarms cannot ring (in a browser). */
   alarmsStatus: string | null;
 }
 

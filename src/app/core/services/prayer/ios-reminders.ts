@@ -12,6 +12,10 @@
  * day), two weeks with fewer; someone who does not open the app for longer
  * stops getting reminders until they next do.
  *
+ * On iPhones before iOS 26 the ringing prayer alarms are notifications too,
+ * booked natively (AlarmBooker.swift); they count towards the same limit and
+ * the reminders take what they leave.
+ *
  * Times and wording follow the Android schedulers, so both platforms remind
  * at the same moments with the same words.
  */
@@ -54,6 +58,8 @@ export interface ReminderPlanInput {
   settings: LocalReminderSettings;
   coords: { lat: number; lng: number } | null;
   calculation: { method: PrayerMethod; madhab: PrayerMadhab; use24Hour: boolean };
+  /** How many may be booked; all that iOS keeps unless told. */
+  limit?: number;
 }
 
 /** A notification's day as the times of that day and the day's own date. */
@@ -161,7 +167,7 @@ function remindersOn(day: PlanDay, input: ReminderPlanInput): PlannedReminder[] 
  * hours without one, as on Android.
  */
 export function planReminders(input: ReminderPlanInput): PlannedReminder[] {
-  const { now, coords, calculation } = input;
+  const { now, coords, calculation, limit = IOS_PENDING_LIMIT } = input;
   const planned: PlannedReminder[] = [];
   for (let offset = 0; offset < HORIZON_DAYS; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
@@ -173,22 +179,26 @@ export function planReminders(input: ReminderPlanInput): PlannedReminder[] {
   return planned
     .filter((reminder) => reminder.at > now)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, IOS_PENDING_LIMIT);
+    .slice(0, limit);
 }
 
 /**
- * The plugin, loaded on first use: only iOS ever calls it, and its web half
- * needs Capacitor's WebPlugin at load time.
+ * The plugin's module, loaded on first use: only iOS ever calls it, and its
+ * web half needs Capacitor's WebPlugin at load time.
+ *
+ * The module and never the plugin itself: a Capacitor plugin answers to any
+ * method name, "then" included, so a promise that resolves to one takes it
+ * for another promise and never settles.
  */
-async function loadNotificationsPlugin() {
-  const { LocalNotifications } = await import("@capacitor/local-notifications");
-  return LocalNotifications;
-}
+const loadNotifications = () => import("@capacitor/local-notifications");
 
-/** Replaces everything pending with the current plan. */
+/** Replaces every pending reminder with the current plan. */
 async function bookReminders(): Promise<void> {
-  const LocalNotifications = await loadNotificationsPlugin();
-  const { notifications: pending } = await LocalNotifications.getPending();
+  const { LocalNotifications } = await loadNotifications();
+  const { notifications } = await LocalNotifications.getPending();
+  // The plugin numbers what it booked itself; the native alarms come as -1.
+  const pending = notifications.filter(({ id }) => id > 0);
+  const alarms = notifications.length - pending.length;
   if (pending.length > 0) {
     await LocalNotifications.cancel({ notifications: pending.map(({ id }) => ({ id })) });
   }
@@ -200,6 +210,7 @@ async function bookReminders(): Promise<void> {
     settings: localReminderSettings(),
     coords: localCoords(),
     calculation: { method, madhab, use24Hour },
+    limit: IOS_PENDING_LIMIT - alarms,
   });
   if (planned.length === 0) return;
   await LocalNotifications.schedule({
@@ -240,15 +251,17 @@ export function setReminderLanguage(lang: Lang): void {
   refreshRemindersInBackground();
 }
 
-/** Asks iOS to allow notifications; true once they are. */
 /** Whether iOS will show Rafeeq's notifications, without asking. */
 export async function notificationsAllowed(): Promise<boolean> {
-  const { display } = await (await loadNotificationsPlugin()).checkPermissions();
+  const { LocalNotifications } = await loadNotifications();
+  const { display } = await LocalNotifications.checkPermissions();
   return display === "granted";
 }
 
+/** Asks iOS to allow notifications; true once they are. */
 export async function requestReminderPermission(): Promise<boolean> {
-  const { display } = await (await loadNotificationsPlugin()).requestPermissions();
+  const { LocalNotifications } = await loadNotifications();
+  const { display } = await LocalNotifications.requestPermissions();
   return display === "granted";
 }
 
@@ -258,8 +271,8 @@ export async function requestReminderPermission(): Promise<boolean> {
  * Returns the unsubscribe.
  */
 export function onReminderTap(open: (url: string) => void): () => void {
-  const handle = loadNotificationsPlugin().then((plugin) =>
-    plugin.addListener("localNotificationActionPerformed", ({ notification }) => {
+  const handle = loadNotifications().then(({ LocalNotifications }) =>
+    LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
       const url: unknown = notification.extra?.url;
       if (typeof url === "string") open(url);
     }),

@@ -6,6 +6,7 @@ jest.mock("@capacitor/core", () => {
     setHifzWidget: jest.fn(),
     setTrackerWidget: jest.fn(),
     takeTrackerWidgetChanges: jest.fn(),
+    setPrayerWidget: jest.fn(),
   };
   return {
     registerPlugin: () => plugin,
@@ -19,13 +20,15 @@ jest.mock("../../../../features/hifz/hifz.service", () => ({
   hifzWidgetSnapshot: jest.fn(),
 }));
 
+import { App as CapApp } from "@capacitor/app";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { loadPrayerDay } from "../../prayer/prayer-times.service";
 import { hifzWidgetSnapshot, loadPlanAsync } from "../../../../features/hifz/hifz.service";
 import { loadDays, toggleItem } from "../../../../features/tracker/trackerStore";
 import { estimatePageForVerse } from "../../data/metadata.service";
 import { SYNC_APPLIED_EVENT } from "../../sync/sync-events";
-import { applyTrackerChanges, syncWidgets, widgetViewerPath } from "../widget-bridge";
+import { setLocalConfig, setLocalCoords } from "../../prayer/prayer-local";
+import { applyTrackerChanges, startWidgetBridge, syncWidgets, widgetViewerPath } from "../widget-bridge";
 
 const plugin = registerPlugin("RafeeqPrayer") as unknown as Record<string, jest.Mock>;
 const platform = Capacitor.getPlatform as jest.Mock;
@@ -35,6 +38,8 @@ beforeEach(() => {
   platform.mockReturnValue("android");
   plugin.setHifzWidget.mockResolvedValue(undefined);
   plugin.setTrackerWidget.mockResolvedValue(undefined);
+  plugin.setPrayerWidget.mockResolvedValue(undefined);
+  (CapApp.addListener as jest.Mock).mockResolvedValue({ remove: () => {} });
   plugin.takeTrackerWidgetChanges.mockResolvedValue({ changes: [] });
   (loadPrayerDay as jest.Mock).mockResolvedValue({ hasLocation: false, times: null, next: null });
   (loadPlanAsync as jest.Mock).mockResolvedValue(null);
@@ -163,10 +168,36 @@ describe("syncWidgets", () => {
     expect(plugin.setTrackerWidget).toHaveBeenCalled();
   });
 
-  it("does nothing off Android", async () => {
-    platform.mockReturnValue("ios");
+  it("does nothing in a browser", async () => {
+    platform.mockReturnValue("web");
     await syncWidgets();
     expect(plugin.takeTrackerWidgetChanges).not.toHaveBeenCalled();
     expect(plugin.setHifzWidget).not.toHaveBeenCalled();
+  });
+
+  it("leaves the prayer settings to Android, which keeps its own", async () => {
+    await syncWidgets();
+    expect(plugin.setPrayerWidget).not.toHaveBeenCalled();
+  });
+
+  it("sends iOS the prayer settings, and again when one changes", async () => {
+    platform.mockReturnValue("ios");
+    const sent = () => JSON.parse(plugin.setPrayerWidget.mock.calls.at(-1)[0].json);
+    const stop = startWidgetBridge();
+    await syncWidgets();
+    expect(sent()).toEqual({
+      method: "egyptian",
+      madhab: "shafi",
+      use24Hour: false,
+      visibleTimes: ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"],
+    });
+
+    setLocalCoords(30.04, 31.24);
+    expect(sent()).toMatchObject({ lat: 30.04, lng: 31.24 });
+
+    stop();
+    const calls = plugin.setPrayerWidget.mock.calls.length;
+    setLocalConfig({ use24Hour: true });
+    expect(plugin.setPrayerWidget.mock.calls).toHaveLength(calls);
   });
 });

@@ -36,9 +36,11 @@ function forPlatform<T extends PlatformLimited>(items: T[], platform: string): T
 
 const PLATFORM = Capacitor.getPlatform();
 
-/** Only Android has the home-screen widgets. */
-const HAS_WIDGET = ["android"];
-const NO_WIDGET = ["ios", "web"];
+const HAS_WIDGET = ["android", "ios"];
+const NO_WIDGET = ["web"];
+/** Only Android's widget has an appearance screen, opened from the prayer menu. */
+const HAS_WIDGET_SETTINGS = ["android"];
+const NO_WIDGET_SETTINGS = ["ios", "web"];
 
 export interface TourStep extends PlatformLimited {
   key: string;
@@ -145,8 +147,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
     // iOS lets the compass start only from a tap; the button shows until then.
     { key: "compass", platforms: ["ios"] },
     { key: "qibla" },
-    { key: "menu", platforms: HAS_WIDGET },
-    { key: "options", platforms: NO_WIDGET },
+    { key: "menu", platforms: HAS_WIDGET_SETTINGS },
+    { key: "options", platforms: NO_WIDGET_SETTINGS },
   ],
   // Announced in 1.2.0. Its own id so existing users, who have seen the tour
   // above, still get it from "Show me".
@@ -240,8 +242,8 @@ export interface Release {
 export const ALL_RELEASES: Release[] = [
   {
     features: [
-      // Ringing needs AlarmManager and a lock-screen activity: Android only.
-      { key: "prayerAlarms", art: "qibla", route: "/prayer-times", tourId: "prayerTimes.alarms", platforms: ["android"] },
+      // A browser has nothing to ring with.
+      { key: "prayerAlarms", art: "qibla", route: "/prayer-times", tourId: "prayerTimes.alarms", platforms: ["android", "ios"] },
     ],
   },
   {

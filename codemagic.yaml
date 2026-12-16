@@ -49,6 +49,9 @@ workflows:
         XCODE_SCHEME: "App"
         # The app's Apple ID: App Store Connect → the app → App Information.
         APP_STORE_APPLE_ID: "0000000000" # TODO: replace once the app record exists
+        # "on" only after Apple has granted the CarPlay audio entitlement and it
+        # is ticked on the App ID: signing fails before that (APPLE-TODO.md §1).
+        CARPLAY: "off"
 
     scripts:
       - name: Check the iOS project is committed
@@ -82,6 +85,14 @@ workflows:
             plutil -extract CFBundleURLTypes raw "$PLIST" >/dev/null 2>&1 \
               || plutil -insert CFBundleURLTypes -array "$PLIST"
             plutil -insert CFBundleURLTypes -json "{\"CFBundleURLSchemes\":[\"$SCHEME\"]}" -append "$PLIST"
+          fi
+
+      - name: Add the CarPlay entitlement
+        script: |
+          if [ "$CARPLAY" = "on" ]; then
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.carplay-audio bool true" ios/App/App/App.entitlements
+          else
+            echo "CARPLAY is off: Rafeeq won't appear in CarPlay in this build."
           fi
 
       - name: Set up code signing on the Xcode project

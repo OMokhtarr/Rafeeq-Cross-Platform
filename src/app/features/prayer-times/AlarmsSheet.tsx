@@ -1,8 +1,8 @@
 /**
  * ALARMS SHEET
  * Ringing alarms set around prayer times, reached from the Prayer Times
- * page's ⋮ menu or from the alarm icon on a timetable row. Android only —
- * the page never mounts it elsewhere.
+ * page's ⋮ menu or from the alarm icon on a timetable row. The page never
+ * mounts it in a browser, which has nothing to ring with.
  *
  * It opens on the next alarm, the question the user usually comes with,
  * then one tab per prayer, because an alarm is always thought of through
@@ -14,11 +14,15 @@
  * header's gear) are three views of one sheet rather than three sheets, so
  * going in and back never flashes the backdrop.
  *
+ * iOS gives apps no list of the phone's sounds and no say over vibration, so
+ * there the settings offer the default sound or a file, and no switch.
+ *
  * The page owns the alarm list (it also drives the menu status and the row
  * icons); this sheet writes through the service and asks the page to reload.
  */
 
 import React, { useCallback, useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { useLang } from "../../core/context/LanguageContext";
 import { registerOverlay } from "../../core/utils/overlay-registry";
 import {
@@ -120,6 +124,7 @@ const AlarmsSheet: React.FC<Props> = ({
   const { t, lang, isRTL } = useLang();
   const s = t.prayerAlarms;
   const tp = t.prayerTimes;
+  const isIos = Capacitor.getPlatform() === "ios";
 
   const [editing, setEditing] = useState<Editing | null>(null);
   const [inSettings, setInSettings] = useState(false);
@@ -266,8 +271,13 @@ const AlarmsSheet: React.FC<Props> = ({
     if (picked) await onChanged();
   };
 
+  const useDefaultSound = () => {
+    setChoosingSound(false);
+    return changeSettings({ soundUri: null, soundName: null });
+  };
+
   const allowNotifications = async () => {
-    const granted = await requestNotificationPermission();
+    const granted = await (isIos ? prepareAlarmPermissions() : requestNotificationPermission());
     if (!granted) await openAppSettings();
     refreshHealth();
   };
@@ -276,7 +286,11 @@ const AlarmsSheet: React.FC<Props> = ({
   const warnings: { text: string; action: string; run: () => void }[] = [];
   if (health && alarms.length > 0) {
     if (!health.notifications) {
-      warnings.push({ text: s.warnNotifications, action: s.allow, run: allowNotifications });
+      warnings.push({
+        text: isIos ? s.warnNotificationsIos : s.warnNotifications,
+        action: s.allow,
+        run: allowNotifications,
+      });
     }
     if (!health.exactAlarms) {
       warnings.push({ text: s.warnExact, action: s.allow, run: () => requestExactAlarms() });
@@ -371,7 +385,7 @@ const AlarmsSheet: React.FC<Props> = ({
                   aria-expanded={choosingSound}
                   onClick={() => setChoosingSound((v) => !v)}
                 >
-                  {settings.soundName ?? s.defaultSound}
+                  {settings.soundName ?? (isIos ? s.defaultSoundIos : s.defaultSound)}
                 </button>
               </div>
               {choosingSound && (
@@ -379,9 +393,9 @@ const AlarmsSheet: React.FC<Props> = ({
                   <button
                     type="button"
                     className="rf-btn rf-btn--secondary rf-btn--sm as-sound-choice"
-                    onClick={() => chooseSound("system")}
+                    onClick={() => (isIos ? useDefaultSound() : chooseSound("system"))}
                   >
-                    {s.phoneSounds}
+                    {isIos ? s.defaultSoundIos : s.phoneSounds}
                   </button>
                   <button
                     type="button"
@@ -407,14 +421,16 @@ const AlarmsSheet: React.FC<Props> = ({
                 />
               </div>
 
-              <div className="sts-row">
-                <span className="sts-row-label">{s.vibrate}</span>
-                <Switch
-                  checked={settings.vibrate}
-                  onChange={(vibrate) => changeSettings({ vibrate })}
-                  label={s.vibrate}
-                />
-              </div>
+              {!isIos && (
+                <div className="sts-row">
+                  <span className="sts-row-label">{s.vibrate}</span>
+                  <Switch
+                    checked={settings.vibrate}
+                    onChange={(vibrate) => changeSettings({ vibrate })}
+                    label={s.vibrate}
+                  />
+                </div>
+              )}
 
               <div className="as-field as-field--row-end">
                 <span className="sts-row-label">{s.ramadanStarts}</span>
@@ -539,6 +555,8 @@ const AlarmsSheet: React.FC<Props> = ({
                   <PlusIcon />
                   {s.newTitle.replace("{prayer}", prayerName(selected))}
                 </button>
+
+                {health?.shortRing && <p className="as-hint as-short-ring">{s.shortRing}</p>}
               </section>
             </>
           )}

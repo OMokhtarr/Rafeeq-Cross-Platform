@@ -66,7 +66,9 @@
    take precedence over the app's gold-border rule for these two controls.
    Google: light #FFFFFF / #747775 / #1F1F1F, dark #131314 / #8E918F / #E3E3E3,
    Roboto Medium 14px. Apple: black with white logo and text on the light
-   theme, white with black on the dark one. The app is dark (night) unless
+   theme, white with black on the dark one; system font at 43% of the button's
+   height, and a logo file as tall as the button that brings its own side
+   padding (so no gap and no border). The app is dark (night) unless
    <html data-theme="day">. */
 .signin-provider {
   display: flex;
@@ -91,9 +93,16 @@
 }
 
 .signin-provider--apple {
+  gap: 0;
+  border: 0;
   background: #fff;
-  border-color: #fff;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 19px;
   color: #000;
+}
+
+.signin-apple-logo {
+  flex-shrink: 0;
 }
 
 :root[data-theme="day"] .signin-provider--google {
@@ -104,7 +113,6 @@
 
 :root[data-theme="day"] .signin-provider--apple {
   background: #000;
-  border-color: #000;
   color: #fff;
 }
 

@@ -3,14 +3,15 @@
  * The web side of the ringing prayer alarms: reads and edits the list the
  * native scheduler keeps, and turns its ISO strings into Dates.
  *
- * Android only. Ringing needs AlarmManager and a lock-screen activity, which
- * iOS (before AlarmKit) and the browser do not offer, so everything here
- * answers "nothing" elsewhere without touching the bridge, and the page hides
- * the feature.
+ * Android rings them from its own service. iOS books them ahead with AlarmKit
+ * (iOS 26 and later) or as notifications (AlarmBooker.swift). A browser has
+ * nothing to ring with, so there everything answers "nothing" without
+ * touching the bridge, and the page hides the feature.
  */
 
 import { Capacitor } from "@capacitor/core";
 import { RafeeqPrayer, requestNotificationPermission } from "./prayer-times.service";
+import { refreshRemindersInBackground } from "./ios-reminders";
 import {
   ALL_DAYS,
   DEFAULT_ALARM_SETTINGS,
@@ -22,8 +23,19 @@ import {
 } from "./prayer-alarms.types";
 import { toHindiNumbers } from "../../utils/arabic.util";
 
+const isIos = () => Capacitor.getPlatform() === "ios";
+
 export function alarmsSupported(): boolean {
-  return Capacitor.getPlatform() === "android";
+  return Capacitor.getPlatform() !== "web";
+}
+
+/**
+ * After a change to the alarms. On an iPhone without AlarmKit they take some
+ * of the notifications iOS keeps for the app, so the reminders are fitted
+ * into what is left.
+ */
+function alarmsChanged(): void {
+  if (isIos()) refreshRemindersInBackground();
 }
 
 function withNext(raw: PrayerAlarm & { nextAt: string | null }): PrayerAlarmWithNext {
@@ -36,17 +48,19 @@ export async function loadAlarms(): Promise<{
 }> {
   if (!alarmsSupported()) return { alarms: [], settings: DEFAULT_ALARM_SETTINGS };
   const { alarms, settings } = await RafeeqPrayer.getAlarms();
-  return { alarms: alarms.map(withNext), settings };
+  return { alarms: alarms.map(withNext), settings: { ...DEFAULT_ALARM_SETTINGS, ...settings } };
 }
 
 /** Inserts or replaces by id; resolves the stored copy with its next ring. */
 export async function saveAlarm(alarm: PrayerAlarm): Promise<PrayerAlarmWithNext> {
   const { alarm: saved } = await RafeeqPrayer.saveAlarm(alarm);
+  alarmsChanged();
   return withNext(saved);
 }
 
 export async function deleteAlarm(id: string): Promise<void> {
   await RafeeqPrayer.deleteAlarm({ id });
+  alarmsChanged();
 }
 
 export async function setAlarmSettings(patch: Partial<AlarmSettings>): Promise<void> {
@@ -97,8 +111,11 @@ export async function requestFullScreenAlarms(): Promise<boolean> {
  * risks a late ring, so it does not block. The full-screen permission is
  * left to the sheet's warning row — two settings pages opened back to back
  * would stack, and the second would hide the first.
+ *
+ * iOS asks once for everything: alarms, or notifications where it has none.
  */
 export async function prepareAlarmPermissions(): Promise<boolean> {
+  if (isIos()) return (await RafeeqPrayer.requestAlarmPermission()).granted;
   const notifications = await requestNotificationPermission();
   if (!notifications) return false;
   try {

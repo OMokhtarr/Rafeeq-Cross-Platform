@@ -32,7 +32,7 @@ const RafeeqPrayer = registerPlugin<RafeeqPrayerThemePlugin>("RafeeqPrayer");
  */
 export function useWidgetTheme(theme: Theme): void {
   useEffect(() => {
-    if (Capacitor.getPlatform() !== "android") return;
+    if (Capacitor.getPlatform() === "web") return;
     RafeeqPrayer.setConfig({ appNight: theme === "night" }).catch(() => {});
   }, [theme]);
 }
@@ -47,9 +47,10 @@ export function useWidgetTheme(theme: Theme): void {
 export function useWidgetLanguage(lang: Lang): void {
   useEffect(() => {
     const platform = Capacitor.getPlatform();
-    if (platform === "android") RafeeqPrayer.setConfig({ appLang: lang }).catch(() => {});
-    // iOS has none of those surfaces, but its reminders are booked ahead with
-    // their text already written, so a new language re-books them.
+    if (platform === "web") return;
+    RafeeqPrayer.setConfig({ appLang: lang }).catch(() => {});
+    // iOS reminders are booked ahead with their text already written, so a
+    // new language re-books them.
     if (platform === "ios") setReminderLanguage(lang);
   }, [lang]);
 }

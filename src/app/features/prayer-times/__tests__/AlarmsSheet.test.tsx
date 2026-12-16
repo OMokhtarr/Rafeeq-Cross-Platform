@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
+import { Capacitor } from "@capacitor/core";
 import { act } from "react-dom/test-utils";
 import AlarmsSheet from "../AlarmsSheet";
 import { LanguageProvider } from "../../../core/context/LanguageContext";
@@ -34,6 +35,9 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
   requestNotificationPermission: jest.fn(),
   openAppSettings: jest.fn(),
 }));
+
+// The native side of the language, which "on an iPhone" below would reach.
+jest.mock("../../../core/hooks/useWidgetTheme", () => ({ useWidgetLanguage: jest.fn() }));
 
 // The module is mocked above, so these are the jest.fn()s.
 import * as service from "../../../core/services/prayer/prayer-alarms.service";
@@ -105,7 +109,10 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
 });
-afterEach(() => act(() => root.unmount()));
+afterEach(() => {
+  act(() => root.unmount());
+  jest.restoreAllMocks();
+});
 
 async function renderSheet(alarms: PrayerAlarmWithNext[], focusPrayer: AlarmPrayer | null = null) {
   act(() =>
@@ -250,4 +257,39 @@ it("saves a setting changed on the settings view", async () => {
 
   expect(mocked.setAlarmSettings).toHaveBeenCalledWith({ vibrate: false });
   expect(onChanged).toHaveBeenCalled();
+});
+
+describe("on an iPhone", () => {
+  beforeEach(() => {
+    jest.spyOn(Capacitor, "getPlatform").mockReturnValue("ios");
+  });
+
+  it("offers the default sound or a file, and no vibration switch", async () => {
+    await renderSheet([suhoor]);
+    act(() => gear()!.click());
+    expect(switchLabelled(s.vibrate)).toBeNull();
+
+    act(() => byText(s.defaultSoundIos).click());
+    expect(byText(s.phoneSounds)).toBeUndefined();
+    expect(byText(s.audioFile)).toBeDefined();
+    const choice = document.querySelector(".as-sound-choice") as HTMLButtonElement;
+    await act(async () => choice.click());
+
+    expect(mocked.setAlarmSettings).toHaveBeenCalledWith({ soundUri: null, soundName: null });
+    expect(mocked.pickAlarmSound).not.toHaveBeenCalled();
+  });
+
+  it("says how an alarm rings before iOS 26", async () => {
+    mocked.getAlarmHealth.mockResolvedValue({ ...healthy, shortRing: true });
+    await renderSheet([]);
+    expect(document.body.textContent).toContain(s.shortRing);
+  });
+
+  it("says alarms cannot ring while alerts are off, and asks for them", async () => {
+    mocked.getAlarmHealth.mockResolvedValue({ ...healthy, notifications: false });
+    await renderSheet([suhoor]);
+    expect(document.body.textContent).toContain(s.warnNotificationsIos);
+    await act(async () => byText(s.allow).click());
+    expect(mocked.prepareAlarmPermissions).toHaveBeenCalled();
+  });
 });

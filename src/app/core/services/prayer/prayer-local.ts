@@ -4,9 +4,9 @@
  * and the one place that decides which platform uses which backend.
  *
  * On Android the same values live natively in PrayerConfig.kt, because the
- * widget and the alarms read them without a WebView. iOS has neither yet, and
- * books its reminders from JavaScript (ios-reminders.ts), so plain
- * localStorage is enough. Defaults and the visible-times rule mirror
+ * widget and the alarms read them without a WebView. iOS books its reminders
+ * from JavaScript (ios-reminders.ts), so the values live in localStorage, and
+ * its widgets are sent a copy on every change (widget-bridge.ts). Defaults and the visible-times rule mirror
  * PrayerConfig.kt, so a user sees the same page on both platforms.
  */
 
@@ -73,8 +73,19 @@ function read(): Stored {
   }
 }
 
+const listeners = new Set<() => void>();
+
 function write(patch: Stored): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...read(), ...patch }));
+  listeners.forEach((listener) => listener());
+}
+
+/** Calls [listener] after every change here. Returns a stop function. */
+export function onLocalPrayerChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 const isCoordinate = (value: unknown, limit: number): value is number =>
@@ -187,6 +198,14 @@ export function localVisibleTimes(): PrayerKey[] {
 
 export function setLocalVisibleTimes(times: readonly string[]): void {
   write({ visibleTimes: sanitiseVisibleTimes(times) });
+}
+
+/** What the iPhone's widgets need to work out the times themselves
+ *  (PrayerSettings.swift). Without a location they ask for one. */
+export function localWidgetSettings() {
+  const { method, madhab, use24Hour } = localConfig();
+  const { placeEn, placeAr } = read();
+  return { ...localCoords(), method, madhab, use24Hour, visibleTimes: localVisibleTimes(), placeEn, placeAr };
 }
 
 /** 21:00, before the user picks a time (PrayerConfig.DEFAULT_STREAK_REMINDER_MINUTE). */
