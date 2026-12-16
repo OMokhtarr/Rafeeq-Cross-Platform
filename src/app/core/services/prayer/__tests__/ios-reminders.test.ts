@@ -1,5 +1,8 @@
 jest.mock("@capacitor/local-notifications", () => ({
   LocalNotifications: {
+    // Capacitor's plugin objects answer to any name, "then" included, so one
+    // returned from an async function is waited on for ever.
+    then: () => undefined,
     getPending: jest.fn(),
     cancel: jest.fn(),
     checkPermissions: jest.fn(),

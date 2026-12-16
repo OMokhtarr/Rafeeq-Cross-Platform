@@ -177,17 +177,18 @@ export function planReminders(input: ReminderPlanInput): PlannedReminder[] {
 }
 
 /**
- * The plugin, loaded on first use: only iOS ever calls it, and its web half
- * needs Capacitor's WebPlugin at load time.
+ * The plugin's module, loaded on first use: only iOS ever calls it, and its
+ * web half needs Capacitor's WebPlugin at load time.
+ *
+ * The module and never the plugin itself: a Capacitor plugin answers to any
+ * method name, "then" included, so a promise that resolves to one takes it
+ * for another promise and never settles.
  */
-async function loadNotificationsPlugin() {
-  const { LocalNotifications } = await import("@capacitor/local-notifications");
-  return LocalNotifications;
-}
+const loadNotifications = () => import("@capacitor/local-notifications");
 
 /** Replaces everything pending with the current plan. */
 async function bookReminders(): Promise<void> {
-  const LocalNotifications = await loadNotificationsPlugin();
+  const { LocalNotifications } = await loadNotifications();
   const { notifications: pending } = await LocalNotifications.getPending();
   if (pending.length > 0) {
     await LocalNotifications.cancel({ notifications: pending.map(({ id }) => ({ id })) });
@@ -243,12 +244,14 @@ export function setReminderLanguage(lang: Lang): void {
 /** Asks iOS to allow notifications; true once they are. */
 /** Whether iOS will show Rafeeq's notifications, without asking. */
 export async function notificationsAllowed(): Promise<boolean> {
-  const { display } = await (await loadNotificationsPlugin()).checkPermissions();
+  const { LocalNotifications } = await loadNotifications();
+  const { display } = await LocalNotifications.checkPermissions();
   return display === "granted";
 }
 
 export async function requestReminderPermission(): Promise<boolean> {
-  const { display } = await (await loadNotificationsPlugin()).requestPermissions();
+  const { LocalNotifications } = await loadNotifications();
+  const { display } = await LocalNotifications.requestPermissions();
   return display === "granted";
 }
 
@@ -258,8 +261,8 @@ export async function requestReminderPermission(): Promise<boolean> {
  * Returns the unsubscribe.
  */
 export function onReminderTap(open: (url: string) => void): () => void {
-  const handle = loadNotificationsPlugin().then((plugin) =>
-    plugin.addListener("localNotificationActionPerformed", ({ notification }) => {
+  const handle = loadNotifications().then(({ LocalNotifications }) =>
+    LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
       const url: unknown = notification.extra?.url;
       if (typeof url === "string") open(url);
     }),
