@@ -41,8 +41,7 @@ export interface DrivingModePlaybackState {
   /** Full range passes still to play, including the one in progress. -1 = loop (infinite). Lets
    *  the native stall fallback stop a finite Nx range after exactly N passes while locked. */
   rangeRemainingPasses?: number;
-  /** Times each verse plays; -1 = loop. iOS only: the native player keeps to it while the phone
-   *  is locked. */
+  /** Times each verse plays; -1 = loop. The native player keeps to it while the phone is locked. */
   repeatVerse?: number;
   /** Current playback speed (e.g. 1, 1.25, 1.5). Keeps the car's speed-button label in sync when
    *  the user changes speed IN-APP. Omitted → native keeps its current speed. */
@@ -104,9 +103,9 @@ export interface CarActionEvent {
   needsUrls?: boolean;
   /** adoptNative (iOS): take this session also in place of one the brain already holds. */
   replace?: boolean;
-  /** adoptNative (iOS): times each verse plays; -1 = loop. */
+  /** adoptNative: times each verse plays; -1 = loop. */
   repeatVerse?: number;
-  /** adoptNative (iOS): which of those times is playing now, from 1. */
+  /** adoptNative: which of those times is playing now, from 1. */
   versePlay?: number;
 }
 
@@ -141,6 +140,9 @@ export interface DrivingModePlugin {
     index: number;
     title?: string;
     autoplay?: boolean;
+    /** Which play of the verse this is, from 1, so native goes on counting its repeats while the
+     *  phone is locked. iOS counts by itself. */
+    versePlay?: number;
   }): Promise<void>;
 
   /** Push the full resolved flat queue so native can persist it for cold-start car playback. */
@@ -184,6 +186,8 @@ export interface DrivingModePlugin {
     nativeDriving: boolean;
     /** Cold-list/queue index native is on (== brain queue index; -1 if not native-driving). */
     coldIndex: number;
+    /** Which play of that verse this is, from 1 (repeat each verse). */
+    versePlay?: number;
     /** Current verse's in-verse position (ms). */
     positionMs: number;
     /** Whether the native player is actually playing (false once a range stopped or paused). */

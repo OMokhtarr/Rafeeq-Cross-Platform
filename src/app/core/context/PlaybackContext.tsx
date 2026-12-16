@@ -8,6 +8,7 @@ import React, {
 import {
   usePlaybackQueue,
   type PlaybackControls,
+  type RepeatMode,
   type UsePlaybackQueueOptions,
   type VerseKey,
 } from "../hooks/usePlaybackQueue";
@@ -163,6 +164,13 @@ function parseVerseKeys(keys: string): VerseKey[] {
   });
 }
 
+/** A repeat as native reads it: a count, or -1 for endless. */
+const nativeRepeat = (mode: RepeatMode): number => (mode === "loop" ? -1 : mode);
+
+/** The repeats native goes on by when it plays without this brain, to see whether it heard them. */
+const repeatsOf = (q: PlaybackControls): string =>
+  `${nativeRepeat(q.getRepeatVerse())}/${q.getRangeRemainingPasses()}`;
+
 export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -291,6 +299,8 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   // the native interpolation and (b) fight the user while they drag the notification's seek
   // scrubber, snapping the thumb back to the playing position ("moves right and left").
   const latestPositionMsRef = useRef(0);
+  // The repeats native was last told of. Changing one in the playback sheet pushes nothing by itself.
+  const pushedRepeatsRef = useRef("");
   useEffect(() => {
     latestPositionMsRef.current = queue.state.positionMs;
   }, [queue.state.positionMs]);
@@ -338,6 +348,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
           ? estimatePageForVerse(suraNum, ayaNum)
           : 0;
 
+      pushedRepeatsRef.current = repeatsOf(queue);
       DrivingMode.updatePlaybackState({
         isPlaying,
         surahName,
@@ -356,7 +367,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         rangeLoops: queue.getRepeatRange() === "loop",
         // Remaining full passes for a finite Nx range (-1 = loop), so native stops after exactly N.
         rangeRemainingPasses: queue.getRangeRemainingPasses(),
-        repeatVerse: queue.getRepeatVerse() === "loop" ? -1 : Number(queue.getRepeatVerse()),
+        repeatVerse: nativeRepeat(queue.getRepeatVerse()),
         // Current speed, so the car's speed-button label follows an in-app speed change.
         speed: queue.getPlaybackRate(),
       }).catch(() => {});
@@ -460,12 +471,15 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
           const remainingPasses = event.rangeRemainingPasses ?? -1;
           const repeatRange =
             remainingPasses < 0 ? "loop" : Math.max(1, remainingPasses);
+          const repeatVerse: RepeatMode | undefined =
+            event.repeatVerse == null ? undefined : event.repeatVerse < 0 ? "loop" : event.repeatVerse;
           const verses = parseVerseKeys(event.verses);
           const index = event.aya ?? 0;
           if (event.started === false) {
             // The closed app had chosen this queue but never reached its first verse (the audio
             // is its bismillah or the previous queue), so there's no position to keep: start it.
             q.setRepeatRange(repeatRange);
+            if (repeatVerse != null) q.setRepeatVerse(repeatVerse);
             const begin = index > 0 ? q.startAt(verses, index) : q.start(verses);
             begin.catch(() => {});
             break;
@@ -478,8 +492,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
             repeatRange,
             needsUrls: event.needsUrls ?? false,
             replace: event.replace,
-            repeatVerse:
-              event.repeatVerse == null ? undefined : event.repeatVerse < 0 ? "loop" : event.repeatVerse,
+            repeatVerse,
             versePlay: event.versePlay,
           });
           if (event.repeatPageActive || event.replace) setRepeatPageEnabled(event.repeatPageActive ?? false);
@@ -622,10 +635,13 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         queueRef.current?.syncFromNative().catch(() => {});
-      } else if (Capacitor.getPlatform() === "ios" && hasSessionRef.current) {
-        // About to be suspended. The native player plays on by the repeats it last heard of, and
-        // changing one in the playback sheet pushes nothing by itself.
-        pushSeekedPositionRef.current();
+      } else if (hasSessionRef.current) {
+        // About to be suspended, and the native player plays on by the repeats it last heard of.
+        // Android takes the whole state from any push, and may have moved on from this brain's verse
+        // (paused behind the lock screen), so it only hears of a repeat that really changed.
+        const q = queueRef.current;
+        const changed = q?.state.currentVerse && repeatsOf(q) !== pushedRepeatsRef.current;
+        if (changed || Capacitor.getPlatform() === "ios") pushSeekedPositionRef.current();
       }
     };
     document.addEventListener("visibilitychange", onVisible);

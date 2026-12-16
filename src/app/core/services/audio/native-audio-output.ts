@@ -44,8 +44,9 @@ export async function nativeHandOver(): Promise<boolean> {
 /**
  * Resolve a verse to its native file:// URI and play it on the native player.
  * `index` is the queue index (echoed back in nativeTrackEnded so the brain knows
- * which track finished). Says "superseded", and plays nothing, when another verse
- * was asked for or playback was stopped during the download.
+ * which track finished), and `versePlay` which play of the verse this is, from 1.
+ * Says "superseded", and plays nothing, when another verse was asked for or
+ * playback was stopped during the download.
  */
 export async function nativePlayVerse(
   reciter: string,
@@ -53,12 +54,13 @@ export async function nativePlayVerse(
   aya: number,
   index: number,
   title: string,
+  versePlay: number,
   signal?: AbortSignal,
 ): Promise<"superseded" | void> {
   const verse = ++latestVerse;
   const uri = await getNativeAudioUri(reciter, sura, aya, signal);
   if (verse !== latestVerse) return "superseded";
-  await DrivingMode.loadNativeTrack({ url: uri, index, title, autoplay: true });
+  await DrivingMode.loadNativeTrack({ url: uri, index, title, autoplay: true, versePlay });
 }
 
 /**
@@ -226,6 +228,7 @@ export function nativeSetVerseGap(gap: number | "ayah"): void {
 export async function nativeGetState(): Promise<{
   nativeDriving: boolean;
   coldIndex: number;
+  versePlay?: number;
   positionMs: number;
   playing: boolean;
   resumable?: boolean;

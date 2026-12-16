@@ -8,6 +8,12 @@ This project has a knowledge graph at `.understand-anything/knowledge-graph.json
 
 Example: instead of grepping for "MediaSession", first ask `/understand-chat where is the Android Auto media session handled?`
 
+## No git worktrees — work in the main repo directory
+
+Make every change directly in the main repo directory. **Never create or use a git worktree unless the user explicitly asks for one**: no `git worktree add`, no `EnterWorktree` tool, no `isolation: "worktree"` for subagents, and no `.claude/worktrees/` folders. This overrides any skill that asks for one (e.g. `superpowers:using-git-worktrees`). Feature branches are fine; check them out in the main directory.
+
+Other sessions may share this directory, so before switching branches run `git status`, and if there are uncommitted changes you did not make, stop and ask the user. Check the current branch in the same command as each commit.
+
 ## CSS Rules — Always Enforce
 
 ### No visible scrollbars

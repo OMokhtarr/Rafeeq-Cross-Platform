@@ -535,6 +535,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         currentPage = pageMarkers.firstOrNull()?.page ?: 0
         repeatPageActive = false
         player?.setColdRepeatRange(-1, -1)
+        player?.setVersePlays(1)
         nativeVerseDurationsMs.clear()
         nativeVerseStartMs.clear()
         nativeRangeTotalMs = 0L
@@ -651,9 +652,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         fallbackToNativeAdvance(nextIndexHint = pendingQueueStart + 1)
     }
 
-    /** JS brain feeds a single resolved URL for one verse (it owns progression). */
+    /** JS brain feeds a single resolved URL for one verse (it owns progression). [versePlay] is
+     *  which play of that verse this is, from 1. */
     @androidx.media3.common.util.UnstableApi
-    fun loadNativeTrack(url: String, index: Int, title: String, autoplay: Boolean) {
+    fun loadNativeTrack(url: String, index: Int, title: String, autoplay: Boolean, versePlay: Int) {
         jsDriving = true
         // The brain driving playback IS a user-initiated action (the user pressed play in the
         // app). Mark interaction so the auto-resume guard in onPlay() doesn't suppress a later
@@ -667,7 +669,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // markers via updateState() from here on.
         nativeColdStartSura = 0
         requestAudioFocus()
-        player?.load(url, index, playWhenReady = autoplay)
+        player?.load(url, index, playWhenReady = autoplay, play = versePlay)
         if (title.isNotEmpty()) updateTitleMetadata(title)
     }
 
@@ -712,6 +714,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     @androidx.media3.common.util.UnstableApi
     fun nativeCurrentVersePositionMs(): Long = player?.currentPositionMs() ?: 0L
 
+    /** Which play of the current verse this is, from 1, so the brain goes on counting its repeats. */
+    @androidx.media3.common.util.UnstableApi
+    fun nativeCurrentVersePlay(): Int = player?.versePlay() ?: 1
+
     /** Whether the native player is actually playing right now — false once a range stopped
      *  (repeat count reached) or was paused while the brain was frozen. */
     @androidx.media3.common.util.UnstableApi
@@ -730,6 +736,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         val playing: Boolean,
         val reciter: String,
         val rangeRemainingPasses: Int,
+        /** Times each verse plays ([RafeeqVerseRepeat.ENDLESS] = endless), and which one this is. */
+        val versePlays: Int,
+        val versePlay: Int,
         val repeatPageActive: Boolean,
         val speed: Float,
         /** False when the queue hasn't reached its first verse, so the brain must start it. */
@@ -776,6 +785,8 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             // The persisted URLs ARE this reciter.
             reciter = persistedReciter().ifEmpty { currentReciter },
             rangeRemainingPasses = brainRangeRemainingPasses,
+            versePlays = p.versePlays(),
+            versePlay = if (started) p.versePlay() else 1,
             repeatPageActive = repeatPageActive,
             speed = currentSpeed,
             started = started,
@@ -900,6 +911,17 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // A queue that hasn't reached its first verse starts where it was announced to start: the
         // track that just ended is its bismillah or the previous queue.
         val curIdx = if (brainQueueIndex >= 0) brainQueueIndex else nextIndexHint - 1
+
+        // The verse that just ended still has repeats left. Only when it is the player's verse: the
+        // brain may already have moved on to one that never loaded, or an announced queue waits.
+        val endedVersePlay = player?.versePlay() ?: 1
+        if (pendingQueueStart < 0 && curIdx in urls.indices && curIdx == nextIndexHint - 1 &&
+            RafeeqVerseRepeat.playsAgain(endedVersePlay, player?.versePlays() ?: 1)
+        ) {
+            takeOverNativelyAt(curIdx, pageAya = brainAya, playWhenReady = true, versePlay = endedVersePlay + 1)
+            return
+        }
+
         var nextIdx = if (pendingQueueStart >= 0) pendingQueueStart else curIdx + 1
         pendingQueueStart = -1
 
@@ -984,10 +1006,11 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     /**
      * Native becomes the driver of the persisted range from verse [nextIdx] (the brain can't feed
      * verses: frozen or gone). [pageAya] is the aya whose page the page buttons show (0 = keep).
+     * [versePlay] is which play of that verse this is, from 1.
      * Returns false if [nextIdx] isn't in the range.
      */
     @androidx.media3.common.util.UnstableApi
-    private fun takeOverNativelyAt(nextIdx: Int, pageAya: Int, playWhenReady: Boolean): Boolean {
+    private fun takeOverNativelyAt(nextIdx: Int, pageAya: Int, playWhenReady: Boolean, versePlay: Int = 1): Boolean {
         val (urls, _, title) = loadPersistedQueue() ?: return false
         if (nextIdx !in urls.indices) return false
 
@@ -1023,7 +1046,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
 
         requestAudioFocus()
         prefs.edit().putInt(KEY_QUEUE_INDEX, nextIdx).apply()
-        player?.loadList(urls, nextIdx, playWhenReady)
+        player?.loadList(urls, nextIdx, playWhenReady, versePlay)
         updateTitleMetadata(title)
         return true
     }
@@ -1678,6 +1701,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
 
     // ── Playback state updates from JS ─────────────────────────────────────────
 
+    @androidx.media3.common.util.UnstableApi
     fun updateState(
         isPlaying: Boolean,
         surahName: String,
@@ -1692,6 +1716,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         queueLength: Int = 0,
         rangeLoops: Boolean = true,
         rangeRemainingPasses: Int = -1,
+        versePlays: Int = 1,
         speed: Float = -1f
     ) {
         if (newPageMarkers != null) pageMarkers = newPageMarkers
@@ -1709,6 +1734,8 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // Remaining full passes for a finite Nx range (-1 = loop). Lets the stall fallback stop
         // after exactly N passes even while locked.
         brainRangeRemainingPasses = rangeRemainingPasses
+        // Likewise for the repeats of each verse, which the player counts when it walks the range.
+        player?.setVersePlays(versePlays)
 
         // Track the brain's current verse so a stall fallback resumes the RIGHT surah/aya
         // (verseKey is "sura:aya"). The persisted queue only reflects the start position.
@@ -2174,9 +2201,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     pageMarkers = RafeeqAudioUrls.pageMarkersForSurah(surahNumber)
                         .map { PageMarker(it.first, it.second) }
                     currentPage = pageMarkers.firstOrNull()?.page ?: 0
-                    // Fresh surah → repeat-page off.
+                    // Fresh surah → no repeats, of the page or of each verse.
                     repeatPageActive = false
                     player?.setColdRepeatRange(-1, -1)
+                    player?.setVersePlays(1)
                     // Reset + fetch the exact whole-surah duration for the bar (off-thread).
                     nativeVerseDurationsMs.clear()
                     nativeVerseStartMs.clear()

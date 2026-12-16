@@ -78,7 +78,7 @@ it("replays the range from its first verse when resuming a range native already 
   mocked.nativeGetState.mockResolvedValue(FINISHED);
   await act(() => queue.resume());
   expect(mocked.nativeResume).not.toHaveBeenCalled();
-  expect(mocked.nativePlayVerse).toHaveBeenCalledWith("9", 2, 3, 0, "");
+  expect(mocked.nativePlayVerse).toHaveBeenCalledWith("9", 2, 3, 0, "", 1);
 });
 
 it("resumes in place when native is merely paused", async () => {

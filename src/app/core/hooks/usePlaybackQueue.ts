@@ -586,16 +586,19 @@ export function usePlaybackQueue(
       if (isNativeOutput()) {
         try {
           const surahName = getSurahNameIn(sura, langRef.current);
+          const versePlay = verseRepeatCountRef.current + 1;
           const played = await nativePlayVerse(
             reciterRef.current,
             sura,
             aya,
             idx,
             surahName,
+            versePlay,
           );
           // Another verse took over while this one downloaded; that one sets the state.
           if (played === "superseded") return;
-          verseRepeatCountRef.current += 1;
+          // Set, not added to: unlocking re-syncs twice, and both load this same play of the verse.
+          if (indexRef.current === idx) verseRepeatCountRef.current = versePlay;
           isLoadingRef.current = false;
           updateMediaSession(verseKey, true);
           setState((s) => ({
@@ -1379,8 +1382,9 @@ export function usePlaybackQueue(
     if (idx < 0 || idx >= queueRef.current.length) return;
     // Adopt native's index. Recompute elapsed-before for the range-relative position, load that
     // verse through the brain (which flips native back into JS-driven mode), then seek to the
-    // in-verse offset native was at so audio continues seamlessly.
-    verseRepeatCountRef.current = 0;
+    // in-verse offset native was at so audio continues seamlessly. It is the same play of the verse,
+    // which playIndex counts again.
+    verseRepeatCountRef.current = Math.max(0, (st.versePlay ?? 1) - 1);
     indexRef.current = idx;
     let elapsed = 0;
     for (let i = 0; i < idx; i++) elapsed += verseDurationsRef.current[i] ?? 0;
