@@ -24,7 +24,7 @@ export function isNativeOutput(): boolean {
 /**
  * Resolve a verse to its native file:// URI and play it on ExoPlayer.
  * `index` is the queue index (echoed back in nativeTrackEnded so the brain knows
- * which track finished).
+ * which track finished), and `versePlay` which play of the verse this is, from 1.
  */
 export async function nativePlayVerse(
   reciter: string,
@@ -32,10 +32,11 @@ export async function nativePlayVerse(
   aya: number,
   index: number,
   title: string,
+  versePlay: number,
   signal?: AbortSignal,
 ): Promise<void> {
   const uri = await getNativeAudioUri(reciter, sura, aya, signal);
-  await DrivingMode.loadNativeTrack({ url: uri, index, title, autoplay: true });
+  await DrivingMode.loadNativeTrack({ url: uri, index, title, autoplay: true, versePlay });
 }
 
 /**
@@ -202,6 +203,7 @@ export function nativeSetVerseGap(gap: number | "ayah"): void {
 export async function nativeGetState(): Promise<{
   nativeDriving: boolean;
   coldIndex: number;
+  versePlay?: number;
   positionMs: number;
   playing: boolean;
   resumable?: boolean;

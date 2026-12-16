@@ -41,6 +41,8 @@ export interface DrivingModePlaybackState {
   /** Full range passes still to play, including the one in progress. -1 = loop (infinite). Lets
    *  the native stall fallback stop a finite Nx range after exactly N passes while locked. */
   rangeRemainingPasses?: number;
+  /** Times each verse plays; -1 = loop. The native player keeps to it while the phone is locked. */
+  repeatVerse?: number;
   /** Current playback speed (e.g. 1, 1.25, 1.5). Keeps the car's speed-button label in sync when
    *  the user changes speed IN-APP. Omitted → native keeps its current speed. */
   speed?: number;
@@ -99,6 +101,10 @@ export interface CarActionEvent {
   started?: boolean;
   /** adoptNative: native couldn't build this queue's urls; the brain should resolve them. */
   needsUrls?: boolean;
+  /** adoptNative: times each verse plays; -1 = loop. */
+  repeatVerse?: number;
+  /** adoptNative: which of those times is playing now, from 1. */
+  versePlay?: number;
 }
 
 export interface DrivingModePlugin {
@@ -128,6 +134,9 @@ export interface DrivingModePlugin {
     index: number;
     title?: string;
     autoplay?: boolean;
+    /** Which play of the verse this is, from 1, so native goes on counting its repeats while the
+     *  phone is locked. */
+    versePlay?: number;
   }): Promise<void>;
 
   /** Push the full resolved flat queue so native can persist it for cold-start car playback. */
@@ -171,6 +180,8 @@ export interface DrivingModePlugin {
     nativeDriving: boolean;
     /** Cold-list/queue index native is on (== brain queue index; -1 if not native-driving). */
     coldIndex: number;
+    /** Which play of that verse this is, from 1 (repeat each verse). */
+    versePlay?: number;
     /** Current verse's in-verse position (ms). */
     positionMs: number;
     /** Whether the native player is actually playing (false once a range stopped or paused). */
