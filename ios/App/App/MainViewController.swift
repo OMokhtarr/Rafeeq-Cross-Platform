@@ -6,6 +6,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         guard let bridge else { return }
         bridge.registerPluginInstance(RafeeqPrayerPlugin())
+        bridge.registerPluginInstance(RafeeqAutoPlugin())
         AlarmNotifications.shared.passOn(to: bridge.notificationRouter)
     }
 }

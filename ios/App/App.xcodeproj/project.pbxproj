@@ -37,6 +37,11 @@
 		A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
 		A1F0000000000000000000E1 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
 		A1F0000000000000000000E3 /* SnoozedAlarmActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */; };
+		A1F0000000000000000000E5 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */; };
+		A1F0000000000000000000E7 /* RafeeqAutoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */; };
+		A1F0000000000000000000E9 /* Recitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E8 /* Recitation.swift */; };
+		A1F0000000000000000000EB /* RecitationFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000EA /* RecitationFiles.swift */; };
+		A1F0000000000000000000ED /* RecitationPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000EC /* RecitationPlayer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +108,11 @@
 		A1F0000000000000000000DD /* prayer-alarm.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "prayer-alarm.wav"; sourceTree = "<group>"; };
 		A1F0000000000000000000DF /* SnoozedAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SnoozedAlarm.swift; path = Shared/SnoozedAlarm.swift; sourceTree = SOURCE_ROOT; };
 		A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozedAlarmActivity.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RafeeqAutoPlugin.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000E8 /* Recitation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recitation.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000EA /* RecitationFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationFiles.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000EC /* RecitationPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecitationPlayer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -152,6 +162,11 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				A1F0000000000000000000EC /* RecitationPlayer.swift */,
+				A1F0000000000000000000EA /* RecitationFiles.swift */,
+				A1F0000000000000000000E8 /* Recitation.swift */,
+				A1F0000000000000000000E6 /* RafeeqAutoPlugin.swift */,
+				A1F0000000000000000000E4 /* CarPlaySceneDelegate.swift */,
 				A1F0000000000000000000DF /* SnoozedAlarm.swift */,
 				A1F0000000000000000000DD /* prayer-alarm.wav */,
 				A1F0000000000000000000DB /* AlarmSound.swift */,
@@ -309,6 +324,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A1F0000000000000000000ED /* RecitationPlayer.swift in Sources */,
+				A1F0000000000000000000EB /* RecitationFiles.swift in Sources */,
+				A1F0000000000000000000E9 /* Recitation.swift in Sources */,
+				A1F0000000000000000000E7 /* RafeeqAutoPlugin.swift in Sources */,
+				A1F0000000000000000000E5 /* CarPlaySceneDelegate.swift in Sources */,
 				A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */,
 				A1F0000000000000000000DC /* AlarmSound.swift in Sources */,
 				A1F0000000000000000000DA /* AlarmNotifications.swift in Sources */,

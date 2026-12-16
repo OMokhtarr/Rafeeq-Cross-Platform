@@ -1,3 +1,4 @@
+import CarPlay
 import UIKit
 import Capacitor
 
@@ -36,9 +37,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        let config = UISceneConfiguration(name: "Default Configuration",
+        let isCar = connectingSceneSession.role == .carTemplateApplication
+        let config = UISceneConfiguration(name: isCar ? "CarPlay" : "Default Configuration",
                                           sessionRole: connectingSceneSession.role)
-        config.delegateClass = SceneDelegate.self
+        if isCar {
+            config.sceneClass = CPTemplateApplicationScene.self
+            config.delegateClass = CarPlaySceneDelegate.self
+        } else {
+            config.delegateClass = SceneDelegate.self
+        }
         return config
     }
 }

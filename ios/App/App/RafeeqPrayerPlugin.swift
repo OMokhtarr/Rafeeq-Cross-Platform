@@ -32,8 +32,8 @@ class RafeeqPrayerPlugin: CAPPlugin, CAPBridgedPlugin {
     let alarmStore = AlarmStore()
     var soundPicker: SoundPicker?
 
-    /// The app's theme, which the widgets are drawn in, and its language,
-    /// which the alarms ring in.
+    /// The app's theme, which the widgets are drawn in, and its language, for
+    /// the alarms, the lock screen and the car.
     @objc func setConfig(_ call: CAPPluginCall) {
         if let night = call.getBool("appNight"), night != store.night {
             store.night = night
@@ -42,6 +42,7 @@ class RafeeqPrayerPlugin: CAPPlugin, CAPBridgedPlugin {
         if let lang = call.getString("appLang"), (lang == "ar") != alarmStore.arabic {
             alarmStore.arabic = lang == "ar"
             Task { await AlarmBooker.shared.rebook() }
+            Task { @MainActor in Recitation.shared.session.refresh() }
         }
         call.resolve()
     }

@@ -79,3 +79,53 @@ it("has the web engine's prayer times in its fixture", () => {
   if (process.env.UPDATE_IOS_FIXTURE) fs.writeFileSync(at(FIXTURE), `${JSON.stringify(cases, null, 1)}\n`);
   expect(JSON.parse(read(FIXTURE))).toEqual(cases);
 });
+
+it("has Android's verse counts and page starts", () => {
+  const swift = read(`${SWIFT}/QuranLayout.swift`);
+  const kotlin = read("android/app/src/main/java/com/rafeeq/quranquiz/auto/RafeeqAudioUrls.kt");
+  const numbers = (text: string, table: RegExp) => (text.match(table)![1].match(/\d+/g) ?? []).map(Number);
+  // PAGE_STARTS in Kotlin is held to the web's table by page-starts.test.ts.
+  for (const [kt, name] of [["PAGE_STARTS", "pageStarts"], ["PAGE_STARTS_1405_OVERRIDES", "pageStarts1405"]]) {
+    const expected = numbers(kotlin, new RegExp(`${kt}: IntArray = intArrayOf\\(([^)]*)\\)`));
+    expect(numbers(swift, new RegExp(`let ${name}: \\[Int\\] = \\[([^\\]]*)\\]`))).toEqual(expected);
+  }
+  const counts = Array.from(
+    kotlin.match(/SURAH_VERSE_COUNTS: Map<Int, Int> = mapOf\(([\s\S]*?)\n {4}\)/)![1].matchAll(/\d+ to (\d+)/g),
+    (m) => Number(m[1]),
+  );
+  expect(counts).toHaveLength(114);
+  expect(numbers(swift, /let verseCounts: \[Int\] = \[([^\]]*)\]/)).toEqual([0, ...counts]);
+});
+
+it("plays every reciter Android plays, from the same address", () => {
+  const kotlin = read("android/app/src/main/java/com/rafeeq/quranquiz/auto/RafeeqAudioUrls.kt");
+  const android = Object.fromEntries(
+    Array.from(kotlin.matchAll(/^ {8}"([\w-]+)" to "([^"]+)"/gm), ([, name, address]) => {
+      const full = address.replace("$QF_BASE", "https://verses.quran.foundation");
+      return [name, full.includes("SSSAAA") ? full : `${full}/SSSAAA.mp3`];
+    }),
+  );
+  expect(Object.keys(android).length).toBeGreaterThan(20);
+
+  const source = read(`${SWIFT}/Reciter.swift`);
+  const ios: Record<string, string> = {};
+  const names: Record<string, string> = {};
+  const inCar: string[] = [];
+  for (const [, id, name, aliases, address, rest] of Array.from(
+    source.matchAll(/Reciter\("(\d+)", "([^"]+)", \[([^\]]*)\],\s*"([^"]+)"([^)]*)\)/g),
+  )) {
+    const full = address
+      .replace("\\(host)", "https://verses.quran.foundation")
+      .replace("\\(mirror)", "https://mirrors.quranicaudio.com/everyayah");
+    for (const key of [id, ...quoted(aliases)]) ios[key] = full;
+    names[id] = name;
+    if (!rest.includes("inCar: false")) inCar.push(name);
+  }
+  expect(ios).toEqual(android);
+
+  // The car lists them as Android Auto does, and cards name them as the app does.
+  const defaults = read("android/app/src/main/java/com/rafeeq/quranquiz/auto/RafeeqContentDefaults.kt");
+  expect(inCar).toEqual(Array.from(defaults.matchAll(/ReciterItem\("[\w-]+", "([^"]+)"\)/g), (m) => m[1]));
+  const web = read("src/app/core/context/PlaybackContext.tsx");
+  for (const [id, name] of Object.entries(names)) expect(web).toContain(`"${id}": "${name}"`);
+});
