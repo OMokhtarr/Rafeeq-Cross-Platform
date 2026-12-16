@@ -909,12 +909,12 @@ export function reconcileMushafSelection(): void {
 let nativeLayoutSynced: PageLayout | null = null;
 
 /**
- * Tell the Android Auto service which page layout is active. Fire-and-forget:
- * only Android has the native method, and a failure must never affect the app.
+ * Tell the native player, which the car uses, which page layout is active.
+ * Fire-and-forget: a failure must never affect the app.
  */
 export function syncNativePageLayout(layout: PageLayout): void {
   nativeLayoutSynced = layout;
-  if (Capacitor.getPlatform() !== "android") return;
+  if (!Capacitor.isNativePlatform()) return;
   DrivingMode.setPageLayout({ layout }).catch(() => {});
 }
 

@@ -196,15 +196,17 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
   const { lang } = useLang();
   const queue = usePlaybackQueue({ ...DEFAULT_OPTS, onQueueEnded: handleQueueEnded, lang });
   const listenerRef = useRef<{ remove: () => void } | null>(null);
-  // The native player, its media notification and Android Auto exist only on
-  // Android. iOS plays through <audio> with the Media Session API.
-  const hasNativePlayer = Capacitor.getPlatform() === "android";
+  // The apps play natively, with a media card and the car (Android Auto, CarPlay). The website
+  // plays through <audio> with the Media Session API.
+  const hasNativePlayer = Capacitor.isNativePlatform();
   const [currentReciterId, setCurrentReciterId] = useState(
     DEFAULT_OPTS.reciter,
   );
   // Whether repeat-page mode is toggled on by the user
   const [repeatPageEnabled, setRepeatPageEnabled] = useState(false);
   const repeatPageEnabledRef = useRef(false);
+  // Sessions taken over from the native player, which may be on another page than this brain was.
+  const [adoptions, setAdoptions] = useState(0);
   // Cached page markers for the current queue (recomputed only when queue identity changes)
   const pageMarkersCache = useRef<{
     firstAya: number;
@@ -280,7 +282,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     if (first !== -1) {
       setRepeatPageRange({ first, last });
     }
-  }, [repeatPageEnabled, setRepeatPageRange]);
+  }, [repeatPageEnabled, setRepeatPageRange, adoptions]);
 
   // Latest position, read inside the sync push WITHOUT being a dependency. We seed the
   // notification's position only on verse/play-pause/duration changes (and explicit seeks);
@@ -354,6 +356,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         rangeLoops: queue.getRepeatRange() === "loop",
         // Remaining full passes for a finite Nx range (-1 = loop), so native stops after exactly N.
         rangeRemainingPasses: queue.getRangeRemainingPasses(),
+        repeatVerse: queue.getRepeatVerse() === "loop" ? -1 : Number(queue.getRepeatVerse()),
         // Current speed, so the car's speed-button label follows an in-app speed change.
         speed: queue.getPlaybackRate(),
       }).catch(() => {});
@@ -474,8 +477,13 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
             playing: event.playing ?? false,
             repeatRange,
             needsUrls: event.needsUrls ?? false,
+            replace: event.replace,
+            repeatVerse:
+              event.repeatVerse == null ? undefined : event.repeatVerse < 0 ? "loop" : event.repeatVerse,
+            versePlay: event.versePlay,
           });
-          if (event.repeatPageActive) setRepeatPageEnabled(true);
+          if (event.repeatPageActive || event.replace) setRepeatPageEnabled(event.repeatPageActive ?? false);
+          setAdoptions((n) => n + 1);
           break;
         }
         case "selectSurah": {
@@ -509,7 +517,7 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
           if (event.aya == null) break;
           const targetAya = event.aya;
           const targetIndex = activeQueueRef.current.findIndex(
-            (v) => v.aya === targetAya,
+            (v) => v.aya === targetAya && (event.surah == null || v.sura === event.surah),
           );
           if (targetIndex !== -1) q.jumpToIndex(targetIndex);
           break;
@@ -614,6 +622,10 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         queueRef.current?.syncFromNative().catch(() => {});
+      } else if (Capacitor.getPlatform() === "ios" && hasSessionRef.current) {
+        // About to be suspended. The native player plays on by the repeats it last heard of, and
+        // changing one in the playback sheet pushes nothing by itself.
+        pushSeekedPositionRef.current();
       }
     };
     document.addEventListener("visibilitychange", onVisible);

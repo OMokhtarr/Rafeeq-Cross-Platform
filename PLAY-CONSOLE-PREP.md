@@ -296,7 +296,7 @@ permitted or kept fresh through Content Sync. Rafeeq caches indefinitely, so:
      migrate onto Content Sync.
 
 > ⚠️ **Known gap.** Android recitation eviction is still a stub:
-> `evictRecitation` clears the IndexedDB store used by web/iOS, but on Android
+> `evictRecitation` clears the web's IndexedDB store and the iPhone's files, but on Android
 > the blobs are files under `quran-audio/` and that branch does nothing, so a
 > `RESOURCE_INVALIDATE` for a recitation evicts nothing on Android. This
 > affects freshness, not the retention rule.

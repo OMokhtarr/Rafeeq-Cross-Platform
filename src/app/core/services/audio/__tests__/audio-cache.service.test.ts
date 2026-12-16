@@ -3,7 +3,7 @@
  * downloadAndCache. These mock the two sync imports (isTracked,
  * bootstrapResource) and the file-cache module so no network or real
  * IndexedDB is needed — the point is to verify the fire-and-forget trigger
- * fires on BOTH the Android file-cache branch and the web/iOS IDB branch,
+ * fires on BOTH the apps' file-cache branch and the web IDB branch,
  * and that it can never make downloadAndCache reject or hang.
  */
 
@@ -81,7 +81,7 @@ describe("downloadAndCache — Content Sync tracking hook", () => {
     expect(mockBootstrapResource).toHaveBeenCalledWith("recitations", 4);
   });
 
-  it("tracks the reciter on the web/iOS IDB branch after a genuinely new write", async () => {
+  it("tracks the reciter on the web IDB branch after a genuinely new write", async () => {
     mockUsesFileCache.mockReturnValue(false);
     mockIdbGet.mockResolvedValue(undefined); // not already cached
     mockFetchAudioForAyah.mockResolvedValue("https://example.com/audio.mp3");

@@ -1,17 +1,16 @@
 /**
- * AUDIO FILE CACHE (Android native)
+ * AUDIO FILE CACHE (Android and iOS)
  *
- * On Android, verse audio is stored ONCE on the device filesystem under
- * `quran-audio/{reciter}_{sura}_{aya}.mp3` (Directory.Data). Both playback engines
- * read this single copy:
- *   - The native ExoPlayer reads the `file://` path directly.
+ * In the apps, verse audio is stored ONCE on the device filesystem under
+ * `quran-audio/{reciter}_{sura}_{aya}.mp3`. Both playback engines read this single copy:
+ *   - The native player (ExoPlayer, or AVPlayer on iOS) reads the `file://` path directly.
  *   - The in-app JS <audio> element reads it via Capacitor.convertFileSrc(), which
  *     yields a `capacitor://localhost/_capacitor_file_...` URL the WebView can play
  *     without copying bytes into a blob.
  *
  * This avoids the duplicate-file problem: there is exactly one MP3 per verse on disk,
- * shared by the phone player and the car (ExoPlayer). Web and iOS continue to use the
- * IndexedDB blob cache in audio-cache.service.ts.
+ * shared by the phone player and the car. The website uses the IndexedDB blob cache in
+ * audio-cache.service.ts.
  */
 
 import { Capacitor } from "@capacitor/core";
@@ -20,10 +19,15 @@ import { fetchAudioForAyah } from "../data/quran.service";
 
 const DIR = "quran-audio";
 
-/** True only on Android, where the shared file cache is used. */
+/** True in the apps, where the shared file cache is used. */
 export function usesFileCache(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  return Capacitor.isNativePlatform();
 }
+
+// iOS: not the Documents folder, which the Files app shows and iCloud backs up. The native player
+// finds and adds files here by itself (RecitationFiles.swift).
+const directory = () =>
+  Capacitor.getPlatform() === "ios" ? Directory.LibraryNoCloud : Directory.Data;
 
 // Reciter ids can contain characters that are awkward in filenames; keep it simple
 // and deterministic by replacing anything non-alphanumeric.
@@ -49,7 +53,7 @@ interface CachedFile {
 async function listCachedFiles(): Promise<CachedFile[]> {
   let names: string[];
   try {
-    const { files } = await Filesystem.readdir({ path: DIR, directory: Directory.Data });
+    const { files } = await Filesystem.readdir({ path: DIR, directory: directory() });
     names = files.map((f) => f.name);
   } catch {
     return [];
@@ -82,18 +86,27 @@ export async function countCachedFiles(): Promise<number> {
 /** Delete one surah's saved audio for one reciter. */
 export async function deleteCachedSurahFiles(reciter: string, sura: number): Promise<void> {
   const safe = safeReciterName(reciter);
-  const doomed = (await listCachedFiles()).filter((f) => f.reciter === safe && f.sura === sura);
+  await deleteFiles((await listCachedFiles()).filter((f) => f.reciter === safe && f.sura === sura));
+}
+
+async function deleteFiles(files: CachedFile[]): Promise<void> {
   await Promise.all(
-    doomed.map((f) =>
-      Filesystem.deleteFile({ path: `${DIR}/${f.name}`, directory: Directory.Data }).catch(() => {}),
+    files.map((f) =>
+      Filesystem.deleteFile({ path: `${DIR}/${f.name}`, directory: directory() }).catch(() => {}),
     ),
   );
+}
+
+/** Delete every saved verse file of one reciter. */
+export async function deleteCachedReciterFiles(reciter: string): Promise<void> {
+  const safe = safeReciterName(reciter);
+  await deleteFiles((await listCachedFiles()).filter((f) => f.reciter === safe));
 }
 
 /** Delete every saved verse file, for every reciter. */
 export async function clearAllCachedFiles(): Promise<void> {
   try {
-    await Filesystem.rmdir({ path: DIR, directory: Directory.Data, recursive: true });
+    await Filesystem.rmdir({ path: DIR, directory: directory(), recursive: true });
   } catch {
     // No folder: nothing was saved.
   }
@@ -103,7 +116,7 @@ async function ensureDir(): Promise<void> {
   try {
     await Filesystem.mkdir({
       path: DIR,
-      directory: Directory.Data,
+      directory: directory(),
       recursive: true,
     });
   } catch {
@@ -113,7 +126,7 @@ async function ensureDir(): Promise<void> {
 
 async function fileExists(path: string): Promise<boolean> {
   try {
-    await Filesystem.stat({ path, directory: Directory.Data });
+    await Filesystem.stat({ path, directory: directory() });
     return true;
   } catch {
     return false;
@@ -122,7 +135,7 @@ async function fileExists(path: string): Promise<boolean> {
 
 /**
  * Resolve the absolute device path (`file:///...`) for a verse, downloading and caching
- * it first if needed. This is what the native ExoPlayer plays.
+ * it first if needed. This is what the native player plays.
  */
 export async function getNativeFileUri(
   reciter: string,
@@ -141,12 +154,12 @@ export async function getNativeFileUri(
     const base64 = await blobToBase64(blob);
     await Filesystem.writeFile({
       path,
-      directory: Directory.Data,
+      directory: directory(),
       data: base64,
     });
   }
 
-  const { uri } = await Filesystem.getUri({ path, directory: Directory.Data });
+  const { uri } = await Filesystem.getUri({ path, directory: directory() });
   return uri; // file:///data/user/0/.../quran-audio/..._..._...mp3
 }
 
@@ -184,9 +197,9 @@ export async function hasCachedFile(
 }
 
 /**
- * Resolve a source ExoPlayer can play for the cold-start persisted queue, WITHOUT
+ * Resolve a source the native player can play for the cold-start persisted queue, WITHOUT
  * forcing a download. Prefers an already-cached local file (offline, instant); falls
- * back to the remote https:// URL (always available). ExoPlayer streams https directly.
+ * back to the remote https:// URL (always available), which the player streams directly.
  *
  * This is used to persist the whole queue up front: the live path downloads verses as
  * they play, so most aren't cached yet when the queue is first pushed — we must NOT
@@ -199,7 +212,7 @@ export async function getColdStartUri(
 ): Promise<string> {
   const path = fileName(reciter, sura, aya);
   if (await fileExists(path)) {
-    const { uri } = await Filesystem.getUri({ path, directory: Directory.Data });
+    const { uri } = await Filesystem.getUri({ path, directory: directory() });
     return uri;
   }
   return fetchAudioForAyah(sura, aya, reciter);

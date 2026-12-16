@@ -65,6 +65,11 @@ Start these first; they have waiting times.
 - [ ] **Time Sensitive Notifications**: tick this capability on the App ID
       `com.rafeeq.quranquiz`. Prayer alarms on iPhones before iOS 26 need it
       to get through Focus, and signing fails without it. No approval needed.
+- [ ] **CarPlay audio entitlement**: request it at
+      <https://developer.apple.com/contact/carplay/> (category: Audio) for
+      `com.rafeeq.quranquiz`. Apple answers by email and may take weeks, so ask
+      early. Once granted, tick it on the App ID and set `CARPLAY: "on"` in
+      `codemagic.yaml`. Until then leave it `"off"`: builds work, without CarPlay.
 - [ ] **TestFlight internal group** named exactly `Internal testers`, with
       your Apple ID as a tester. Install TestFlight on the iPhone.
 - [x] **Create the iOS project on Windows** (done 2026-12-13; SPM, 13 plugins): `npm run build:prod`, then
@@ -172,12 +177,12 @@ Scope (owner, 2026-12-15): nothing is left for after the first release.
 
 | Android feature | iOS equivalent | First release? |
 |---|---|---|
-| Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work. Adding the entitlement before Apple grants it breaks signing | **Not built.** In the first release (owner, 2026-12-15), so the release waits for Apple's approval |
+| Android Auto (`auto/`) | **Code done 2026-12-16; needs Apple's approval (§1).** CarPlay (`CarPlaySceneDelegate.swift`): nine reciters › surahs › now playing, with speed, previous/next page and repeat-page buttons, and it starts without the app being opened first. It stays hidden in the car until the entitlement is granted and `CARPLAY` is `"on"` in `codemagic.yaml`. Check in a car: play with the app closed, change reciter and surah, the steering-wheel buttons, then open the app on the phone and see the same verse | Yes; waits for Apple's approval |
 | Ringing prayer alarms (`prayer/AlarmRing*`) | **Done 2026-12-16.** iOS 26+: real alarms through AlarmKit, which ring until stopped, in silent mode and Focus, with Snooze. Earlier iPhones: a notification with a 30 s sound and Snooze/Stop buttons, silent in silent mode; the Alarms sheet says so. Nothing of ours runs at ring time, so the next 40 rings (20 as notifications) are booked ahead and topped up when the app opens or an alarm is stopped (`AlarmBooker.swift`; rules in `RafeeqCore/AlarmRules.swift`). Not on iOS: the phone's own sounds (a file can be picked), the vibration switch, the missed-alarm notice. Check on the iPhone: the permission prompt, a ring with the app closed and the phone locked, Snooze and its countdown, Stop, a picked sound, Arabic | Yes; device check pending |
 | Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | **Done in JS:** `ios-reminders.ts` books them as local notifications (`@capacitor/local-notifications` 8.x) with the Android timing rules and wording, the next 64 at most (iOS's pending limit, about a week with everything on), re-booked on every launch, return to the app, and change of setting, location or language. Taps open the same `rafeeq://` pages. Someone who doesn't open the app for that long stops getting reminders until they do. Check on the iPhone: permission prompt, delivery with the app closed, tap routing, Arabic text | Yes; device check pending |
 | Home-screen widgets: prayer (`PrayerWidget*`), verse of the day, Hifz streak, tracker, azkar (`widgets/`) | **Done 2026-12-16** in Swift (`ios/App/RafeeqWidgets`, `ios/App/RafeeqCore`), sharing data through the App Group. Same content and colours as Android. Ticking a prayer on the widget itself needs iOS 17+; before it a tap opens the tracker. Two differences: no appearance screen (colours, transparency, font size) and no arrows to step through the prayers. `ios-core-sync.test.ts` keeps the Swift prayer times, surah names and wording equal to the app's and Android's. Check on the iPhone: all five, day and night, a tick reaching the tracker, and the times staying right for a day with the app closed | Yes; device check pending |
 | App icon shortcuts (`xml/shortcuts.xml`) | **Done 2026-12-15:** `UIApplicationShortcutItems` in Info.plist, opened by `SceneDelegate.swift`; `app-shortcuts.test.ts` keeps them the same as Android's. Check on the iPhone: each one with the app closed and with it open, and the Arabic names | Yes; device check pending |
-| Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads. CarPlay needs a native player, since the car can start the app without its web page |
+| Native audio engine + file cache (Media3) | **Done 2026-12-16** with AVPlayer (`Recitation.swift`, `RecitationPlayer.swift`; rules in `RafeeqCore/RecitationSession.swift`). The app's page decides what plays while it is on screen; with the phone locked or the app in the background the native side carries on with the same range, repeats and pauses, and hands the session back on return. Saved verses are files in the app's Library folder, out of iCloud backup. Check on the iPhone: lock-screen buttons and scrubbing, a long surah with the phone locked, verse repeat / range repeat / pause between verses while locked, returning to the app mid-surah, a phone call, unplugging headphones, speed, switching off the network with a downloaded surah | Yes; device check pending |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
 | Prayer page: times, location, settings, Qibla bearing (`RafeeqPrayer` plugin: `PrayerTimesEngine.kt`, `QiblaEngine.kt`) | **Done in JS:** `prayer-engine.ts` (`adhan` npm, same rules as adhan-java; declination from `magvar`, WMM2025) over settings in `prayer-local.ts` (localStorage); `prayerBackend()` picks native on Android, JS on iOS. The Worship Tracker and azkar times follow, since they read the same service. Check on the iPhone: location prompt, times against a local timetable, compass | Yes; device check pending |
 | Place name over the prayer page (`PlaceNameResolver.kt`, Android Geocoder) | **Done:** Apple's CLGeocoder through `@capgo/nativegeocoder` (loaded only on iOS), English + Arabic, kept within 5 km like Android (`prayer-times.service.ts`, `prayer-local.ts`). The plugin is MPL-2.0: fine unmodified; credit it if an open-source licences screen is ever added | Yes; device check pending |
@@ -208,9 +213,9 @@ Checks that apply whatever the scope:
       (`pcm-capture.ts`). Check recognition works, and that recitation audio
       afterwards still comes from the speaker, not quietly from the earpiece
       (a known WKWebView audio-session behaviour once the mic has been used).
-- [ ] **Downloads**: downloaded recitations live in IndexedDB on iOS (the
-      file cache is Android-only). Check a whole-surah download, and that it
-      survives a few days without iOS clearing it.
+- [ ] **Downloads**: downloaded recitations are files in `Library/NoCloud/quran-audio`
+      on iOS. Check a whole-surah download, playing it offline, and that the
+      downloads screen counts and deletes it.
 - [ ] **Notifications off**: turn Rafeeq's notifications off in iPhone
       Settings with a reminder on. Settings should show "Reminders can't
       show", and its button should open Rafeeq's page in the Settings app

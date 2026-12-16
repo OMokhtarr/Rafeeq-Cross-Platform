@@ -41,6 +41,9 @@ export interface DrivingModePlaybackState {
   /** Full range passes still to play, including the one in progress. -1 = loop (infinite). Lets
    *  the native stall fallback stop a finite Nx range after exactly N passes while locked. */
   rangeRemainingPasses?: number;
+  /** Times each verse plays; -1 = loop. iOS only: the native player keeps to it while the phone
+   *  is locked. */
+  repeatVerse?: number;
   /** Current playback speed (e.g. 1, 1.25, 1.5). Keeps the car's speed-button label in sync when
    *  the user changes speed IN-APP. Omitted → native keeps its current speed. */
   speed?: number;
@@ -99,6 +102,12 @@ export interface CarActionEvent {
   started?: boolean;
   /** adoptNative: native couldn't build this queue's urls; the brain should resolve them. */
   needsUrls?: boolean;
+  /** adoptNative (iOS): take this session also in place of one the brain already holds. */
+  replace?: boolean;
+  /** adoptNative (iOS): times each verse plays; -1 = loop. */
+  repeatVerse?: number;
+  /** adoptNative (iOS): which of those times is playing now, from 1. */
+  versePlay?: number;
 }
 
 export interface DrivingModePlugin {
@@ -112,6 +121,10 @@ export interface DrivingModePlugin {
    *  otherwise made native take over the persisted queue and jump to a different range. */
   ackTrackEnded(): Promise<{ stale: boolean }>;
 
+  /** iOS only: hand over the session native continued while the WebView slept. It arrives as an
+   *  "adoptNative" carAction, or "stop" when its range finished. */
+  handOver(): Promise<void>;
+
   setContentTree(options: {
     reciters: ReciterItem[];
     surahs: SurahItem[];
@@ -119,8 +132,8 @@ export interface DrivingModePlugin {
 
   updatePlaybackState(state: DrivingModePlaybackState): Promise<void>;
 
-  // ── Native ExoPlayer control (Android only) ───────────────────────────────
-  // On web/iOS these are no-ops; the JS <audio> element plays instead.
+  // ── Native player control (ExoPlayer; AVPlayer on iOS) ────────────────────
+  // On the web these are no-ops; the JS <audio> element plays instead.
 
   /** Load a single resolved source (http URL or file:// path) for one verse and play it. */
   loadNativeTrack(options: {
@@ -183,7 +196,7 @@ export interface DrivingModePlugin {
   /** Play a one-shot intro (bismillah); a 'nativeIntroEnded' carAction follows. */
   playNativeIntro(options: { url: string }): Promise<void>;
 
-  /** Tell native which mushaf page layout is active (Android only), so car playback places
+  /** Tell native which mushaf page layout is active, so car playback places
    *  verses on the same pages as the app. Persisted natively for cold starts. */
   setPageLayout(options: { layout: PageLayout }): Promise<void>;
 
@@ -200,6 +213,7 @@ export const DrivingMode = registerPlugin<DrivingModePlugin>("RafeeqAuto", {
   web: {
     jsReady: async () => {},
     ackTrackEnded: async () => ({ stale: false }),
+    handOver: async () => {},
     setContentTree: async () => {},
     updatePlaybackState: async () => {},
     loadNativeTrack: async () => {},

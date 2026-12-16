@@ -1,14 +1,14 @@
 /**
- * NATIVE AUDIO OUTPUT (Android)
+ * NATIVE AUDIO OUTPUT (Android and iOS)
  *
  * A thin bridge that lets the JS playback brain (usePlaybackQueue) drive the native
- * ExoPlayer instead of the WebView <audio> element on Android. The brain stays the
+ * player (ExoPlayer, or AVPlayer on iOS) instead of the WebView <audio> element. The brain stays the
  * single source of truth for queue/repeat/range/page logic; this only handles OUTPUT:
  * "play this resolved file/URL", "pause", "seek", and "tell me when the track ended".
  *
- * Why: ExoPlayer plays reliably from the native side, which is what makes Android Auto
- * cold-start playback work without a running WebView. On web/iOS this module is unused
- * (isNativeOutput() returns false) and the <audio> element plays as before.
+ * Why: the native player needs no running WebView, which is what lets Android Auto and
+ * CarPlay start playback on their own and keeps it going behind a locked screen. On the web
+ * this module is unused (isNativeOutput() returns false) and the <audio> element plays.
  */
 
 import { Capacitor } from "@capacitor/core";
@@ -16,15 +16,36 @@ import { DrivingMode } from "../native/driving-mode.plugin";
 import { getNativeAudioUri } from "./audio-cache.service";
 import { getColdStartUri } from "./audio-file-cache.service";
 
-/** True only on Android, where playback output goes through ExoPlayer. */
+/** True in the apps, where playback output goes through the native player. */
 export function isNativeOutput(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  return Capacitor.isNativePlatform();
+}
+
+// The latest verse asked for wins: an older one whose download ends later must not replace it, nor
+// play after a stop.
+let latestVerse = 0;
+
+/** Forget a verse that is still downloading, so it doesn't play when it arrives. */
+export function dropPendingVerse(): void {
+  latestVerse++;
 }
 
 /**
- * Resolve a verse to its native file:// URI and play it on ExoPlayer.
+ * iOS: ask for the session that went on while this web view slept or the car started it. It comes
+ * back as an "adoptNative" carAction, or "stop" when its range finished; nothing comes when nothing
+ * changed. False on Android, where the brain asks with nativeGetState instead.
+ */
+export async function nativeHandOver(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "ios") return false;
+  await DrivingMode.handOver().catch(() => {});
+  return true;
+}
+
+/**
+ * Resolve a verse to its native file:// URI and play it on the native player.
  * `index` is the queue index (echoed back in nativeTrackEnded so the brain knows
- * which track finished).
+ * which track finished). Says "superseded", and plays nothing, when another verse
+ * was asked for or playback was stopped during the download.
  */
 export async function nativePlayVerse(
   reciter: string,
@@ -33,8 +54,10 @@ export async function nativePlayVerse(
   index: number,
   title: string,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<"superseded" | void> {
+  const verse = ++latestVerse;
   const uri = await getNativeAudioUri(reciter, sura, aya, signal);
+  if (verse !== latestVerse) return "superseded";
   await DrivingMode.loadNativeTrack({ url: uri, index, title, autoplay: true });
 }
 
@@ -177,6 +200,7 @@ export function nativePause(): void {
 }
 
 export function nativeStop(): void {
+  dropPendingVerse();
   void DrivingMode.nativeStop().catch(() => {});
 }
 
