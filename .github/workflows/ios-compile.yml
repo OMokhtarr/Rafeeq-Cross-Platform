@@ -1,6 +1,6 @@
 # Compiles the iPhone app without signing it. There is no local Mac, so this is
 # the only check on the Swift code short of a TestFlight build, and it needs no
-# Apple account. It never runs or publishes the app: codemagic.yaml does that.
+# Apple account. It also runs the tests of the shared package (RafeeqCore). It never runs or publishes the app: codemagic.yaml does that.
 name: iOS compile check
 
 on:
@@ -24,8 +24,20 @@ jobs:
     runs-on: macos-26 # Xcode 26: AlarmKit is in the iOS 26 SDK
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      # Draws the widgets too: there is no Mac here to preview them on.
+      - name: Test the shared Swift code
+        run: swift test --package-path ios/App/RafeeqCore
+        env:
+          WIDGET_PICTURES: ${{ runner.temp }}/widgets
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widget-pictures
+          path: ${{ runner.temp }}/widgets
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
