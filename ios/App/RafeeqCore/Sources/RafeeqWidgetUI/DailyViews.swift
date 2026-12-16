@@ -176,25 +176,27 @@ public struct AzkarWidgetView: View {
     }
 }
 
+/// One prayer on the tracker widget. Outside the view because the view is
+/// generic: nested, Swift cannot work the type out from a closure.
+public struct TrackerCell {
+    public let item: PrayerName
+    public let day: Day
+    /// Done, or its time has come. A locked one opens the tracker.
+    public let tappable: Bool
+}
+
 /// Today's five prayers. [cell] wraps each one in what a tap does: the
 /// extension gives it a button where iOS has them (17 and later).
 public struct TrackerWidgetView<Wrapped: View>: View {
-    public struct Cell {
-        public let item: PrayerName
-        public let day: Day
-        /// Done, or its time has come. A locked one opens the tracker.
-        public let tappable: Bool
-    }
-
     private let look: Look
     private let settings: PrayerSettings?
     private let store: WidgetStore
     private let now: Date
-    private let cell: (Cell, AnyView) -> Wrapped
+    private let cell: (TrackerCell, AnyView) -> Wrapped
 
     public init(
         look: Look, settings: PrayerSettings?, store: WidgetStore, now: Date,
-        @ViewBuilder cell: @escaping (Cell, AnyView) -> Wrapped
+        @ViewBuilder cell: @escaping (TrackerCell, AnyView) -> Wrapped
     ) {
         self.look = look
         self.settings = settings
@@ -214,7 +216,7 @@ public struct TrackerWidgetView<Wrapped: View>: View {
                     let isDone = done.contains(item)
                     let open = TrackerRules.isOpen(at: times[item], now: now, previousDay: day != Day(now))
                     cell(
-                        Cell(item: item, day: day, tappable: open || isDone),
+                        TrackerCell(item: item, day: day, tappable: open || isDone),
                         AnyView(mark(look.name(item, at: times[item] ?? now), done: isDone, open: open))
                     )
                 }

@@ -32,7 +32,7 @@ const RafeeqPrayer = registerPlugin<RafeeqPrayerThemePlugin>("RafeeqPrayer");
  */
 export function useWidgetTheme(theme: Theme): void {
   useEffect(() => {
-    if (Capacitor.getPlatform() !== "android") return;
+    if (Capacitor.getPlatform() === "web") return;
     RafeeqPrayer.setConfig({ appNight: theme === "night" }).catch(() => {});
   }, [theme]);
 }

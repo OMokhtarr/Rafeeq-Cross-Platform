@@ -48,8 +48,9 @@ public struct Look {
     }
 
     func clock(_ date: Date, use24Hour: Bool) -> String { format(date, use24Hour ? "HH:mm" : "h:mm") }
-    func day(_ date: Date) -> String { format(date, arabic ? "EEE، d MMM" : "EEE, d MMM") }
-    func hijriDay(_ date: Date, year: Bool) -> String { format(date, year ? "d MMM yyyy" : "d MMM", hijri: true) }
+    // iOS shortens these badly ("أربعاء", "Rajb."), so they stay whole.
+    func day(_ date: Date) -> String { format(date, arabic ? "EEEE، d MMM" : "EEE, d MMM") }
+    func hijriDay(_ date: Date, year: Bool) -> String { format(date, year ? "d MMMM yyyy" : "d MMMM", hijri: true) }
 
     func name(_ name: PrayerName, at: Date) -> String {
         switch name {

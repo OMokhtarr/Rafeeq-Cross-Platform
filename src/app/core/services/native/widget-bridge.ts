@@ -1,6 +1,7 @@
 /**
- * The app's side of the Android home-screen widgets that show the app's own
- * data (android/…/widgets): the Hifz streak and the worship tracker.
+ * The app's side of the home-screen widgets that show the app's own data
+ * (android/…/widgets, ios/App/RafeeqWidgets): the Hifz streak and the worship
+ * tracker, and on iOS the prayer settings too.
  *
  * Those widgets run in the launcher's process, with no WebView, so they
  * cannot read localStorage. The app sends them what they need:
@@ -14,7 +15,9 @@
  * re-sent just because the clock moved on.
  *
  * The verse and azkar widgets need nothing from here: their data is bundled
- * or computed natively. Android only; elsewhere every call is a no-op.
+ * or computed natively. So are prayer times, from settings that Android
+ * already keeps natively; iOS keeps them in localStorage (prayer-local.ts), so
+ * there they are sent on every change. In a browser every call is a no-op.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
@@ -24,6 +27,7 @@ import { loadDays, setItemDone } from "../../../features/tracker/trackerStore";
 import { toDayKey, trackingDate } from "../../../features/tracker/trackerLogic";
 import type { ItemId } from "../../../features/tracker/trackerCatalog";
 import { loadPrayerDay } from "../prayer/prayer-times.service";
+import { localWidgetSettings, onLocalPrayerChange } from "../prayer/prayer-local";
 import { estimatePageForVerse } from "../data/metadata.service";
 import { SYNC_APPLIED_EVENT } from "../sync/sync-events";
 
@@ -36,6 +40,8 @@ interface WidgetChange {
 interface RafeeqWidgetPlugin {
   setHifzWidget(options: { json: string }): Promise<void>;
   setTrackerWidget(options: { json: string }): Promise<void>;
+  /** iOS only. */
+  setPrayerWidget(options: { json: string }): Promise<void>;
   takeTrackerWidgetChanges(): Promise<{ changes: WidgetChange[] }>;
 }
 
@@ -46,7 +52,8 @@ const WIDGET_PRAYERS: readonly string[] = ["fajr", "dhuhr", "asr", "maghrib", "i
 
 const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const isAndroid = () => Capacitor.getPlatform() === "android";
+const hasWidgets = () => Capacitor.getPlatform() !== "web";
+const isIos = () => Capacitor.getPlatform() === "ios";
 
 /**
  * Where a widget's `rafeeq://` link opens the Mushaf, or null when the link
@@ -124,15 +131,19 @@ async function sendHifz(): Promise<void> {
   await RafeeqPrayer.setHifzWidget({ json: JSON.stringify(snapshot) });
 }
 
-/** Sends both widgets fresh data. Failures are dropped: a widget a little stale beats an error. */
-export async function sendWidgetData(): Promise<void> {
-  if (!isAndroid()) return;
-  await Promise.allSettled([sendHifz(), sendTracker()]);
+async function sendPrayer(): Promise<void> {
+  await RafeeqPrayer.setPrayerWidget({ json: JSON.stringify(localWidgetSettings()) });
 }
 
-/** Takes the tracker widget's ticks, then sends both widgets fresh data. */
+/** Sends the widgets fresh data. Failures are dropped: a widget a little stale beats an error. */
+export async function sendWidgetData(): Promise<void> {
+  if (!hasWidgets()) return;
+  await Promise.allSettled([sendHifz(), sendTracker(), ...(isIos() ? [sendPrayer()] : [])]);
+}
+
+/** Takes the tracker widget's ticks, then sends the widgets fresh data. */
 export async function syncWidgets(): Promise<void> {
-  if (!isAndroid()) return;
+  if (!hasWidgets()) return;
   try {
     await takeTrackerChanges();
   } catch {
@@ -143,13 +154,15 @@ export async function syncWidgets(): Promise<void> {
 
 /** Syncs now and on every return to the app, and sends data on going to the background. Returns a stop function. */
 export function startWidgetBridge(): () => void {
-  if (!isAndroid()) return () => {};
+  if (!hasWidgets()) return () => {};
   void syncWidgets();
+  const stopPrayer = isIos() ? onLocalPrayerChange(() => void sendPrayer().catch(() => {})) : () => {};
   const handle = CapApp.addListener("appStateChange", ({ isActive }) => {
     if (isActive) void syncWidgets();
     else void sendWidgetData();
   });
   return () => {
+    stopPrayer();
     handle.then((h) => h.remove());
   };
 }

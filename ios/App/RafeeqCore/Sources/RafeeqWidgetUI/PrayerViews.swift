@@ -46,12 +46,14 @@ public struct PrayerWidgetView: View {
 private struct Countdown: View {
     let card: PrayerDeck.Card
     let size: CGFloat
+    /// Running timers take all the width offered, so this places the digits.
+    var alignment = TextAlignment.center
 
     var body: some View {
         (card.toIqama ? Text("-") + Text(card.countdownTo, style: .timer) : Text(card.countdownTo, style: .timer))
             .font(.system(size: size, weight: .semibold).monospacedDigit())
             .oneLine(0.5)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(alignment)
             .environment(\.layoutDirection, .leftToRight)
     }
 }
@@ -172,7 +174,8 @@ private struct PrayerList: View {
                 HStack {
                     Text(look.name(card.name, at: card.at)).font(.system(size: 18, weight: .bold)).oneLine()
                     Spacer(minLength: 8)
-                    Countdown(card: card, size: 22).frame(maxWidth: 130)
+                    Countdown(card: card, size: 22, alignment: look.arabic ? .leading : .trailing)
+                        .frame(maxWidth: 130)
                 }
                 .foregroundColor(look.onCard)
                 .padding(.horizontal, 14)

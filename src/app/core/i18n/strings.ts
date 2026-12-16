@@ -590,8 +590,10 @@ export interface AppStrings {
     sectionNotifications: string;
     sectionReset: string;
     sectionSync: string;
-    /** Android only: the widgets the app can add to the home screen. */
+    /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
     sectionWidgets: string;
+    widgetHowTo: string;
+    widgetHowToDesc: string;
     widgetPrayer: string;
     widgetPrayerDesc: string;
     widgetVerse: string;
@@ -1482,6 +1484,9 @@ const ar: AppStrings = {
     sectionReset: "إعادة الضبط",
     sectionSync: "المحتوى دون اتصال",
     sectionWidgets: "أدوات الشاشة الرئيسية",
+    widgetHowTo: "أضف أداة من رفيق",
+    widgetHowToDesc:
+      "اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اختر إضافة أداة وابحث عن رفيق (Rafeeq). ستجد مواقيت الصلاة وآية اليوم وسلسلة المواظبة ومتابعة العبادات والأذكار.",
     widgetPrayer: "مواقيت الصلاة",
     widgetPrayerDesc: "الصلاة القادمة مع العدّ التنازلي",
     widgetVerse: "آية اليوم",
@@ -2376,6 +2381,9 @@ const en: AppStrings = {
     sectionNotifications: "Notifications",
     sectionReset: "Reset",
     sectionWidgets: "Home-screen widgets",
+    widgetHowTo: "Add a Rafeeq widget",
+    widgetHowToDesc:
+      "Touch and hold an empty spot on your Home Screen, choose to add a widget, and search for Rafeeq. There are widgets for prayer times, the verse of the day, your Hifz streak, the worship tracker and azkar.",
     widgetPrayer: "Prayer times",
     widgetPrayerDesc: "The next prayer, with a countdown",
     widgetVerse: "Verse of the day",

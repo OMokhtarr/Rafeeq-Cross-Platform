@@ -1,8 +1,8 @@
 # Apple TODO
 
 Everything needed to ship Rafeeq on iPhone. Nothing here blocks the Android
-release. The `ios/` project exists (iPhone only, iOS 15.4+)
-but has never been compiled or run on a phone. Store
+release. The `ios/` project exists (iPhone only, iOS 15.4+) and compiles on
+GitHub's Mac runners, but has never been run on a phone. Store
 detail lives in `PLAY-CONSOLE-PREP.md` §6 ("iPhone").
 
 ## 0. How iOS gets built here (no Mac)
@@ -15,6 +15,11 @@ There is no Mac, only Windows and an iPhone. The loop is:
    (`codemagic.yaml`).
 3. After Apple processes the build (usually 5–30 min), it installs on the
    iPhone through the **TestFlight** app.
+
+Every push that touches `ios/` is also compiled, unsigned, by
+`.github/workflows/ios-compile.yml`, which needs no Apple account. It runs the
+tests of the shared Swift package (`ios/App/RafeeqCore`) and draws every widget
+to pictures: download `widget-pictures` from the run's page to see them.
 
 What this means in practice:
 
@@ -52,6 +57,11 @@ Start these first; they have waiting times.
       with the **Sign in with Apple** capability ticked). Note the app's
       **Apple ID** (App Information) for `APP_STORE_APPLE_ID` in
       `codemagic.yaml`.
+- [ ] **Widgets' App ID and App Group**: register the App Group
+      `group.com.rafeeq.quranquiz` and a second App ID,
+      `com.rafeeq.quranquiz.widgets`, and switch the App Groups capability on
+      with that group for **both** App IDs. The app hands the widgets their
+      data through the group, and signing fails without it.
 - [ ] **TestFlight internal group** named exactly `Internal testers`, with
       your Apple ID as a tester. Install TestFlight on the iPhone.
 - [x] **Create the iOS project on Windows** (done 2026-12-13; SPM, 13 plugins): `npm run build:prod`, then
@@ -162,7 +172,7 @@ Scope (owner, 2026-12-15): nothing is left for after the first release.
 | Android Auto (`auto/`) | CarPlay: needs Apple to grant the CarPlay audio entitlement (request form) + Swift work. Adding the entitlement before Apple grants it breaks signing | **Not built.** In the first release (owner, 2026-12-15), so the release waits for Apple's approval |
 | Ringing prayer alarms (`prayer/AlarmRing*`) | No equivalent; AlarmKit (iOS 26+) is the nearest, else a notification with a ≤30 s sound | **Not built.** In the first release (owner, 2026-12-15) |
 | Prayer-time notifications, azkar, Sunnah fasting, Hifz streak reminders (`*Scheduler.kt`) | **Done in JS:** `ios-reminders.ts` books them as local notifications (`@capacitor/local-notifications` 8.x) with the Android timing rules and wording, the next 64 at most (iOS's pending limit, about a week with everything on), re-booked on every launch, return to the app, and change of setting, location or language. Taps open the same `rafeeq://` pages. Someone who doesn't open the app for that long stops getting reminders until they do. Check on the iPhone: permission prompt, delivery with the app closed, tap routing, Arabic text | Yes; device check pending |
-| Home-screen widgets: prayer (`PrayerWidget*`), verse of the day, Hifz streak, tracker, azkar (`widgets/`) | WidgetKit, in Swift, with an App Group to share data. Ticking a prayer on the widget itself needs iOS 17+ | **Not built.** In the first release (owner, 2026-12-15) |
+| Home-screen widgets: prayer (`PrayerWidget*`), verse of the day, Hifz streak, tracker, azkar (`widgets/`) | **Done 2026-12-16** in Swift (`ios/App/RafeeqWidgets`, `ios/App/RafeeqCore`), sharing data through the App Group. Same content and colours as Android. Ticking a prayer on the widget itself needs iOS 17+; before it a tap opens the tracker. Two differences: no appearance screen (colours, transparency, font size) and no arrows to step through the prayers. `ios-core-sync.test.ts` keeps the Swift prayer times, surah names and wording equal to the app's and Android's. Check on the iPhone: all five, day and night, a tick reaching the tracker, and the times staying right for a day with the app closed | Yes; device check pending |
 | App icon shortcuts (`xml/shortcuts.xml`) | **Done 2026-12-15:** `UIApplicationShortcutItems` in Info.plist, opened by `SceneDelegate.swift`; `app-shortcuts.test.ts` keeps them the same as Android's. Check on the iPhone: each one with the app closed and with it open, and the Arabic names | Yes; device check pending |
 | Native audio engine + file cache (Media3) | Web `<audio>` path + Media Session (`usePlaybackQueue.ts`) | Yes; test lock-screen controls, background play, verse-gap pauses and downloads. CarPlay needs a native player, since the car can start the app without its web page |
 | In-app update prompt (`update/`) | None (App Store updates itself) | Leave out; make sure it no-ops |
@@ -207,7 +217,7 @@ Checks that apply whatever the scope:
       (`navigator.clipboard`).
 - [x] **Onboarding / What's new copy**: steps, slides and What's new
       features carry `platforms` (`tourCatalog.ts`). iOS drops the widget
-      and alarm content and gets its own steps: "Turn on the compass" on the
+      settings and gets its own steps: "Turn on the compass" on the
       Qibla, and a prayer-reminders step saying to open the app weekly.
       Device check: the compass step shows before access is granted.
 
@@ -220,7 +230,8 @@ Checks that apply whatever the scope:
     Connect → Users and Access → Integrations, role App Manager) and name
     it `Rafeeq ASC Key`.
   - Code signing: let Codemagic fetch/create the distribution certificate
-    and App Store profile for `com.rafeeq.quranquiz` with that key.
+    and App Store profiles for `com.rafeeq.quranquiz` and
+    `com.rafeeq.quranquiz.widgets` with that key (§1 first).
   - Environment variable group `rafeeq_env` with every key from
     `.env.production`: `REACT_APP_CONTENT_API_BASE`,
     `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_PRO_GATE`,

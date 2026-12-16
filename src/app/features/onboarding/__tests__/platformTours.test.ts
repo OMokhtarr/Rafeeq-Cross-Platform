@@ -19,7 +19,7 @@ const featureKeys = (c: Catalog) => c.RELEASES.flatMap((r) => r.features.map((f)
 describe("on iOS", () => {
   const ios = catalogOn("ios");
 
-  it("asks for the compass first and leaves the widget out of the prayer options", () => {
+  it("asks for the compass first and leaves widget settings out of the prayer options", () => {
     expect(stepKeys(ios, "prayerTimes")).toEqual(["next", "compass", "qibla", "options"]);
   });
 
@@ -27,10 +27,10 @@ describe("on iOS", () => {
     expect(stepKeys(ios, "settings")).toEqual(["look", "sync", "remindersIos", "tours"]);
   });
 
-  it("welcomes without the Android widget", () => {
+  it("welcomes with the widgets", () => {
     const ids = ios.WELCOME_SLIDES.map((s) => s.id);
-    expect(ids).toContain("prayerNoWidget");
-    expect(ids).not.toContain("prayer");
+    expect(ids).toContain("prayer");
+    expect(ids).not.toContain("prayerNoWidget");
   });
 
   it("announces fasting reminders but not prayer alarms", () => {

@@ -86,7 +86,15 @@ describe("WidgetsSection", () => {
     expect(host.textContent).toBe("");
   });
 
-  it("is absent off Android", async () => {
+  it("says how to add one on an iPhone, where no app can", async () => {
+    mockPlatform.name = "ios";
+    await render();
+    expect(host.textContent).toContain(ts.widgetHowToDesc);
+    expect(host.querySelector("button")).toBeNull();
+    expect(mocked.getWidgetInfo).not.toHaveBeenCalled();
+  });
+
+  it("is absent in a browser", async () => {
     mockPlatform.name = "web";
     await render();
     expect(host.textContent).toBe("");
