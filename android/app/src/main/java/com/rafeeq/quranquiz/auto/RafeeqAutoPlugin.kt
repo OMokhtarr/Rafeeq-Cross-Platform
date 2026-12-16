@@ -195,6 +195,8 @@ class RafeeqAutoPlugin : Plugin() {
         put("positionMs", live.positionMs)
         put("playing", live.playing)
         put("rangeRemainingPasses", live.rangeRemainingPasses)
+        put("repeatVerse", live.versePlays)
+        put("versePlay", live.versePlay)
         put("repeatPageActive", live.repeatPageActive)
         put("speed", live.speed.toDouble())
         put("started", live.started)
@@ -262,6 +264,7 @@ class RafeeqAutoPlugin : Plugin() {
         call.resolve()
     }
 
+    @androidx.media3.common.util.UnstableApi
     @PluginMethod
     fun updatePlaybackState(call: PluginCall) {
         ensureService()
@@ -294,13 +297,14 @@ class RafeeqAutoPlugin : Plugin() {
         val queueLength = call.getInt("queueLength") ?: 0
         val rangeLoops = call.getBoolean("rangeLoops") ?: true
         val rangeRemainingPasses = call.getInt("rangeRemainingPasses") ?: -1
+        val versePlays = RafeeqVerseRepeat.fromApp(call.getInt("repeatVerse"))
         // Current in-app playback speed, so the car's speed-button label follows an in-app change.
         // -1 (default) means "not provided" → the service keeps its current speed.
         val speed = (call.getDouble("speed") ?: -1.0).toFloat()
 
-        Log.d("RafeeqAuto", "updatePlaybackState: markersArr=${markersArr?.length() ?: "null"} parsed=${pageMarkers?.size ?: "null"} page=$currentPage surah=$surahName repeatPage=$repeatPageActive qIdx=$queueIndex qLen=$queueLength loops=$rangeLoops remain=$rangeRemainingPasses")
+        Log.d("RafeeqAuto", "updatePlaybackState: markersArr=${markersArr?.length() ?: "null"} parsed=${pageMarkers?.size ?: "null"} page=$currentPage surah=$surahName repeatPage=$repeatPageActive qIdx=$queueIndex qLen=$queueLength loops=$rangeLoops remain=$rangeRemainingPasses versePlays=$versePlays")
 
-        service.updateState(isPlaying, surahName, verseKey, reciterName, positionMs, durationMs, pageMarkers, currentPage, repeatPageActive, queueIndex, queueLength, rangeLoops, rangeRemainingPasses, speed)
+        service.updateState(isPlaying, surahName, verseKey, reciterName, positionMs, durationMs, pageMarkers, currentPage, repeatPageActive, queueIndex, queueLength, rangeLoops, rangeRemainingPasses, versePlays, speed)
         call.resolve()
     }
 
@@ -323,7 +327,8 @@ class RafeeqAutoPlugin : Plugin() {
         val index = call.getInt("index") ?: 0
         val title = call.getString("title") ?: ""
         val autoplay = call.getBoolean("autoplay") ?: true
-        service.loadNativeTrack(url, index, title, autoplay)
+        val versePlay = call.getInt("versePlay") ?: 1
+        service.loadNativeTrack(url, index, title, autoplay, versePlay)
         call.resolve()
     }
 
@@ -420,6 +425,7 @@ class RafeeqAutoPlugin : Plugin() {
      *   nativeDriving — true if native (not the brain) is currently the playback driver,
      *   coldIndex     — the cold-list/queue index native is on (== brain queue index; -1 if n/a),
      *   positionMs    — the current verse's in-verse position (for a precise resume seek),
+     *   versePlay     — which play of that verse this is, from 1 (repeat each verse),
      *   playing       — whether the player is actually playing,
      *   resumable     — false once the player finished (ended/idle), so play() would stay silent.
      */
@@ -431,6 +437,7 @@ class RafeeqAutoPlugin : Plugin() {
         ret.put("nativeDriving", service?.isNativeDriving() ?: false)
         ret.put("coldIndex", service?.nativeCurrentColdIndex() ?: -1)
         ret.put("positionMs", service?.nativeCurrentVersePositionMs() ?: 0L)
+        ret.put("versePlay", service?.nativeCurrentVersePlay() ?: 1)
         ret.put("playing", service?.nativeIsPlaying() ?: false)
         ret.put("resumable", service?.nativeIsResumable() ?: false)
         call.resolve(ret)

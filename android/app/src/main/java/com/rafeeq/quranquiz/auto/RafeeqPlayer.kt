@@ -85,6 +85,12 @@ class RafeeqPlayer(
     // active, the self-advance loops back to `first` after finishing `last` (native repeat-page).
     private var coldRepeatRange: Pair<Int, Int> = -1 to -1
 
+    // How many times each verse plays (RafeeqVerseRepeat.ENDLESS = until the listener moves on), and
+    // which of those plays the loaded verse is on. The brain counts for itself while it drives; the
+    // self-advance goes on from here when it can't.
+    @Volatile private var versePlays: Int = 1
+    @Volatile private var versePlay: Int = 1
+
     // When set, the currently-loaded track is a one-shot intro (e.g. bismillah). On end,
     // this callback fires instead of the normal onEnded/advance, then is cleared.
     private var introCallback: (() -> Unit)? = null
@@ -164,14 +170,11 @@ class RafeeqPlayer(
                     // Cold-start self-advance: if we're walking a pre-resolved list and JS
                     // hasn't taken over, move to the next URL ourselves.
                     if (coldList.isNotEmpty()) {
-                        val (rf, rl) = coldRepeatRange
-                        if (rf in 0..rl && currentIndex >= rl) {
-                            // Repeat-page on and we just finished the page's last verse → loop
-                            // back to the page's first verse.
-                            loadInternal(coldList, rf, playWhenReady = true)
-                            callbacks.onColdAdvanced(rf)
-                        } else if (currentIndex + 1 < coldList.size) {
-                            loadInternal(coldList, currentIndex + 1, playWhenReady = true)
+                        val next = RafeeqVerseRepeat.after(
+                            currentIndex, versePlay, versePlays, coldRepeatRange, coldList.size,
+                        )
+                        if (next != null) {
+                            loadInternal(coldList, next.index, playWhenReady = true, play = next.play)
                             callbacks.onColdAdvanced(currentIndex)
                         } else {
                             // End of the cold list (whole surah finished, not looping). Ask the
@@ -214,15 +217,16 @@ class RafeeqPlayer(
 
     /**
      * Load and play a single resolved source (http URL or file:// path). Used when the
-     * JS brain is driving — it resolves one verse at a time and calls this.
+     * JS brain is driving — it resolves one verse at a time and calls this. [play] is which play of
+     * the verse this is, from 1.
      */
-    fun load(source: String, index: Int, playWhenReady: Boolean = true) {
+    fun load(source: String, index: Int, playWhenReady: Boolean = true, play: Int = 1) {
         main.post {
             coldList = emptyList()
             coldRepeatRange = -1 to -1
             // A verse replacing an unfinished intro must not end up firing that intro's callback.
             introCallback = null
-            loadInternal(listOf(source), 0, playWhenReady, indexOverride = index)
+            loadInternal(listOf(source), 0, playWhenReady, indexOverride = index, play = play)
         }
     }
 
@@ -245,13 +249,14 @@ class RafeeqPlayer(
 
     /**
      * Hand the player a pre-resolved flat list (cold-start path). The player walks it
-     * itself, firing onEnded per track, until JS takes over with [load].
+     * itself, firing onEnded per track, until JS takes over with [load]. [play] is which play of
+     * the first verse this is, from 1.
      */
-    fun loadList(sources: List<String>, startIndex: Int, playWhenReady: Boolean = true) {
+    fun loadList(sources: List<String>, startIndex: Int, playWhenReady: Boolean = true, play: Int = 1) {
         main.post {
             coldList = sources
             introCallback = null
-            loadInternal(sources, startIndex, playWhenReady)
+            loadInternal(sources, startIndex, playWhenReady, play = play)
         }
     }
 
@@ -285,6 +290,14 @@ class RafeeqPlayer(
     fun setColdRepeatRange(first: Int, last: Int) {
         main.post { coldRepeatRange = first to last }
     }
+
+    /** Set how many times each verse plays ([RafeeqVerseRepeat.ENDLESS] = until skipped). */
+    fun setVersePlays(plays: Int) { versePlays = plays }
+
+    fun versePlays(): Int = versePlays
+
+    /** Which play of the loaded verse this is, from 1. */
+    fun versePlay(): Int = versePlay
 
     /** Stop walking the cold list but keep the current track playing, so verse-ends go to the JS
      *  brain from here on. MUST be called on the main thread, in the same step as the caller's
@@ -326,11 +339,13 @@ class RafeeqPlayer(
         index: Int,
         playWhenReady: Boolean,
         indexOverride: Int? = null,
+        play: Int = 1,
     ) {
         val p = ensurePlayer()
         // Loading a track (next verse, skip, jump) replaces any silence still running.
         inGap = false
         currentIndex = indexOverride ?: index
+        versePlay = play
         var src = sources.getOrNull(index)
         // Skip empty entries (a verse whose URL couldn't be resolved when the cold queue
         // was persisted). Advance to the next non-empty source in the cold list.
@@ -339,6 +354,7 @@ class RafeeqPlayer(
             while (i < sources.size && sources[i].isEmpty()) i++
             if (i >= sources.size) { Log.w("RafeeqPlayer", "no playable source from index=$index"); return }
             currentIndex = i
+            versePlay = 1
             src = sources[i]
         }
         currentSource = src

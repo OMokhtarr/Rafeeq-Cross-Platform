@@ -109,6 +109,9 @@ export interface PlaybackControls {
     /** Native could name this queue but not build its urls; resolve them so it can carry on
      *  by itself if the app is closed again. */
     needsUrls: boolean;
+    /** The native player's repeat of each verse, and which of those plays this is. */
+    repeatVerse?: RepeatMode;
+    versePlay?: number;
   }) => void;
   pause: () => void;
   resume: () => Promise<void>;
@@ -143,6 +146,7 @@ export interface PlaybackControls {
   setRepeatVerse: (mode: RepeatMode) => void;
   setRepeatRange: (mode: RepeatMode) => void;
   setVerseGap: (gap: VerseGap) => void;
+  getRepeatVerse: () => RepeatMode;
   /** Current range-repeat mode (1..20 | "loop"), read for syncing native fallback behavior. */
   getRepeatRange: () => RepeatMode;
   /** Full range passes still to play, INCLUDING the one currently in progress. Returns -1 for
@@ -563,14 +567,17 @@ export function usePlaybackQueue(
       if (isNativeOutput()) {
         try {
           const surahName = getSurahNameIn(sura, langRef.current);
+          const versePlay = verseRepeatCountRef.current + 1;
           await nativePlayVerse(
             reciterRef.current,
             sura,
             aya,
             idx,
             surahName,
+            versePlay,
           );
-          verseRepeatCountRef.current += 1;
+          // Set, not added to: unlocking re-syncs twice, and both load this same play of the verse.
+          if (indexRef.current === idx) verseRepeatCountRef.current = versePlay;
           isLoadingRef.current = false;
           updateMediaSession(verseKey, true);
           setState((s) => ({
@@ -983,7 +990,7 @@ export function usePlaybackQueue(
   // carries on untouched. It runs synchronously so a verse-end right behind this event finds the
   // queue in place.
   const adoptNative = useCallback<PlaybackControls["adoptNative"]>(
-    ({ queue, index, positionMs, playing, repeatRange, needsUrls }) => {
+    ({ queue, index, positionMs, playing, repeatRange, needsUrls, repeatVerse, versePlay = 1 }) => {
       if (queueRef.current.length > 0) return;
       if (index < 0 || index >= queue.length) return;
       const { sura, aya } = queue[index];
@@ -994,8 +1001,9 @@ export function usePlaybackQueue(
       setActiveQueue(queue.slice());
       indexRef.current = index;
       currentVerseKeyRef.current = verseKey;
-      // This verse is already on its first pass. Leaving 0 would replay it when it ends.
-      verseRepeatCountRef.current = 1;
+      // This verse is already playing. Leaving 0 would replay it when it ends.
+      verseRepeatCountRef.current = versePlay;
+      if (repeatVerse != null) repeatVerseRef.current = repeatVerse;
       rangePassCountRef.current = 0;
       repeatRangeRef.current = repeatRange;
       elapsedBeforeCurrentVerseRef.current = 0;
@@ -1011,7 +1019,7 @@ export function usePlaybackQueue(
         isPlaying: playing,
         isLoading: false,
         error: null,
-        verseRepeatCount: 1,
+        verseRepeatCount: versePlay,
         rangePassCount: 0,
         positionMs,
       }));
@@ -1351,8 +1359,9 @@ export function usePlaybackQueue(
     if (idx < 0 || idx >= queueRef.current.length) return;
     // Adopt native's index. Recompute elapsed-before for the range-relative position, load that
     // verse through the brain (which flips native back into JS-driven mode), then seek to the
-    // in-verse offset native was at so audio continues seamlessly.
-    verseRepeatCountRef.current = 0;
+    // in-verse offset native was at so audio continues seamlessly. It is the same play of the verse,
+    // which playIndex counts again.
+    verseRepeatCountRef.current = Math.max(0, (st.versePlay ?? 1) - 1);
     indexRef.current = idx;
     let elapsed = 0;
     for (let i = 0; i < idx; i++) elapsed += verseDurationsRef.current[i] ?? 0;
@@ -1404,6 +1413,7 @@ export function usePlaybackQueue(
     // The native player holds the silence itself, so it also happens with the screen locked.
     if (isNativeOutput()) nativeOutSetVerseGap(gap);
   }, []);
+  const getRepeatVerse = useCallback((): RepeatMode => repeatVerseRef.current, []);
   const getRepeatRange = useCallback((): RepeatMode => repeatRangeRef.current, []);
   const getRangeRemainingPasses = useCallback((): number => {
     const mode = repeatRangeRef.current;
@@ -1438,6 +1448,7 @@ export function usePlaybackQueue(
     setRepeatVerse,
     setRepeatRange,
     setVerseGap,
+    getRepeatVerse,
     getRepeatRange,
     getRangeRemainingPasses,
     resumeSession,
