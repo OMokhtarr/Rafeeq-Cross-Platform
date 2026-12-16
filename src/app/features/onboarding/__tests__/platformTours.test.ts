@@ -33,9 +33,8 @@ describe("on iOS", () => {
     expect(ids).not.toContain("prayerNoWidget");
   });
 
-  it("announces fasting reminders but not prayer alarms", () => {
-    expect(featureKeys(ios)).toContain("fastingReminders");
-    expect(featureKeys(ios)).not.toContain("prayerAlarms");
+  it("announces prayer alarms and fasting reminders", () => {
+    expect(featureKeys(ios)).toEqual(expect.arrayContaining(["prayerAlarms", "fastingReminders"]));
   });
 });
 

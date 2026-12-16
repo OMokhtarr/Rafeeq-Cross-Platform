@@ -1,8 +1,9 @@
 /**
  * Types for the prayer-alarm side of the RafeeqPrayer plugin.
  *
- * The alarms live natively (PrayerAlarmConfig.kt) because they must re-arm
- * after a reboot with no WebView running; the page only edits them.
+ * The alarms live natively (PrayerAlarmConfig.kt, RafeeqCore's
+ * PrayerAlarm.swift) because they are re-armed with no WebView running; the
+ * page only edits them.
  */
 
 /** The five prayers; sunrise and the supplementary times take no alarm. */
@@ -41,6 +42,7 @@ export interface AlarmSettings {
   soundUri: string | null;
   soundName: string | null;
   snoozeMinutes: (typeof SNOOZE_CHOICES)[number];
+  /** Android only; iOS decides for itself. */
   vibrate: boolean;
   /** +1: Ramadan starts a day later than the Umm al-Qura calendar says. */
   ramadanShiftDays: (typeof RAMADAN_SHIFTS)[number];
@@ -62,13 +64,19 @@ export interface AlarmHealth {
   fullScreen: boolean;
   batteryUnrestricted: boolean;
   aggressiveBattery: boolean;
+  /**
+   * iPhones before iOS 26 have no alarms for apps: each ring is a
+   * notification with a 30-second sound, silent in silent mode.
+   */
+  shortRing?: boolean;
 }
 
 type RawAlarm = PrayerAlarm & { nextAt: string | null };
 
 /** The plugin methods behind this feature; RafeeqPrayerPlugin extends it. */
 export interface PrayerAlarmPlugin {
-  getAlarms(): Promise<{ alarms: RawAlarm[]; settings: AlarmSettings }>;
+  /** iOS leaves out the settings it does not have. */
+  getAlarms(): Promise<{ alarms: RawAlarm[]; settings: Partial<AlarmSettings> }>;
   saveAlarm(alarm: PrayerAlarm): Promise<{ alarm: RawAlarm }>;
   deleteAlarm(options: { id: string }): Promise<void>;
   setAlarmSettings(patch: Partial<AlarmSettings>): Promise<void>;
@@ -78,4 +86,6 @@ export interface PrayerAlarmPlugin {
   }): Promise<{ uri: string | null; name: string | null } | { cancelled: true }>;
   getAlarmHealth(): Promise<AlarmHealth>;
   requestFullScreenAlarms(): Promise<{ granted: boolean }>;
+  /** iOS only: alarms, or notifications where it has none. */
+  requestAlarmPermission(): Promise<{ granted: boolean }>;
 }

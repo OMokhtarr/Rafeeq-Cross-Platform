@@ -11,6 +11,7 @@ struct RafeeqWidgets: WidgetBundle {
         HifzWidget()
         TrackerWidget()
         AzkarWidget()
+        if #available(iOS 26, *) { SnoozedAlarmActivity() }
     }
 }
 

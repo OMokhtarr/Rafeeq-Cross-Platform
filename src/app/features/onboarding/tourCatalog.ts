@@ -242,8 +242,8 @@ export interface Release {
 export const ALL_RELEASES: Release[] = [
   {
     features: [
-      // Ringing needs AlarmManager and a lock-screen activity: Android only.
-      { key: "prayerAlarms", art: "qibla", route: "/prayer-times", tourId: "prayerTimes.alarms", platforms: ["android"] },
+      // A browser has nothing to ring with.
+      { key: "prayerAlarms", art: "qibla", route: "/prayer-times", tourId: "prayerTimes.alarms", platforms: ["android", "ios"] },
     ],
   },
   {

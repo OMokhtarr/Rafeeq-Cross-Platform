@@ -10,10 +10,10 @@
  * it acquires a location and hands every caller Dates, whichever backend
  * produced them.
  *
- * Widgets and alarms exist only natively, so on iOS those calls answer as
- * they do in a browser: off, unsupported, nothing to schedule. Reminders
- * exist on both: native alarms on Android, notifications booked ahead from
- * JavaScript on iOS (ios-reminders.ts).
+ * The app cannot add a widget to the iPhone's home screen, so on iOS those
+ * calls answer as they do in a browser: unsupported. Reminders exist on both:
+ * native alarms on Android, notifications booked ahead from JavaScript on iOS
+ * (ios-reminders.ts). The ringing alarms are prayer-alarms.service.ts.
  */
 
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";

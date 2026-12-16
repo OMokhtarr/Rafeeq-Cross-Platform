@@ -22,7 +22,7 @@ it("drops a release with nothing left to announce", () => {
   expect(releasesForPlatform([onlyAndroid], "web")).toEqual([]);
 });
 
-it("announces prayer alarms on Android only", () => {
+it("announces prayer alarms where the app can ring", () => {
   const feature = ALL_RELEASES.flatMap((r) => r.features).find((f) => f.tourId === "prayerTimes.alarms");
-  expect(feature?.platforms).toEqual(["android"]);
+  expect(feature?.platforms).toEqual(["android", "ios"]);
 });

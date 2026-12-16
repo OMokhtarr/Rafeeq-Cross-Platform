@@ -197,6 +197,18 @@ describe("booking", () => {
     });
   });
 
+  it("leaves the native prayer alarms alone and books only what they leave", async () => {
+    setLocalCoords(CAIRO.lat, CAIRO.lng);
+    setLocalReminderSettings({ prayers: true, azkar: true, fasting: true, streak: true });
+    const alarms = Array.from({ length: 20 }, () => ({ id: -1 }));
+    plugin.getPending.mockResolvedValue({ notifications: [{ id: 7 }, ...alarms] });
+
+    await rescheduleReminders();
+
+    expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 7 }] });
+    expect(plugin.schedule.mock.calls[0][0].notifications).toHaveLength(IOS_PENDING_LIMIT - 20);
+  });
+
   it("clears what is pending and books nothing when everything is off", async () => {
     await rescheduleReminders();
 

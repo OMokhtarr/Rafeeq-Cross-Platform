@@ -4,6 +4,8 @@ import Capacitor
 /// not find them by itself.
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(RafeeqPrayerPlugin())
+        guard let bridge else { return }
+        bridge.registerPluginInstance(RafeeqPrayerPlugin())
+        AlarmNotifications.shared.passOn(to: bridge.notificationRouter)
     }
 }

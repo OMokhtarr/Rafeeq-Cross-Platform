@@ -3,6 +3,7 @@ import Foundation
 /// The widgets' wording: Android's widget strings under their Android names,
 /// held to strings.xml by ios-core-sync.test.ts. Like Android's, the widgets
 /// speak the phone's language, not the app's: Arabic or, for any other, English.
+/// The alarms are the exception: they ring in the app's language.
 public enum WidgetText: String, CaseIterable, Sendable {
     case prayerWidgetLabelStrip = "prayer_widget_label_strip"
     case prayerWidgetNameFajr = "prayer_widget_name_fajr"
@@ -50,6 +51,9 @@ public enum WidgetText: String, CaseIterable, Sendable {
     case fastCardShawwal = "fast_card_shawwal"
     case fastCardToday = "fast_card_today"
     case fastCardTomorrow = "fast_card_tomorrow"
+    case alarmStop = "alarm_stop"
+    case alarmSnooze = "alarm_snooze"
+    case alarmRinging = "alarm_ringing"
 
     private static let table: [WidgetText: (en: String, ar: String)] = [
         .prayerWidgetLabelStrip: ("Prayer times", "مواقيت الصلاة"),
@@ -98,6 +102,9 @@ public enum WidgetText: String, CaseIterable, Sendable {
         .fastCardShawwal: ("Six of Shawwal", "ست من شوال"),
         .fastCardToday: ("Today", "اليوم"),
         .fastCardTomorrow: ("Tomorrow", "غدًا"),
+        .alarmStop: ("Stop", "إيقاف"),
+        .alarmSnooze: ("Snooze", "غفوة"),
+        .alarmRinging: ("Prayer alarm", "منبّه الصلاة"),
     ]
 
     public func text(arabic: Bool, _ values: String...) -> String {

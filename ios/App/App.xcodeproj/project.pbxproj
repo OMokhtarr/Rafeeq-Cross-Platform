@@ -29,6 +29,14 @@
 		A1F0000000000000000000C7 /* RafeeqCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0000000000000000000C6 /* RafeeqCore */; };
 		A1F0000000000000000000C9 /* RafeeqWidgetUI in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0000000000000000000C8 /* RafeeqWidgetUI */; };
 		A1F0000000000000000000D3 /* RafeeqWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000C1 /* RafeeqWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1F0000000000000000000D6 /* AlarmBooker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D5 /* AlarmBooker.swift */; };
+		A1F0000000000000000000D8 /* AlarmMethods.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D7 /* AlarmMethods.swift */; };
+		A1F0000000000000000000DA /* AlarmNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000D9 /* AlarmNotifications.swift */; };
+		A1F0000000000000000000DC /* AlarmSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DB /* AlarmSound.swift */; };
+		A1F0000000000000000000DE /* prayer-alarm.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DD /* prayer-alarm.wav */; };
+		A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
+		A1F0000000000000000000E1 /* SnoozedAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000DF /* SnoozedAlarm.swift */; };
+		A1F0000000000000000000E3 /* SnoozedAlarmActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -88,6 +96,13 @@
 		A1F0000000000000000000BF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1F0000000000000000000C0 /* RafeeqWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RafeeqWidgets.entitlements; sourceTree = "<group>"; };
 		A1F0000000000000000000C1 /* RafeeqWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RafeeqWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1F0000000000000000000D5 /* AlarmBooker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmBooker.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000D7 /* AlarmMethods.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmMethods.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000D9 /* AlarmNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmNotifications.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000DB /* AlarmSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmSound.swift; sourceTree = "<group>"; };
+		A1F0000000000000000000DD /* prayer-alarm.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "prayer-alarm.wav"; sourceTree = "<group>"; };
+		A1F0000000000000000000DF /* SnoozedAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SnoozedAlarm.swift; path = Shared/SnoozedAlarm.swift; sourceTree = SOURCE_ROOT; };
+		A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozedAlarmActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -137,6 +152,12 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				A1F0000000000000000000DF /* SnoozedAlarm.swift */,
+				A1F0000000000000000000DD /* prayer-alarm.wav */,
+				A1F0000000000000000000DB /* AlarmSound.swift */,
+				A1F0000000000000000000D9 /* AlarmNotifications.swift */,
+				A1F0000000000000000000D7 /* AlarmMethods.swift */,
+				A1F0000000000000000000D5 /* AlarmBooker.swift */,
 				A1F0000000000000000000B3 /* RafeeqPrayerPlugin.swift */,
 				A1F0000000000000000000B1 /* MainViewController.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -158,6 +179,7 @@
 				A1F0000000000000000000B5 /* RafeeqWidgets.swift */,
 				A1F0000000000000000000B7 /* Widgets.swift */,
 				A1F0000000000000000000B9 /* TrackerWidget.swift */,
+				A1F0000000000000000000E2 /* SnoozedAlarmActivity.swift */,
 				A1F0000000000000000000BB /* daily_verses.json */,
 				A1F0000000000000000000BD /* PrivacyInfo.xcprivacy */,
 				A1F0000000000000000000BF /* Info.plist */,
@@ -261,6 +283,7 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				A1F0000000000000000000DE /* prayer-alarm.wav in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
@@ -286,6 +309,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A1F0000000000000000000E0 /* SnoozedAlarm.swift in Sources */,
+				A1F0000000000000000000DC /* AlarmSound.swift in Sources */,
+				A1F0000000000000000000DA /* AlarmNotifications.swift in Sources */,
+				A1F0000000000000000000D8 /* AlarmMethods.swift in Sources */,
+				A1F0000000000000000000D6 /* AlarmBooker.swift in Sources */,
 				A1F0000000000000000000B4 /* RafeeqPrayerPlugin.swift in Sources */,
 				A1F0000000000000000000B2 /* MainViewController.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
@@ -299,6 +327,8 @@
 				A1F0000000000000000000B6 /* RafeeqWidgets.swift in Sources */,
 				A1F0000000000000000000B8 /* Widgets.swift in Sources */,
 				A1F0000000000000000000BA /* TrackerWidget.swift in Sources */,
+				A1F0000000000000000000E3 /* SnoozedAlarmActivity.swift in Sources */,
+				A1F0000000000000000000E1 /* SnoozedAlarm.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

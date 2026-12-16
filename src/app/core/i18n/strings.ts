@@ -243,6 +243,7 @@ export interface AppStrings {
     settingsTitle: string;
     sound: string;
     defaultSound: string;
+    defaultSoundIos: string;
     phoneSounds: string;
     audioFile: string;
     snooze: string;
@@ -254,6 +255,9 @@ export interface AppStrings {
     ramadanCalculated: string;
     ramadanLater: string;
     warnNotifications: string;
+    warnNotificationsIos: string;
+    /** Under the alarms on iPhones before iOS 26. */
+    shortRing: string;
     warnExact: string;
     warnFullScreen: string;
     warnBattery: string;
@@ -1134,6 +1138,7 @@ const ar: AppStrings = {
     settingsTitle: "إعدادات المنبّهات",
     sound: "الصوت",
     defaultSound: "صوت المنبّه في الهاتف",
+    defaultSoundIos: "الصوت الافتراضي",
     phoneSounds: "أصوات الهاتف",
     audioFile: "ملف صوتي",
     snooze: "الغفوة",
@@ -1145,6 +1150,8 @@ const ar: AppStrings = {
     ramadanCalculated: "حسب التقويم",
     ramadanLater: "بعد بيوم",
     warnNotifications: "الإشعارات متوقفة، فلن يظهر زر الإيقاف عند رنين المنبّه.",
+    warnNotificationsIos: "التنبيهات متوقفة لرفيق، فلن ترنّ المنبّهات.",
+    shortRing: "على هذا الإصدار من iOS يرنّ المنبّه ٣٠ ثانية كإشعار، ولا يُسمع في الوضع الصامت. بدءًا من iOS 26 يرنّ حتى توقفه.",
     warnExact: "قد ترنّ المنبّهات متأخرة بضع دقائق.",
     warnFullScreen: "لن تظهر المنبّهات على شاشة القفل كاملة، بل كإشعار.",
     warnBattery: "قد يوقف هاتفك المنبّهات لتوفير البطارية.",
@@ -2033,6 +2040,7 @@ const en: AppStrings = {
     settingsTitle: "Alarm settings",
     sound: "Sound",
     defaultSound: "Phone's alarm sound",
+    defaultSoundIos: "Default sound",
     phoneSounds: "Phone sounds",
     audioFile: "Audio file",
     snooze: "Snooze",
@@ -2044,6 +2052,8 @@ const en: AppStrings = {
     ramadanCalculated: "As calculated",
     ramadanLater: "Day later",
     warnNotifications: "Notifications are off, so a ringing alarm has no Stop button.",
+    warnNotificationsIos: "Alerts are off for Rafeeq, so alarms can't ring.",
+    shortRing: "On this version of iOS an alarm rings for 30 seconds, as a notification, and makes no sound in silent mode. From iOS 26 it rings until you stop it.",
     warnExact: "Alarms may ring a few minutes late.",
     warnFullScreen: "Alarms won't fill the lock screen. They'll show as a notification.",
     warnBattery: "Your phone may stop alarms to save battery.",

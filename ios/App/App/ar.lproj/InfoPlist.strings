@@ -1,5 +1,6 @@
 /* Arabic permission prompts and app-icon shortcut titles. English is in
    Info.plist; a shortcut title is looked up by its English text. */
+"NSAlarmKitUsageDescription" = "يرنّ رفيق بالمنبّهات التي تضبطها حول مواقيت الصلاة.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
 "NSLocationWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
 "NSMicrophoneUsageDescription" = "يستمع رفيق في وضع التسميع ليتابع تلاوتك ويُظهر الأخطاء.";

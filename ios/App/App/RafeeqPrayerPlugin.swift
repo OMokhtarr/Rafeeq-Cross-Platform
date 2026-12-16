@@ -3,7 +3,8 @@ import RafeeqCore
 import WidgetKit
 
 /// The iPhone's half of Android's RafeeqPrayer plugin: only what needs native
-/// code. Prayer times, reminders and their settings are JavaScript here
+/// code: the widgets' data and the ringing alarms (AlarmMethods.swift).
+/// Prayer times, reminders and their settings are JavaScript here
 /// (prayer-local.ts, ios-reminders.ts), so every other method stays
 /// unimplemented, as the web code expects.
 @objc(RafeeqPrayerPlugin)
@@ -16,15 +17,31 @@ class RafeeqPrayerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setHifzWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setTrackerWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeTrackerWidgetChanges", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAlarms", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveAlarm", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deleteAlarm", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAlarmSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "previewAlarm", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickAlarmSound", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAlarmHealth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestAlarmPermission", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestFullScreenAlarms", returnType: CAPPluginReturnPromise),
     ]
 
-    private let store = WidgetStore()
+    let store = WidgetStore()
+    let alarmStore = AlarmStore()
+    var soundPicker: SoundPicker?
 
-    /// The app's theme, which the widgets are drawn in.
+    /// The app's theme, which the widgets are drawn in, and its language,
+    /// which the alarms ring in.
     @objc func setConfig(_ call: CAPPluginCall) {
         if let night = call.getBool("appNight"), night != store.night {
             store.night = night
             WidgetCenter.shared.reloadAllTimelines()
+        }
+        if let lang = call.getString("appLang"), (lang == "ar") != alarmStore.arabic {
+            alarmStore.arabic = lang == "ar"
+            Task { await AlarmBooker.shared.rebook() }
         }
         call.resolve()
     }
@@ -32,6 +49,8 @@ class RafeeqPrayerPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setPrayerWidget(_ call: CAPPluginCall) {
         // Every widget but the Hifz one follows the prayer times.
         if store.savePrayer(json: call.getString("json") ?? "") { WidgetCenter.shared.reloadAllTimelines() }
+        // Sent on every opening too, which tops the alarms up.
+        Task { await AlarmBooker.shared.rebook() }
         call.resolve()
     }
 

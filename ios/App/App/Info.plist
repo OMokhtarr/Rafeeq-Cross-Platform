@@ -33,12 +33,16 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Rafeeq rings the alarms you set around prayer times.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Rafeeq uses your location to work out prayer times and the Qibla direction.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Rafeeq uses your location to work out prayer times and the Qibla direction.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Rafeeq listens in Recite mode to follow your recitation and mark mistakes.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

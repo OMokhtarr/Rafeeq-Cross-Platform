@@ -139,7 +139,7 @@ const PrayerTimes: React.FC = () => {
   const [now, setNow] = useState(() => Date.now());
   const requestingRef = useRef(false);
 
-  // Android only; elsewhere alarms cannot ring and the feature stays hidden.
+  // A browser has nothing to ring with, so there the feature stays hidden.
   const loadAlarmData = useCallback(async () => {
     if (!alarmsSupported()) return;
     try {
