@@ -221,7 +221,10 @@ public final class RecitationSession {
         get { defaults.bool(forKey: Key.layout1405) }
         set {
             defaults.set(newValue, forKey: Key.layout1405)
-            queue?.pages = pages(of: queue?.verses ?? [])
+            if let verses = queue?.verses {
+                let pages = self.pages(of: verses)
+                queue?.pages = pages
+            }
             refresh()
         }
     }
