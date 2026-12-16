@@ -158,6 +158,7 @@ public final class RecitationSession {
 
     /// Plays one verse the web code chose.
     public func load(_ source: URL, index newIndex: Int, playing: Bool) {
+        guard let queue, queue.verses.indices.contains(newIndex) else { return }
         if !brainDrives {
             // Loaded too late: playback went on without it.
             if announcedAt == nil, intro == nil, newIndex == index, output.isLoaded {

@@ -136,6 +136,13 @@ final class RecitationSessionTests: XCTestCase {
         XCTAssertEqual(output.played, ["002142", "002143"])
     }
 
+    func testIgnoresAVerseOutsideTheQueue() {
+        appPlays()
+        session.load(cdn(page[0]), index: page.count, playing: true)
+        XCTAssertEqual(output.played, ["002142"])
+        XCTAssertEqual(card?.title, SurahNames.english[2])
+    }
+
     func testGoesOnWhenTheAppDoesNotAnswer() {
         appPlays()
         output.endVerse()
