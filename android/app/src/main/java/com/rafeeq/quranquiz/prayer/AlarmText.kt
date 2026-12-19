@@ -23,7 +23,12 @@ object AlarmText {
         return "%d:%02d".format(m / 60, m % 60)
     }
 
-    private fun localiseDigits(s: String, arabic: Boolean): String =
+    /**
+     * Latin digits as Arabic-Indic when [arabic]. Android formats "%d" for the
+     * plain "ar" locale with Latin digits, so app-language text that carries a
+     * number (the offset here, the snooze button) converts them itself.
+     */
+    fun localiseDigits(s: String, arabic: Boolean): String =
         if (!arabic) s else s.map { if (it in '0'..'9') ARABIC_ZERO + (it - '0') else it }.joinToString("")
 
     /**

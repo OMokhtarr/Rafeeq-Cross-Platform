@@ -183,7 +183,8 @@ class AlarmRingActivity : AppCompatActivity() {
             backgroundTintList = null
             setTextColor(ColorStateList.valueOf(text))
             val minutes = PrayerAlarmConfig.settings(this@AlarmRingActivity).snoozeMinutes
-            this.text = strings.getString(R.string.alarm_snooze_for, minutes)
+            val arabic = PrayerConfig.appLocale(this@AlarmRingActivity).language == "ar"
+            this.text = AlarmText.localiseDigits(strings.getString(R.string.alarm_snooze_for, minutes), arabic)
         }
     }
 
