@@ -172,6 +172,7 @@ be kept in verbatim copies and reproduced in files derived from the text.
 | Use | Tanzil edition | Built by |
 |---|---|---|
 | Feelings page verses (`src/data/feelingsVerses.generated.ts`) | Uthmani | `scripts/generate-feeling-verses.mjs` |
+| Azkar passages: Ayat al-Kursi, al-Baqarah 285–286, Aal Imran 190–200, surahs 109/112/113/114 (`src/data/azkarVerses.generated.ts`) | Uthmani | `scripts/generate-azkar-verses.mjs` |
 | Offline search/recite corpus (`public/data/quran-text.json`) | Uthmani simple-clean | `scripts/build-quran-corpus.mjs` |
 
 **Why Tanzil for bundled text:** QF's script is licensed only for caching inside
@@ -180,13 +181,18 @@ inside the APK needs a licence that allows redistribution; Tanzil's does.
 
 **How the obligations are met:**
 
-- *Unchanged text* — both scripts copy verse text verbatim. Feelings keeps the
-  ۞ marks Tanzil includes rather than stripping them.
-- *Notice* — `feelingsVerses.generated.ts` reproduces the full copyright block;
-  a test fails if it goes missing.
-- *Credit + link* — the Feelings detail page shows «نص الآيات من مشروع تنزيل ·
-  tanzil.net» under the verses, linking to https://tanzil.net.
+- *Unchanged text* — the scripts copy verse text verbatim. Feelings keeps the
+  ۞ marks Tanzil includes rather than stripping them. The Azkar script adds only
+  layout around the text: ayah numbers, and the basmala Tanzil writes at the
+  start of ayah 1 moved onto its own line, its characters unchanged.
+- *Notice* — `feelingsVerses.generated.ts` and `azkarVerses.generated.ts`
+  reproduce the full copyright block; tests fail if it goes missing.
+- *Credit + link* — Settings → Attributions has a «مشروع تنزيل» row naming
+  where the text is used (Azkar, Feelings, offline search) and linking to
+  https://tanzil.net (decided 2026-12-19: one row there instead of a credit
+  under every Azkar card; the Feelings page's own credit line was removed
+  the same day, so this row is the only one).
 
-**Open item:** the search corpus has no in-app credit or link yet, and
-`quran-text.json` does not carry the notice. Fix when that corpus is next
-touched, e.g. with an attributions row in Settings or Account.
+**Open item:** `quran-text.json` (the search corpus) does not carry the
+notice yet; its in-app credit is now the Settings → Attributions row. Add the
+notice when that corpus is next touched.

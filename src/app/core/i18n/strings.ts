@@ -50,8 +50,6 @@ export interface AppStrings {
     duas: string;
     back: string;
     openInMushaf: string;
-    /** Tanzil's licence: name the source of the verse text and link to it. */
-    versesCredit: string;
   };
 
   tracker: {
@@ -593,6 +591,10 @@ export interface AppStrings {
     sectionAzkar: string;
     sectionNotifications: string;
     sectionReset: string;
+    /** Credits for text Rafeeq ships inside the app; Tanzil's licence requires its row. */
+    sectionAttributions: string;
+    attributionTanzil: string;
+    attributionTanzilDesc: string;
     sectionSync: string;
     /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
     sectionWidgets: string;
@@ -930,7 +932,6 @@ const ar: AppStrings = {
     duas: "أدعية",
     back: "رجوع",
     openInMushaf: "افتح في المصحف",
-    versesCredit: "نص الآيات من مشروع تنزيل",
   },
   tracker: {
     title: "متابعة العبادات",
@@ -1489,6 +1490,9 @@ const ar: AppStrings = {
     sectionAzkar: "الأذكار",
     sectionNotifications: "التنبيهات",
     sectionReset: "إعادة الضبط",
+    sectionAttributions: "المصادر",
+    attributionTanzil: "مشروع تنزيل",
+    attributionTanzilDesc: "نص الآيات في الأذكار والمشاعر والبحث دون اتصال",
     sectionSync: "المحتوى دون اتصال",
     sectionWidgets: "أدوات الشاشة الرئيسية",
     widgetHowTo: "أضف أداة من رفيق",
@@ -1836,7 +1840,6 @@ const en: AppStrings = {
     duas: "Duas",
     back: "Back",
     openInMushaf: "Open in the mushaf",
-    versesCredit: "Verse text from the Tanzil Project",
   },
   tracker: {
     title: "Worship Tracker",
@@ -2390,6 +2393,9 @@ const en: AppStrings = {
     sectionAzkar: "Azkar",
     sectionNotifications: "Notifications",
     sectionReset: "Reset",
+    sectionAttributions: "Attributions",
+    attributionTanzil: "Tanzil Project",
+    attributionTanzilDesc: "Verse text in Azkar, Feelings and offline search",
     sectionWidgets: "Home-screen widgets",
     widgetHowTo: "Add a Rafeeq widget",
     widgetHowToDesc:

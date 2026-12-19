@@ -287,6 +287,8 @@ ion-content::part(scroll) {
   text-align: right;
   direction: rtl;
   margin: 0 0 8px;
+  /* Full surahs put the basmala, and each surah, on lines of their own. */
+  white-space: pre-line;
 }
 
 .azkar-item-translation {
