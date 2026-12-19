@@ -267,7 +267,7 @@ const Account: React.FC = () => {
     if (!featureText.trim()) return;
     const subject = encodeURIComponent("Rafeeq Feature Request");
     const body = encodeURIComponent(featureText.trim());
-    window.open(`mailto:or.mokhtar@gmail.com?subject=${subject}&body=${body}`, "_blank");
+    window.open(`mailto:rafeeq.quranquiz@gmail.com?subject=${subject}&body=${body}`, "_blank");
     setFeatureSent(true);
     setFeatureText("");
     setTimeout(() => { setFeatureSent(false); setModal(null); }, 1800);
@@ -395,7 +395,7 @@ const Account: React.FC = () => {
                 </svg>
               </button>
               <div className="ac-row-divider" />
-              <button className="ac-row" onClick={() => window.open("mailto:or.mokhtar@gmail.com", "_blank")}>
+              <button className="ac-row" onClick={() => window.open("mailto:rafeeq.quranquiz@gmail.com", "_blank")}>
                 <span className="ac-row-label">{t.helpCenter}</span>
                 <svg className="ac-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />

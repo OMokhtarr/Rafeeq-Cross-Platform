@@ -43,7 +43,7 @@ bytes for some scripts), drop words from the end until it accepts them.
 | Primary category | Reference |
 | Secondary category | Education |
 | Privacy Policy URL | <https://omokhtarr.github.io/Rafeeq-Cross-Platform/privacy.html> (Arabic: `privacy-ar.html`) |
-| Support URL | **Missing.** Apple requires a web page, not an email address. Add a `support.html` (+ `support-ar.html`) to the `gh-pages` branch with the contact address `rafeeq.quranquiz@gmail.com` and the account-deletion link, then use it here |
+| Support URL | <https://omokhtarr.github.io/Rafeeq-Cross-Platform/support.html> (Arabic: `support-ar.html`). Contact address on it and on every legal page: `rafeeq.quranquiz@gmail.com` |
 | Marketing URL | Optional; leave empty |
 | Copyright | `2026 <your name or company as enrolled with Apple>` |
 | Price | Free, with in-app purchases (Rafeeq Pro monthly and yearly) |

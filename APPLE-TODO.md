@@ -13,7 +13,9 @@ both `.env` files and Codemagic; `rafeeq://auth/callback` on Supabase's
 redirect list; the Codemagic app and its `rafeeq_env` group; `ionic://localhost`
 in the token broker's `ALLOWED_ORIGIN` (the full list is
 `https://rafeeqapp.netlify.app,https://localhost,http://localhost:3000,ionic://localhost`;
-`wrangler secret put` replaces the whole list, so keep all four).
+`wrangler secret put` replaces the whole list, so keep all four); the Support
+URL page `support.html` (+ `support-ar.html`) on `gh-pages`, with the contact
+address `rafeeq.quranquiz@gmail.com` like every legal page.
 
 ## Next steps
 
@@ -38,9 +40,6 @@ Applied for the Apple Developer Program on 2026-12-19; waiting for Apple.
 
 **Can still be done before Apple answers:**
 
-- [ ] **Support URL**: App Store Connect requires one, and it must be a web
-      page. Add `support.html` (+ `support-ar.html`) to the `gh-pages` branch
-      with the contact address and the account-deletion link.
 - [ ] Decide the **App Privacy** answer for the place-name lookup, then fill
       `NSPrivacyCollectedDataTypes` in `PrivacyInfo.xcprivacy` (§6).
 - [ ] Optional: run the web build in Playwright's WebKit (it runs on Windows)

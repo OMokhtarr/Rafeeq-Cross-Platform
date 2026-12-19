@@ -198,7 +198,7 @@ The sheet's note tells the user the store subscription is not cancelled.
 `LEGAL_BASE_URL` is the constant in `src/app/features/account/Account.tsx`
 (`https://omokhtarr.github.io/Rafeeq-Cross-Platform`). The page lives on the
 `gh-pages` branch alongside `privacy.html` and `terms.html`. It describes the
-in-app steps, the email route (`or.mokhtar@gmail.com`), what is deleted and
+in-app steps, the email route (`rafeeq.quranquiz@gmail.com`), what is deleted and
 that the store subscription must be cancelled separately.
 
 **What the `delete-account` Edge Function deletes, in order**
@@ -216,7 +216,7 @@ The auth user goes last and any failing step returns 502 with nothing after it
 run, so a retry still finds the account and can finish the job.
 
 **Email-request runbook.** A user who cannot open the app emails
-`or.mokhtar@gmail.com`. Reply to the sender and ask them to confirm from the
+`rafeeq.quranquiz@gmail.com`. Reply to the sender and ask them to confirm from the
 email address registered on the account (or otherwise confirm the account is
 theirs) **before** running anything. Complete the deletion within 30 days of the
 request, then:
@@ -261,6 +261,7 @@ page opens these hosted pages (via `LEGAL_BASE_URL`); they are the only copy.
 - <https://omokhtarr.github.io/Rafeeq-Cross-Platform/privacy.html> (+ `privacy-ar.html`)
 - <https://omokhtarr.github.io/Rafeeq-Cross-Platform/terms.html> (+ `terms-ar.html`)
 - <https://omokhtarr.github.io/Rafeeq-Cross-Platform/delete-account.html> (+ `delete-account-ar.html`)
+- <https://omokhtarr.github.io/Rafeeq-Cross-Platform/support.html> (+ `support-ar.html`): the App Store's Support URL
 
 The pages link to each other with **relative** hrefs, so they must stay in the
 same directory. Whenever the policy is edited, re-check that every processor
