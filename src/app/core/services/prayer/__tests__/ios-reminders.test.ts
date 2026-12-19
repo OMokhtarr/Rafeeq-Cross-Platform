@@ -91,6 +91,25 @@ describe("planReminders", () => {
       expect(twelve.body).toMatch(/^\d{1,2}:\d{2}\sPM$/);
     });
 
+    it("words the time in the phone's region, not the app's language", () => {
+      const maghrib = cairoTimes(2026, 12, 13).maghrib!;
+      const clock = (locale: string) =>
+        maghrib.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true });
+      const bodyOn = (region: string, lang: "ar" | "en") => {
+        const spy = jest.spyOn(navigator, "language", "get").mockReturnValue(region);
+        try {
+          return plan({ prayers: true, lang }).find((r) => r.at.getTime() === maghrib.getTime())!.body;
+        } finally {
+          spy.mockRestore();
+        }
+      };
+
+      expect(bodyOn("en-GB", "ar")).toBe(clock("en-GB"));
+      expect(bodyOn("en-GB", "ar")).not.toBe(clock("ar"));
+      expect(bodyOn("ar-EG", "en")).toBe(clock("ar-EG"));
+      expect(bodyOn("ar-EG", "en")).not.toBe(clock("en"));
+    });
+
     it("speaks the app's language", () => {
       expect(plan({ prayers: true, lang: "ar" })[0].title).toBe("الظهر");
     });

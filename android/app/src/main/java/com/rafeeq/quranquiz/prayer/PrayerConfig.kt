@@ -187,6 +187,14 @@ object PrayerConfig {
         if (prefs(ctx).getString(KEY_APP_LANG, "ar") == "en") Locale.US else Locale("ar")
 
     /**
+     * The phone's own language-and-region (e.g. en-GB, ar-EG), whatever the
+     * app's language: clock times in notifications and on the alarm screen
+     * take their digits and am/pm from it, as on iOS. Read from the system's
+     * configuration, so a context localised to [appLocale] can't mask it.
+     */
+    fun deviceLocale(): Locale = Resources.getSystem().configuration.locales[0]
+
+    /**
      * The app's own strings, in [appLocale] whatever the device's language:
      * for what the app says outside its WebView — notifications, their
      * channels and the alarm screens.

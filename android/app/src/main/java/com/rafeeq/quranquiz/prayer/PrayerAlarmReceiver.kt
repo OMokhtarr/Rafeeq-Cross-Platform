@@ -87,8 +87,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     private fun postNotification(context: Context, prayerName: String?, prayerAt: Long) {
         AppChannels.create(context, CHANNEL_ID, NotificationManager.IMPORTANCE_HIGH)
 
-        // The app's own language, as in the rest of the app — not the device's.
-        val locale = PrayerConfig.appLocale(context)
+        // The words in the app's own language, as in the rest of the app; the
+        // clock time in the phone's region (digits, am/pm), as on iOS.
         val res = PrayerConfig.appResources(context)
 
         val displayName = NAME_RES[prayerName]?.let { res.getString(it) }
@@ -96,7 +96,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // The prayer's time, not the moment the alarm happened to fire: a
         // delayed alarm otherwise reads as a wrong prayer time.
         val pattern = if (PrayerConfig.use24Hour(context)) "H:mm" else "h:mm a"
-        val time = SimpleDateFormat(pattern, locale)
+        val time = SimpleDateFormat(pattern, PrayerConfig.deviceLocale())
             .format(Date(if (prayerAt > 0) prayerAt else System.currentTimeMillis()))
 
         val openAppIntent = PendingIntent.getActivity(

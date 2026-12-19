@@ -74,9 +74,17 @@ const minutesLater = (at: Date, minutes: number) => new Date(at.getTime() + minu
 const atClock = (day: Date, hour: number, minute = 0) =>
   new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
 
-/** The prayer's own clock time, as the Android reminder words it ("h:mm a" / "H:mm"). */
-function formatClock(at: Date, lang: Lang, use24Hour: boolean): string {
-  return at.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", hour12: !use24Hour });
+/** The phone's own language-and-region (e.g. "en-GB", "ar-EG"); undefined leaves it to Intl. */
+const deviceLocale = (): string | undefined =>
+  (typeof navigator !== "undefined" && navigator.language) || undefined;
+
+/**
+ * The prayer's own clock time ("h:mm a" / "H:mm") in the phone's region: its
+ * digits and am/pm follow the device, not the app's language. 12/24-hour stays
+ * the app's own setting.
+ */
+function formatClock(at: Date, use24Hour: boolean): string {
+  return at.toLocaleTimeString(deviceLocale(), { hour: "numeric", minute: "2-digit", hour12: !use24Hour });
 }
 
 function prayerReminders(day: PlanDay, input: ReminderPlanInput, s: AppStrings): PlannedReminder[] {
@@ -84,7 +92,7 @@ function prayerReminders(day: PlanDay, input: ReminderPlanInput, s: AppStrings):
   return settings.prayerKeys.flatMap((key) => {
     const at = day.times?.[key];
     if (!at) return [];
-    return [{ at, title: s.prayerTimes[key], body: formatClock(at, settings.lang, calculation.use24Hour) }];
+    return [{ at, title: s.prayerTimes[key], body: formatClock(at, calculation.use24Hour) }];
   });
 }
 

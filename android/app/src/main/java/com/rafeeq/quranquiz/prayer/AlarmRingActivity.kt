@@ -195,7 +195,7 @@ class AlarmRingActivity : AppCompatActivity() {
 
     private fun renderClock() {
         val pattern = if (PrayerConfig.use24Hour(this)) "H:mm" else "h:mm"
-        timeView.text = SimpleDateFormat(pattern, PrayerConfig.appLocale(this)).format(Date())
+        timeView.text = SimpleDateFormat(pattern, PrayerConfig.deviceLocale()).format(Date())
     }
 
     /** A slow green ring breathing out from the logo. Animator durations
