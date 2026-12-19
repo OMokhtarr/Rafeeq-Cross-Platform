@@ -711,6 +711,9 @@ export interface AppStrings {
     noteLine: string;
     noteCta: string;
     noteDismiss: string;
+    /** The same card opened from the Hifz streak-restore section. */
+    streakNoteTitle: string;
+    streakNoteLine: string;
     restore: string;
     restoreNone: string;
     restoreFailed: string;
@@ -1615,6 +1618,8 @@ const ar: AppStrings = {
     noteLine: "سمّع وسيتابعك رفيق ويُظهر أخطاءك",
     noteCta: "عرض الخطط",
     noteDismiss: "ليس الآن",
+    streakNoteTitle: "استعادة السلسلة متاحة للمشتركين",
+    streakNoteLine: "انقطعت سلسلة طويلة؟ واظب بضعة أيام متتالية لتستعيدها",
     restore: "استعادة المشتريات",
     restoreNone: "لم يُعثر على اشتراك سابق",
     restoreFailed: "تعذّر الاتصال بالمتجر، تحقّق من الاتصال وحاول مرة أخرى",
@@ -2519,6 +2524,8 @@ const en: AppStrings = {
     noteLine: "Recite aloud and Rafeeq follows along, marking your mistakes",
     noteCta: "See plans",
     noteDismiss: "Not now",
+    streakNoteTitle: "Streak restore is for subscribers",
+    streakNoteLine: "Lost a long streak? Keep going a few days in a row to get it back",
     restore: "Restore purchases",
     restoreNone: "No previous subscription found",
     restoreFailed: "Couldn't reach the store. Check your connection and try again.",

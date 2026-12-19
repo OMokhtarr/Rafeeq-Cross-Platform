@@ -262,8 +262,18 @@ it("opens and closes the note", async () => {
   expect(sub.noteOpen).toBe(false);
   act(() => sub.openNote());
   expect(sub.noteOpen).toBe(true);
+  expect(sub.noteTopic).toBe("recite");
   act(() => sub.closeNote());
   expect(sub.noteOpen).toBe(false);
+});
+
+it("remembers what the note was opened for, back to recite by default", async () => {
+  await mount();
+  act(() => sub.openNote("streakRestore"));
+  expect(sub.noteTopic).toBe("streakRestore");
+  act(() => sub.closeNote());
+  act(() => sub.openNote());
+  expect(sub.noteTopic).toBe("recite");
 });
 
 it("keeps the cached Pro flag when the live check fails offline", async () => {

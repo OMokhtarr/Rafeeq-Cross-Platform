@@ -1475,7 +1475,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
           {proLocked && (
             <div className="hifz-restore-pro">
               {restore.kind !== "complete" && <span>{h.streakRestorePro}</span>}
-              <button className="rf-btn rf-btn--secondary rf-btn--sm" onClick={openNote}>
+              <button className="rf-btn rf-btn--secondary rf-btn--sm" onClick={() => openNote("streakRestore")}>
                 {h.streakRestoreSeePro}
               </button>
             </div>
