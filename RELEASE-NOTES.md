@@ -19,6 +19,10 @@ before building, or a stale `capacitor.plugins.json` leaves every plugin
 unregistered. First build with the widget Kotlin from #132 and the
 locked-screen repeat from #134, neither compiled before merging: check the
 four new widgets, the app-icon shortcuts and verse repeat with the screen off.
+Resource shrinking (`shrinkResources`) is also on from this build, following
+Play's R8 advice: check that the launch screen, widget previews in the
+launcher's picker, notification icons (prayer, alarm, playback) and the
+Android Auto icons still show.
 The in-app What's new deck gets three cards: widgets, the two new feelings,
 and the full azkar passages.
 
