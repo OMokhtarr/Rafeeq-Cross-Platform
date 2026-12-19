@@ -33,6 +33,7 @@ import DeleteAccountSheet from "./DeleteAccountSheet";
 import SubscriptionRow from "./SubscriptionRow";
 import { usePageTour } from "../onboarding/usePageTour";
 import { tourAttr } from "../onboarding/tourCatalog";
+import { useAppInfo, versionLabel } from "../../core/hooks/useAppInfo";
 import "./Account.css";
 
 type ModalType =
@@ -83,6 +84,7 @@ const Account: React.FC = () => {
   // Backup & restore
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const appInfo = useAppInfo();
   const [backupError, setBackupError] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<
     { summary: BackupSummary; json: string } | null
@@ -267,7 +269,7 @@ const Account: React.FC = () => {
     if (!featureText.trim()) return;
     const subject = encodeURIComponent("Rafeeq Feature Request");
     const body = encodeURIComponent(featureText.trim());
-    window.open(`mailto:or.mokhtar@gmail.com?subject=${subject}&body=${body}`, "_blank");
+    window.open(`mailto:rafeeq.quranquiz@gmail.com?subject=${subject}&body=${body}`, "_blank");
     setFeatureSent(true);
     setFeatureText("");
     setTimeout(() => { setFeatureSent(false); setModal(null); }, 1800);
@@ -395,7 +397,7 @@ const Account: React.FC = () => {
                 </svg>
               </button>
               <div className="ac-row-divider" />
-              <button className="ac-row" onClick={() => window.open("mailto:or.mokhtar@gmail.com", "_blank")}>
+              <button className="ac-row" onClick={() => window.open("mailto:rafeeq.quranquiz@gmail.com", "_blank")}>
                 <span className="ac-row-label">{t.helpCenter}</span>
                 <svg className="ac-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
@@ -492,7 +494,11 @@ const Account: React.FC = () => {
                   ? "رفيقك في رحلة قراءة القرآن الكريم — مصحف، تلاوة، وإحصاءات."
                   : "Your Quran companion — read, listen, and track your journey."}
               </p>
-              <p className="amod-about-version">Version 1.0.0</p>
+              {appInfo && (
+                <p className="amod-about-version">
+                  {lang === "ar" ? "الإصدار" : "Version"} <bdi dir="ltr">{versionLabel(appInfo)}</bdi>
+                </p>
+              )}
               <div className="amod-about-divider" />
               <div className="amod-about-row">
                 <span className="amod-about-row-label">{lang === "ar" ? "المطوّر" : "Developer"}</span>
