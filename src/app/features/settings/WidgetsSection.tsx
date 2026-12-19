@@ -24,10 +24,16 @@ import {
   requestPinWidget,
   type WidgetKind,
 } from "../../core/services/prayer/prayer-times.service";
+import type { TourRef } from "../onboarding/tourCatalog";
 
 const KINDS: readonly WidgetKind[] = ["verse", "hifz", "tracker", "azkar", "prayer"];
 
-const WidgetsSection: React.FC = () => {
+interface Props {
+  /** The onboarding step that points at this section. */
+  tour?: TourRef;
+}
+
+const WidgetsSection: React.FC<Props> = ({ tour }) => {
   const { t } = useLang();
   const ts = t.settings;
   const tp = t.prayerTimes;
@@ -73,7 +79,7 @@ const WidgetsSection: React.FC = () => {
 
   if (Capacitor.getPlatform() === "ios") {
     return (
-      <div className="settings-section">
+      <div className="settings-section" data-tour={tour}>
         <p className="settings-section-title">{ts.sectionWidgets}</p>
         <div className="settings-card">
           <div className="settings-row">
@@ -100,7 +106,7 @@ const WidgetsSection: React.FC = () => {
   };
 
   return (
-    <div className="settings-section">
+    <div className="settings-section" data-tour={tour}>
       <p className="settings-section-title">{ts.sectionWidgets}</p>
       <div className="settings-card">
         {KINDS.map((kind) => {

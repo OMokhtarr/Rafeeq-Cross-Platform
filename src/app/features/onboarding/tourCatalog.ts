@@ -69,6 +69,7 @@ export type TourId =
   | "quizSetup"
   | "quizSetup.crossSurah"
   | "azkar"
+  | "azkar.passages"
   | "azkarCategory"
   | "hifzSetup"
   | "hifzDashboard"
@@ -77,6 +78,7 @@ export type TourId =
   | "hifzSessions"
   | "more"
   | "feelings"
+  | "feelings.new"
   | "feelings.detail"
   | "prayerTimes.setup"
   | "prayerTimes"
@@ -87,6 +89,7 @@ export type TourId =
   | "settings"
   | "settings.mushaf"
   | "settings.fasting"
+  | "settings.widgets"
   | "mushafType"
   | "tafsirLibrary"
   | "account"
@@ -126,6 +129,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   // Similar Verses only: "Between surahs only" lives on the Advanced tab.
   "quizSetup.crossSurah": [{ key: "tab" }],
   azkar: [{ key: "mine" }, { key: "progress" }],
+  // The Qur'an passages now read in full; points at the morning azkar.
+  "azkar.passages": [{ key: "morning" }],
   azkarCategory: [{ key: "counter" }, { key: "star" }, { key: "swipe", gesture: "swipe" }, { key: "ref" }],
   hifzSetup: [{ key: "add" }, { key: "goal" }, { key: "generate" }],
   hifzDashboard: [{ key: "hero", gesture: "swipe" }, { key: "streak" }, { key: "sessions" }],
@@ -138,6 +143,9 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   hifzSessions: [{ key: "done" }, { key: "open" }],
   more: [{ key: "cards" }],
   feelings: [{ key: "grid" }],
+  // The feelings added after the tour above, one step each: they sit apart
+  // in the grid, so a ring round both would take in other tiles too.
+  "feelings.new": [{ key: "lonely" }, { key: "guilty" }],
   "feelings.detail": [{ key: "verse" }, { key: "duas" }],
   // Split so the next-prayer / Qibla / menu steps still play the first time a
   // location exists, rather than being marked seen while only "grant" showed.
@@ -172,6 +180,9 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   ],
   "settings.mushaf": [{ key: "select" }],
   "settings.fasting": [{ key: "switch" }],
+  // Android: Add/Show buttons, absent where the launcher can't pin widgets
+  // (the step is then skipped). iOS: how to add one by hand.
+  "settings.widgets": [{ key: "section" }],
   mushafType: [{ key: "cards" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],
   account: [{ key: "notes" }, { key: "backup" }, { key: "streak" }],
@@ -265,6 +276,14 @@ export const ALL_RELEASES: Release[] = [
       { key: "fastingReminders", art: "worship", route: "/settings", tourId: "settings.fasting", platforms: ["android", "ios"] },
       { key: "quizCrossSurah", art: "quiz", route: "/mutashabihat-setup", tourId: "quizSetup.crossSurah" },
       { key: "mushafType", art: "mushaf", route: "/mushaf-settings", tourId: "mushafType" },
+    ],
+  },
+  {
+    features: [
+      // A browser has no home screen to put a widget on.
+      { key: "homeWidgets", art: "brand", route: "/settings", tourId: "settings.widgets", platforms: ["android", "ios"] },
+      { key: "feelingsLonelyGuilty", art: "worship", route: "/feelings", tourId: "feelings.new" },
+      { key: "azkarFullPassages", art: "worship", route: "/azkar", tourId: "azkar.passages" },
     ],
   },
 ];

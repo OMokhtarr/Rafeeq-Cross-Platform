@@ -53,6 +53,7 @@ const Feelings: React.FC = () => {
     [feeling]
   );
   usePageTour([feeling ? "feelings.detail" : "feelings"]);
+  usePageTour(["feelings.new"], { ready: !feeling });
 
   if (feelingId && !feeling) return <Redirect to="/feelings" />;
 
@@ -135,6 +136,7 @@ const Feelings: React.FC = () => {
                 {FEELINGS.map((f) => (
                   <button
                     key={f.id}
+                    {...(f.id === "lonely" ? tourAttr("feelings.new.lonely") : f.id === "guilty" ? tourAttr("feelings.new.guilty") : {})}
                     className="feelings-tile"
                     onClick={() => history.push(`/feelings/${f.id}`)}
                   >

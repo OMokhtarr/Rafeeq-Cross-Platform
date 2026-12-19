@@ -362,7 +362,7 @@ const Settings: React.FC = () => {
   const tours = useTours();
   const oc = ONBOARDING_COPY[lang].settings;
   const [tipsReset, setTipsReset] = useState(false);
-  usePageTour(["settings", "settings.mushaf", "settings.fasting"]);
+  usePageTour(["settings", "settings.mushaf", "settings.fasting", "settings.widgets"]);
 
   // What the store already holds, so only a real change is saved: a save on
   // opening the page would stamp defaults as an edit that beats the cloud.
@@ -863,7 +863,7 @@ const Settings: React.FC = () => {
             </div>
 
             {/* ── Home-screen widgets (Android) ── */}
-            <WidgetsSection />
+            <WidgetsSection tour="settings.widgets.section" />
 
             {/* ── Tours & tips ── */}
             <div className="settings-section" {...tourAttr("settings.tours")}>

@@ -7,6 +7,44 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 29) — 2026-12-19
+
+**Release name:** `29 (1.1.0)`
+
+Changes since 28 (PRs #130–#134, #136, #137; the iOS work in #120–#129 and
+#135 is left out of these Android notes). Adds the
+`@capacitor/local-notifications` and `@capgo/nativegeocoder` plugins (for
+iOS, but Capacitor registers them on Android too): run `npx cap sync android`
+before building, or a stale `capacitor.plugins.json` leaves every plugin
+unregistered. First build with the widget Kotlin from #132 and the
+locked-screen repeat from #134, neither compiled before merging: check the
+four new widgets, the app-icon shortcuts and verse repeat with the screen off.
+The in-app What's new deck gets three cards: widgets, the two new feelings,
+and the full azkar passages.
+
+```
+<en-US>
+• Four new home-screen widgets: verse of the day, Hifz streak, worship tracker, and morning & evening azkar
+• Add them from Settings, and long-press the app icon for shortcuts
+• Prayer widget: a card for Sunnah fasting days
+• Feelings: Lonely, and Guilty & regretful
+• Azkar: Ayat al-Kursi, the end of Al-Baqarah and other Qur'an passages now in full
+• Verse repeat keeps going with the screen locked
+• Landscape pages fill the whole width
+</en-US>
+<ar>
+• أربع أدوات جديدة للشاشة الرئيسية: آية اليوم، وسلسلة المواظبة، ومتابعة العبادات، وأذكار الصباح والمساء
+• أضفها من الإعدادات، واضغط مطوّلًا على أيقونة التطبيق للاختصارات
+• أداة المواقيت: بطاقة لأيام صيام السنة
+• مشاعري: «الوحدة» و«الذنب والندم»
+• الأذكار: آية الكرسي وخواتيم البقرة وغيرها من آيات القرآن كاملة
+• يستمر تكرار الآية والشاشة مقفلة
+• صفحات الوضع الأفقي تملأ عرض الشاشة
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 28) — 2026-12-06
 
 **Release name:** `28 (1.1.0)`

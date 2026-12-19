@@ -152,6 +152,9 @@ const ar: OnboardingCopy = {
       mine: { title: "أذكاري", body: "الأذكار التي تميّزها بنجمة تجتمع هنا." },
       progress: { title: "تقدّمك", body: "يظهر على كل قسم مقدار ما أتممته." },
     },
+    "azkar.passages": {
+      morning: { title: "آيات الأذكار كاملة", body: "آية الكرسي والمعوّذات وخواتيم البقرة تظهر الآن كاملة في أذكارها." },
+    },
     azkarCategory: {
       counter: { title: "العدّاد", body: "اضغط مع كل تكرار حتى يكتمل العدد." },
       star: { title: "أضف إلى أذكاري", body: "ميّز الذكر بنجمة ليظهر في أذكاري." },
@@ -184,6 +187,10 @@ const ar: OnboardingCopy = {
     },
     feelings: {
       grid: { title: "كيف تشعر الآن؟", body: "اختر ما تشعر به لتقرأ آيات وأدعية تناسبه." },
+    },
+    "feelings.new": {
+      lonely: { title: "الوحدة", body: "جديد: آيات وأدعية حين تشعر بالوحدة." },
+      guilty: { title: "الذنب والندم", body: "جديد: آيات وأدعية حين تندم على ذنب، ترجو بها مغفرة الله." },
     },
     "feelings.detail": {
       verse: { title: "آيات لك", body: "اضغط على الآية لتفتحها في المصحف." },
@@ -230,6 +237,12 @@ const ar: OnboardingCopy = {
     },
     "settings.fasting": {
       switch: { title: "تذكير صيام السنة", body: "تنبيه في الليلة السابقة لأيام صيام السنة، كالاثنين والخميس والأيام البيض." },
+    },
+    "settings.widgets": {
+      section: {
+        title: "أدوات الشاشة الرئيسية",
+        body: "ضع آية اليوم أو سلسلة المواظبة أو متابعة العبادات أو الأذكار على شاشتك الرئيسية.",
+      },
     },
     mushafType: {
       cards: { title: "نوع المصحف", body: "اسحب لترى الصفحة نفسها في كل مصحف، ثم اضغط على المصحف الذي تقرأ منه." },
@@ -299,6 +312,18 @@ const ar: OnboardingCopy = {
     mushafType: {
       title: "اختر مصحفك بالصور",
       body: "صفحة جديدة لنوع المصحف في الإعدادات: شاهد صفحة من مصحف المدينة ١٤٠٥ ومن ١٤٢١ جنبًا إلى جنب، ثم اختر ما تقرأ منه.",
+    },
+    homeWidgets: {
+      title: "أدوات جديدة للشاشة الرئيسية",
+      body: "آية اليوم، وسلسلة المواظبة، ومتابعة العبادات، وأذكار الصباح والمساء. أضفها من الإعدادات، واضغط مطوّلًا على أيقونة رفيق للاختصارات.",
+    },
+    feelingsLonelyGuilty: {
+      title: "مشاعر جديدة",
+      body: "في مشاعري الآن: «الوحدة» و«الذنب والندم»، مع آيات وأدعية لكلٍّ منهما.",
+    },
+    azkarFullPassages: {
+      title: "آيات الأذكار كاملة",
+      body: "آية الكرسي والإخلاص والمعوّذتان وخواتيم البقرة وغيرها تظهر الآن كاملة في الأذكار، لا أوائلها فقط.",
     },
   },
   settings: {
@@ -420,6 +445,9 @@ const en: OnboardingCopy = {
       mine: { title: "My Azkar", body: "Azkar you star are collected here." },
       progress: { title: "Your progress", body: "Each category shows how much you've completed." },
     },
+    "azkar.passages": {
+      morning: { title: "Qur'an in full", body: "Ayat al-Kursi, the last three surahs and the end of Al-Baqarah now show in full in their azkar." },
+    },
     azkarCategory: {
       counter: { title: "Counter", body: "Tap once for each repetition until the count is complete." },
       star: { title: "Add to My Azkar", body: "Star a zikr to keep it in My Azkar." },
@@ -452,6 +480,10 @@ const en: OnboardingCopy = {
     },
     feelings: {
       grid: { title: "How are you feeling?", body: "Pick a feeling to read verses and duas for it." },
+    },
+    "feelings.new": {
+      lonely: { title: "Lonely", body: "New: verses and duas for when you feel alone." },
+      guilty: { title: "Guilty & regretful", body: "New: verses and duas for when you regret a sin, hoping for Allah's forgiveness." },
     },
     "feelings.detail": {
       verse: { title: "Verses for you", body: "Tap a verse to open it in the Quran." },
@@ -498,6 +530,12 @@ const en: OnboardingCopy = {
     },
     "settings.fasting": {
       switch: { title: "Sunnah fasting reminders", body: "A reminder the night before Sunnah fasting days, like Mondays, Thursdays and the White Days." },
+    },
+    "settings.widgets": {
+      section: {
+        title: "Home-screen widgets",
+        body: "Put the verse of the day, your Hifz streak, the worship tracker or the azkar on your home screen.",
+      },
     },
     mushafType: {
       cards: { title: "Mushaf type", body: "Swipe to see the same page in each Mushaf, then tap the one you read from." },
@@ -567,6 +605,18 @@ const en: OnboardingCopy = {
     mushafType: {
       title: "Choose your Mushaf by sight",
       body: "A new Mushaf type page in Settings shows the same page from the Madani 1405 and 1421 side by side, so you can pick the one you read from.",
+    },
+    homeWidgets: {
+      title: "New home-screen widgets",
+      body: "Verse of the day, Hifz streak, worship tracker, and morning & evening azkar. Add them from Settings, and long-press Rafeeq's icon for shortcuts.",
+    },
+    feelingsLonelyGuilty: {
+      title: "New feelings",
+      body: "Feelings now has Lonely, and Guilty & regretful, with verses and duas for each.",
+    },
+    azkarFullPassages: {
+      title: "Qur'an passages in full",
+      body: "Ayat al-Kursi, Al-Ikhlas, Al-Falaq, An-Nas, the end of Al-Baqarah and more now show in full in the azkar, not just their opening words.",
     },
   },
   settings: {
