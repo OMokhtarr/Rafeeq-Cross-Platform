@@ -944,6 +944,37 @@ const Settings: React.FC = () => {
               </div>
             </div>
 
+            {/* ── Attributions ── */}
+            {/* Tanzil's licence: verse text bundled in the app (Azkar, Feelings,
+                offline search) must name Tanzil and link to tanzil.net. */}
+            <div className="settings-section">
+              <p className="settings-section-title">{ts.sectionAttributions}</p>
+              <div className="settings-card">
+                <a
+                  className="settings-row settings-row--nav settings-row--link"
+                  href="https://tanzil.net"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <div className="settings-row-info">
+                    <span className="settings-row-icon">{ICONS.book}</span>
+                    <div className="settings-row-text">
+                      <p className="settings-row-label">{ts.attributionTanzil}</p>
+                      <p className="settings-row-desc">{ts.attributionTanzilDesc}</p>
+                      <p className="settings-row-value" dir="ltr">tanzil.net</p>
+                    </div>
+                  </div>
+                  <span className="settings-row-chevron" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 4h6v6" />
+                      <path d="M20 4l-9 9" />
+                      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                    </svg>
+                  </span>
+                </a>
+              </div>
+            </div>
+
             {/* ── Version ── */}
             <div className="settings-version">
               <p>

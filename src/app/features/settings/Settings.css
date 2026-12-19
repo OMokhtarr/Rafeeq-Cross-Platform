@@ -104,6 +104,16 @@ ion-content::part(scroll) {
   cursor: pointer;
 }
 
+/* A nav row that opens a website instead of another screen. */
+.settings-row--link {
+  text-decoration: none;
+}
+
+.settings-row--link:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+
 .settings-row-value {
   font-family: var(--font-arabic);
   font-size: 0.75rem;
