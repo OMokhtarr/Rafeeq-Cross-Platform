@@ -21,6 +21,12 @@ class AlarmTextTest {
     }
 
     @Test
+    fun `digits follow the app language`() {
+        assertEquals("غفوة (١٠ د)", AlarmText.localiseDigits("غفوة (10 د)", arabic = true))
+        assertEquals("Snooze · 10 min", AlarmText.localiseDigits("Snooze · 10 min", arabic = false))
+    }
+
+    @Test
     fun `an alarm at the prayer time shows the prayer alone`() {
         assertEquals("Isha", AlarmText.ringLine("Isha", 0, "", arabic = false))
     }
