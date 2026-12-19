@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Resources the release build's resource shrinker must keep although no code
+    or XML refers to them by R id.
+
+    @drawable/splash: Capacitor's SplashScreen plugin finds it with
+    getIdentifier("splash", "drawable", ...), a name taken from its config at
+    run time. Covers every drawable-*/splash.png qualifier.
+
+    Add a resource here whenever it is looked up by name: from JS through a
+    plugin (notification icons, sounds), from capacitor.config.ts, or with
+    getIdentifier in Kotlin.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/splash" />

@@ -95,6 +95,10 @@ android {
             // proguard-rules.pro. The AAB carries mapping.txt, so Play
             // de-obfuscates crash stack traces on its own.
             minifyEnabled true
+            // Drops resources nothing references (Play Console's R8 advice).
+            // Resources looked up only by name at runtime are pinned in
+            // res/raw/keep.xml, since the shrinker cannot see those lookups.
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
