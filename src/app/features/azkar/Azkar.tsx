@@ -145,6 +145,7 @@ const Azkar: React.FC = () => {
   const { categoryId } = useParams<{ categoryId?: string }>();
   const selectedCategory = categoryId ?? null;
   usePageTour([selectedCategory ? "azkarCategory" : "azkar"]);
+  usePageTour(["azkar.passages"], { ready: !selectedCategory });
   const { t, isRTL } = useLang();
   const ta = t.azkar;
   const [counters, setCounters] = useState<Record<string, number>>({});
@@ -437,7 +438,11 @@ const Azkar: React.FC = () => {
                 return (
                   <button
                     key={cat.id}
-                    {...tourAttr(cat.id === MY_AZKAR_ID ? "azkar.mine" : "azkar.progress")}
+                    {...(cat.id === MY_AZKAR_ID
+                      ? tourAttr("azkar.mine")
+                      : cat.id === "morning"
+                        ? tourAttr("azkar.progress", "azkar.passages.morning")
+                        : tourAttr("azkar.progress"))}
                     className={"azkar-cat-card" + (isFullyDone ? " azkar-cat-done" : "") + (cat.id === MY_AZKAR_ID ? " azkar-cat-mine" : "")}
                     dir={isRTL ? "rtl" : "ltr"}
                     onClick={() => handleCategorySelect(cat.id)}
