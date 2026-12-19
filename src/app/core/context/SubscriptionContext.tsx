@@ -58,6 +58,9 @@ const IDENTITY_WAIT_MS = 8000;
  *  key, offline, no offering), "failed" when a purchase or restore errored. */
 export type PaywallOutcome = "subscribed" | "dismissed" | "failed" | "unavailable";
 
+/** What the subscriber note is about: the recite mic, or the Hifz streak restore. */
+export type NoteTopic = "recite" | "streakRestore";
+
 interface SubscriptionCtx {
   isPro: boolean;
   /** The active plan's details; null when not Pro or not known yet (web). */
@@ -75,7 +78,9 @@ interface SubscriptionCtx {
    *  next real answer. Does not touch the cache. */
   markNotPro: () => void;
   noteOpen: boolean;
-  openNote: () => void;
+  noteTopic: NoteTopic;
+  /** Opens the subscriber note; recite when no topic is given. */
+  openNote: (topic?: NoteTopic) => void;
   closeNote: () => void;
 }
 
@@ -113,6 +118,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const [proPlan, setProPlan] = useState<ProPlan | null>(null);
   const [appUserId, setAppUserId] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [noteTopic, setNoteTopic] = useState<NoteTopic>("recite");
 
   const authReady = !auth.enabled || auth.ready;
   const accountId = auth.enabled ? auth.user?.id ?? null : null;
@@ -315,7 +321,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     setIsPro(false);
     setProPlan(null);
   }, []);
-  const openNote = useCallback(() => setNoteOpen(true), []);
+  const openNote = useCallback((topic: NoteTopic = "recite") => {
+    setNoteTopic(topic);
+    setNoteOpen(true);
+  }, []);
   const closeNote = useCallback(() => setNoteOpen(false), []);
 
   const value = useMemo<SubscriptionCtx>(
@@ -329,10 +338,11 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       restore,
       markNotPro,
       noteOpen,
+      noteTopic,
       openNote,
       closeNote,
     }),
-    [isPro, proPlan, ready, appUserId, showPaywall, showCustomerCenter, restore, markNotPro, noteOpen, openNote, closeNote],
+    [isPro, proPlan, ready, appUserId, showPaywall, showCustomerCenter, restore, markNotPro, noteOpen, noteTopic, openNote, closeNote],
   );
 
   return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;

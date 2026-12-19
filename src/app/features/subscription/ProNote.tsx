@@ -3,7 +3,9 @@
  *
  * The short "Recite is for subscribers" card a non-subscriber sees when they
  * tap a recite mic. Rendered once at the app root (inside the router) and
- * opened from any recite surface through `useSubscription().openNote()`. It
+ * opened from any recite surface through `useSubscription().openNote()`.
+ * The Hifz streak-restore section opens it with the "streakRestore" topic,
+ * which swaps the title and line for streak-restore wording. It
  * sits at the bottom centre, above the toolbars, where every recite mic
  * lives. "See plans" opens RevenueCat's Paywall; "Not now" closes it.
  */
@@ -18,7 +20,7 @@ import ProStar from "./ProStar";
 import "./ProNote.css";
 
 const ProNote: React.FC = () => {
-  const { noteOpen, closeNote } = useSubscription();
+  const { noteOpen, noteTopic, closeNote } = useSubscription();
   const { t } = useLang();
   const startSubscribe = useStartSubscribe();
   const { pathname } = useLocation();
@@ -39,6 +41,7 @@ const ProNote: React.FC = () => {
 
   if (!noteOpen) return null;
   const ts = t.subscription;
+  const streak = noteTopic === "streakRestore";
 
   const viewSubscription = () => {
     closeNote();
@@ -51,9 +54,9 @@ const ProNote: React.FC = () => {
       <div className="pro-note" role="dialog" aria-modal="true" aria-labelledby="pro-note-title">
         <ProStar className="pro-note-star" />
         <h2 id="pro-note-title" className="pro-note-title">
-          {ts.noteTitle}
+          {streak ? ts.streakNoteTitle : ts.noteTitle}
         </h2>
-        <p className="pro-note-line">{ts.noteLine}</p>
+        <p className="pro-note-line">{streak ? ts.streakNoteLine : ts.noteLine}</p>
         <button type="button" className="pro-note-cta" onClick={viewSubscription}>
           {ts.noteCta}
         </button>

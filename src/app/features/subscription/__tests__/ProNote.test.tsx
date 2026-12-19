@@ -20,8 +20,8 @@ let historyRef: { push: (p: string) => void } | null = null;
 let host: HTMLDivElement;
 let root: Root;
 
-function mount(noteOpen: boolean) {
-  (useSubscription as jest.Mock).mockReturnValue({ noteOpen, closeNote });
+function mount(noteOpen: boolean, noteTopic = "recite") {
+  (useSubscription as jest.Mock).mockReturnValue({ noteOpen, noteTopic, closeNote });
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -56,6 +56,13 @@ it("renders nothing when closed", () => {
 it("shows the Arabic note when open", () => {
   mount(true);
   expect(host.textContent).toContain("التسميع متاح للمشتركين");
+  expect(host.textContent).toContain("عرض الخطط");
+});
+
+it("shows streak-restore wording when opened from the streak restore", () => {
+  mount(true, "streakRestore");
+  expect(host.textContent).toContain("استعادة السلسلة متاحة للمشتركين");
+  expect(host.textContent).not.toContain("التسميع متاح للمشتركين");
   expect(host.textContent).toContain("عرض الخطط");
 });
 
