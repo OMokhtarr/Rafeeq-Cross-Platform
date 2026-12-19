@@ -33,6 +33,7 @@ import DeleteAccountSheet from "./DeleteAccountSheet";
 import SubscriptionRow from "./SubscriptionRow";
 import { usePageTour } from "../onboarding/usePageTour";
 import { tourAttr } from "../onboarding/tourCatalog";
+import { useAppInfo, versionLabel } from "../../core/hooks/useAppInfo";
 import "./Account.css";
 
 type ModalType =
@@ -83,6 +84,7 @@ const Account: React.FC = () => {
   // Backup & restore
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const appInfo = useAppInfo();
   const [backupError, setBackupError] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<
     { summary: BackupSummary; json: string } | null
@@ -492,7 +494,11 @@ const Account: React.FC = () => {
                   ? "رفيقك في رحلة قراءة القرآن الكريم — مصحف، تلاوة، وإحصاءات."
                   : "Your Quran companion — read, listen, and track your journey."}
               </p>
-              <p className="amod-about-version">Version 1.0.0</p>
+              {appInfo && (
+                <p className="amod-about-version">
+                  {lang === "ar" ? "الإصدار" : "Version"} <bdi dir="ltr">{versionLabel(appInfo)}</bdi>
+                </p>
+              )}
               <div className="amod-about-divider" />
               <div className="amod-about-row">
                 <span className="amod-about-row-label">{lang === "ar" ? "المطوّر" : "Developer"}</span>

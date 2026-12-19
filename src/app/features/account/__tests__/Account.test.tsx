@@ -12,6 +12,7 @@ import {
   summarizeBackup,
 } from "../../../core/services/storage/backup.service";
 import { STRINGS } from "../../../core/i18n/strings";
+import { App } from "@capacitor/app";
 
 jest.mock("../../../core/context/SyncContext", () => ({ useSync: jest.fn() }));
 jest.mock("@ionic/react", () => ({
@@ -40,6 +41,7 @@ jest.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => mockPlatform },
   registerPlugin: () => ({}),
 }));
+jest.mock("@capacitor/app", () => ({ App: { getInfo: jest.fn() } }));
 jest.mock("../../../core/services/storage/backup.service", () => ({
   BackupError: class BackupError extends Error {},
   exportBackupToFile: jest.fn(),
@@ -73,6 +75,7 @@ async function openRestoreConfirm(active: boolean) {
 beforeEach(() => {
   mockPlatform = "web";
   (loadPlanAsync as jest.Mock).mockResolvedValue(null);
+  (App.getInfo as jest.Mock).mockRejectedValue(new Error("Not implemented on web."));
   (fetchAllNotes as jest.Mock).mockResolvedValue([]);
   (readBackupFile as jest.Mock).mockResolvedValue("{}");
   (parseBackup as jest.Mock).mockReturnValue({});
@@ -85,6 +88,32 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+});
+
+async function openAbout() {
+  (useSync as jest.Mock).mockReturnValue({ active: false, status: "off", lastSyncedAt: null, syncNow: jest.fn() });
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root.render(<Account />));
+  const about = Array.from(host.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes("عن التطبيق"),
+  ) as HTMLButtonElement;
+  await act(async () => about.click());
+}
+
+describe("About Rafeeq", () => {
+  it("shows the installed app's version and build number", async () => {
+    (App.getInfo as jest.Mock).mockResolvedValue({ version: "1.1.0", build: "29" });
+    await openAbout();
+    expect(document.body.textContent).toContain("الإصدار 1.1.0 (29)");
+  });
+
+  it("shows no version line where there is no installed app (web)", async () => {
+    await openAbout();
+    expect(document.body.textContent).toContain("Rafeeq");
+    expect(document.body.textContent).not.toContain("الإصدار");
+  });
 });
 
 it("tells a synced device that the file adds to its account data", async () => {
