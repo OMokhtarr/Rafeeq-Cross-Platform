@@ -48,7 +48,7 @@ workflows:
         XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         # The app's Apple ID: App Store Connect → the app → App Information.
-        APP_STORE_APPLE_ID: "0000000000" # TODO: replace once the app record exists
+        APP_STORE_APPLE_ID: "6849807442"
         # "on" only after Apple has granted the CarPlay audio entitlement and it
         # is ticked on the App ID: signing fails before that (APPLE-TODO.md §1).
         CARPLAY: "off"
