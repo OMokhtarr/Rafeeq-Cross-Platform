@@ -19,23 +19,31 @@ address `rafeeq.quranquiz@gmail.com` like every legal page.
 
 ## Next steps
 
-Applied for the Apple Developer Program on 2026-12-19; waiting for Apple.
+Apple Developer Program joined 2026-12-20, as an individual; Team ID
+`SBQKL7Q398`. Done the same day:
 
-**The day Apple approves, in this order:**
+- CarPlay audio entitlement requested (Request ID `J8FLK5S379`). It went
+  with the app type only: on that form the terms' Agree button sends the
+  request, so the description boxes never appeared. If Apple asks about
+  the app, describe the CarPlay screens in §5.
+- App Group `group.com.rafeeq.quranquiz` and App IDs `com.rafeeq.quranquiz`
+  (App Groups, Sign In with Apple, Time Sensitive Notifications) and
+  `com.rafeeq.quranquiz.widgets` (App Groups), both linked to the group.
+- App Store Connect app record: name **Rafeeq - رفيق** (plain "Rafeeq" is
+  taken; the name under the icon stays "Rafeeq"), SKU `rafeeq-ios`, Apple ID
+  `6849807442`, now in `codemagic.yaml`.
 
-1. Request the **CarPlay audio entitlement** (§1): the slowest wait (weeks).
-2. Accept the **Paid Apps agreement**, fill in banking and tax (§1).
-3. Register the App IDs and the App Group, with their capabilities (§1).
-4. Create the **App Store Connect app record**; put its Apple ID in
-   `codemagic.yaml` (`APP_STORE_APPLE_ID`).
-5. Apply for the **Small Business Program** (§1).
-6. Make the **App Store Connect API key** and add it to Codemagic (§6), then
+**Next, in this order:**
+
+1. Accept the **Paid Apps agreement**, fill in banking and tax (§1).
+2. Apply for the **Small Business Program** (§1).
+3. Make the **App Store Connect API key** and add it to Codemagic (§6), then
    the TestFlight group `Internal testers` (§1).
-7. Apple sign-in setup and its Edge Function secrets, the Team ID on the
+4. Apple sign-in setup and its Edge Function secrets, the Team ID on the
    Google iOS client (§3).
-8. The subscriptions in App Store Connect + RevenueCat, and
+5. The subscriptions in App Store Connect + RevenueCat, and
    `REACT_APP_REVENUECAT_IOS_KEY` (§4).
-9. Push the first `ios-v*` tag, install from TestFlight, and work through the
+6. Push the first `ios-v*` tag, install from TestFlight, and work through the
    device checks in §5.
 
 **Can still be done before Apple answers:**
@@ -88,14 +96,8 @@ What this means in practice:
 
 ## 1. Accounts
 
-- [ ] **Apple Developer Program** membership ($99/year). Applied
-      2026-12-19, waiting for Apple. Enrolling as an organisation needs a
-      D-U-N-S number first (can take days to weeks); as an individual it is
-      usually quick.
-- [ ] **CarPlay audio entitlement**: request it at
-      <https://developer.apple.com/contact/carplay/> (category: Audio) for
-      `com.rafeeq.quranquiz`. Apple answers by email and may take weeks, so ask
-      early. Once granted, tick it on the App ID and set `CARPLAY: "on"` in
+- [ ] **CarPlay audio entitlement**: requested 2026-12-20 (Request ID
+      `J8FLK5S379`); Apple answers by email and may take weeks. Once granted, tick it on the App ID and set `CARPLAY: "on"` in
       `codemagic.yaml`. Until then leave it `"off"`: builds work, without
       CarPlay. Also add the CarPlay line to the listing then
       (`APP-STORE-LISTING.md`).
@@ -104,19 +106,6 @@ What this means in practice:
       active.
 - [ ] **App Store Small Business Program**: apply, so Apple's cut of Pro is
       15% rather than 30%.
-- [ ] **App ID** `com.rafeeq.quranquiz` in Certificates, Identifiers &
-      Profiles, with **Sign in with Apple**, **Time Sensitive
-      Notifications** (prayer alarms before iOS 26 need it to get through
-      Focus; no approval needed) and **App Groups** ticked. Signing fails
-      without them.
-- [ ] **Widgets' App ID and App Group**: register the App Group
-      `group.com.rafeeq.quranquiz` and a second App ID,
-      `com.rafeeq.quranquiz.widgets`, and switch the App Groups capability on
-      with that group for **both** App IDs. The app hands the widgets their
-      data through the group, and signing fails without it.
-- [ ] **App Store Connect app record** for bundle id `com.rafeeq.quranquiz`.
-      Note the app's **Apple ID** (App Information) for `APP_STORE_APPLE_ID`
-      in `codemagic.yaml`.
 - [ ] **TestFlight internal group** named exactly `Internal testers`, with
       your Apple ID as a tester. Install TestFlight on the iPhone.
 
@@ -217,7 +206,6 @@ Checks that apply everywhere:
     `REACT_APP_SUPABASE_PUBLISHABLE_KEY`, `REACT_APP_GOOGLE_WEB_CLIENT_ID`,
     `REACT_APP_GOOGLE_IOS_CLIENT_ID` and `REACT_APP_PRO_GATE`. Keep it in step
     whenever `.env.production` changes.
-  - Replace `APP_STORE_APPLE_ID` in `codemagic.yaml`.
 - [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
       safety: name, email, user id, purchase history, user content for Pro
       sync, audio sent to Soniox for recite). Decide how to answer for the
