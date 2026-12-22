@@ -3,6 +3,7 @@ package com.rafeeq.quranquiz.recite
 import android.Manifest
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -18,10 +19,12 @@ import com.getcapacitor.annotation.PermissionCallback
  *
  * JS → Native (src/app/core/services/audio/stt/ondevice.plugin.ts):
  *   isAvailable({ engine }) — { available, reason? }; reason needs-download for Tilawa until
- *                             its engine is made in this process
+ *                             its engine is made in this process, no-key for TajweedFormer
+ *                             (not built: it needs a Quran Lab key)
  *   prepare({ engine })     — load the engine ahead of start; rejects with an error code
  *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
- *                             listens; hint { surah, ayah, word } uses the engine's word index
+ *                             listens; hint { surah, ayah, word } uses the engine's word index.
+ *                             A backend that throws while starting rejects with engine-crashed
  *   stop()
  *
  * Native → JS events:
@@ -53,8 +56,12 @@ class RafeeqRecitePlugin : Plugin() {
     fun isAvailable(call: PluginCall) {
         val engine = call.getString("engine")
         val result = JSObject().put("available", engine in ENGINES)
-        // Tilawa runs once made; until then its first prepare or start may download the model.
-        if (engine == "tilawa" && !TilawaBackend.isLoaded) result.put("reason", "needs-download")
+        when {
+            // Tilawa runs once made; until then its first prepare or start may download the model.
+            engine == "tilawa" && !TilawaBackend.isLoaded -> result.put("reason", "needs-download")
+            // Not built yet: it needs a Quran Lab key.
+            engine == "tajweedformer" -> result.put("reason", "no-key")
+        }
         call.resolve(result)
     }
 
@@ -62,15 +69,21 @@ class RafeeqRecitePlugin : Plugin() {
     fun prepare(call: PluginCall) {
         val engine = call.getString("engine")
         onMain {
-            val backend = backendFor(engine) ?: return@onMain rejectUnknown(call)
-            backend.prepare(
-                onProgress = { loaded, total ->
-                    onMain { notifyListeners("reciteProgress", JSObject().put("loaded", loaded).put("total", total)) }
-                },
-                done = { code ->
-                    if (code == null) call.resolve() else call.reject(reciteErrorMessage(code), code)
-                },
-            )
+            // An engine that throws while loading rejects the call instead of crashing the app.
+            try {
+                val backend = backendFor(engine) ?: return@onMain rejectUnknown(call)
+                backend.prepare(
+                    onProgress = { loaded, total ->
+                        onMain { notifyListeners("reciteProgress", JSObject().put("loaded", loaded).put("total", total)) }
+                    },
+                    done = { code ->
+                        if (code == null) call.resolve() else call.reject(reciteErrorMessage(code), code)
+                    },
+                )
+            } catch (e: Throwable) {
+                Log.w(TAG, "prepare failed", e)
+                call.reject(reciteErrorMessage(LOAD_FAILED), LOAD_FAILED)
+            }
         }
     }
 
@@ -113,19 +126,31 @@ class RafeeqRecitePlugin : Plugin() {
         val engine = call.getString("engine")
         val hint = call.getObject("hint")?.let(::parseHint)
         onMain {
-            val backend = backendFor(engine) ?: return@onMain rejectUnknown(call)
+            val backend = try {
+                backendFor(engine)
+            } catch (e: Throwable) {
+                return@onMain rejectCrashed(call, e)
+            } ?: return@onMain rejectUnknown(call)
             stopActive()
             val id = ++run
             active = backend
-            backend.start(hint, sinkFor(id))
+            try {
+                backend.start(hint, sinkFor(id))
+            } catch (e: Throwable) {
+                // No half-started run is left behind: stop what the backend began.
+                stopActive()
+                return@onMain rejectCrashed(call, e)
+            }
             call.resolve()
         }
     }
 
+    /** Stop the current run, if any. A backend that throws while stopping is only logged. */
     private fun stopActive() {
         run++
-        active?.stop()
+        val backend = active ?: return
         active = null
+        runCatching { backend.stop() }.onFailure { Log.w(TAG, "stop failed", it) }
     }
 
     private fun backendFor(engine: String?): ReciteBackend? = when (engine) {
@@ -136,6 +161,11 @@ class RafeeqRecitePlugin : Plugin() {
 
     private fun rejectUnknown(call: PluginCall) {
         call.reject(reciteErrorMessage("model-missing"), "model-missing")
+    }
+
+    private fun rejectCrashed(call: PluginCall, e: Throwable) {
+        Log.w(TAG, "start failed", e)
+        call.reject(reciteErrorMessage(CRASHED), CRASHED)
     }
 
     private fun parseHint(hint: JSObject): Hint? {
@@ -179,7 +209,10 @@ class RafeeqRecitePlugin : Plugin() {
     }
 
     private companion object {
+        const val TAG = "RafeeqRecite"
         const val MIC = "microphone"
+        const val CRASHED = "engine-crashed"
+        const val LOAD_FAILED = "model-load-failed"
 
         /** Engines this build can run. */
         val ENGINES = setOf("tasmee", "tilawa")

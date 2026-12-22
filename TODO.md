@@ -14,7 +14,9 @@ Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
 
 Tasmee and Tilawa are built behind the debug-only "Recite engine (testing)"
 switch in Settings. None of the Android code has run on a device yet.
-TajweedFormer (Task 6) waits for your Quran Lab key.
+The TajweedFormer engine waits for your Quran Lab key. In debug builds the
+app now warms the saved engine at launch, so the first session after a
+restart does not wait for it.
 
 - [ ] **Build.** `npx cap sync android`, then a debug build. If it reports
       duplicate classes or a kotlinx-coroutines clash between the engine
@@ -30,6 +32,11 @@ TajweedFormer (Task 6) waits for your Quran Lab key.
       repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat
       in airplane mode, after Tilawa has downloaded and the test pages have
       been opened once online.
+- [ ] **Tilawa quiz with 1 hidden word.** Does recite start at the right
+      word (the hidden one is not marked as missed)?
+- [ ] **Warm-up at launch.** With Tilawa saved, close the app fully, reopen
+      it and start a quiz recite at once: it should listen without a long
+      wait.
 - [ ] **Repeat an ayah without pausing (Tasmee).** It should find its place
       again without a burst of red words.
 - [ ] **Quiz speed.** Move quickly from one quiz question to the next,
@@ -50,7 +57,7 @@ TajweedFormer (Task 6) waits for your Quran Lab key.
       and reliable.
 - [ ] **TajweedFormer.** Get a key from sdk.quranlab.ai and put it in
       `~/.gradle/gradle.properties` as `quranlabKey=...` (never in the
-      repo). Then tell Claude so Task 6 can be built.
+      repo). Then tell Claude so the TajweedFormer engine can be built.
 
 ## Rafeeq Pro launch (RevenueCat)
 

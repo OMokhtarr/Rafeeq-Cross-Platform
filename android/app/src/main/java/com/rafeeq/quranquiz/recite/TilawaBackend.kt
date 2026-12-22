@@ -25,6 +25,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,7 +40,8 @@ import kotlinx.coroutines.withContext
  *  - without a hint, free recitation (Tilawa finds the place);
  *  - with a hint (the quiz), memorization from the hinted ayah to the end of the surah.
  * The mic ([ReciteMic], 16 kHz) opens at once, and what is recited while the engine loads is
- * pushed once the session is open. Pushes run one at a time on one coroutine.
+ * pushed once the session is open, up to [BUFFER_FRAMES] (the oldest is dropped past that).
+ * Pushes run one at a time on one coroutine.
  *
  * [TilawaWindow] turns the session's positions and confirmed wrong words into windows. Tilawa
  * has no final: one is sent after [FINAL_AFTER_MS] with no change to the window. While a
@@ -88,7 +90,7 @@ class TilawaBackend(context: Context) : ReciteBackend {
         stop()
         val id = run
         this.sink = sink
-        val audio = Channel<FloatArray>(Channel.UNLIMITED).also { this.audio = it }
+        val audio = Channel<FloatArray>(BUFFER_FRAMES, BufferOverflow.DROP_OLDEST).also { this.audio = it }
         mic = ReciteMic(
             onFrame = { audio.trySend(it) },
             onError = { code -> main.post { if (id == run) fail(code) } },
@@ -226,6 +228,9 @@ class TilawaBackend(context: Context) : ReciteBackend {
     companion object {
         private const val TAG = "TilawaBackend"
         private const val RATE = 16_000
+
+        /** Audio kept while the engine loads: 15 s of [ReciteMic]'s 100 ms frames. */
+        private const val BUFFER_FRAMES = 150
 
         /** The pause with no new word after which the window is sent as a final (as with Soniox). */
         private const val FINAL_AFTER_MS = 1_500L

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,6 +48,7 @@ import org.json.JSONObject
  * a stopped run can never reach the next one. Its mic opens only [MIC_HANDOVER_MS] after the
  * last engine was released (one engine waits for its own last AudioRecord, but nothing in the
  * SDK says when a released engine's has closed), and a mic-unavailable is retried once.
+ * An SDK call that throws while loading or starting ends the run with an error, never the app.
  */
 class TasmeeBackend(context: Context) : ReciteBackend {
 
@@ -93,10 +95,21 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private val finishWait = Runnable { finishing?.let(::complete) }
 
     override fun prepare(onProgress: (Long, Long) -> Unit, done: (String?) -> Unit) {
-        if (warm == null) warm = newEngine().also { it.prepare() }
+        if (warm == null) {
+            val created = newEngine()
+            try {
+                created.prepare()
+            } catch (e: Throwable) {
+                runCatching { created.release() }
+                throw e
+            }
+            warm = created
+        }
         scope.launch {
             val ready = withContext(Dispatchers.IO) {
-                TasmeePhonemeSpans.load(ctx) != null && TasmeeAyahLocator.get(ctx) != null
+                runCatching { TasmeePhonemeSpans.load(ctx) != null && TasmeeAyahLocator.get(ctx) != null }
+                    .onFailure { Log.w(TAG, "model failed to load", it) }
+                    .getOrDefault(false)
             }
             done(if (ready) null else "model-load-failed")
         }
@@ -110,17 +123,24 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         this.engine = engine
         detector = newDetector(id, hint?.surah)
         startJob = scope.launch {
-            val ready = withContext(Dispatchers.IO) {
-                CorpusLastWords.load(ctx)
-                TasmeePhonemeSpans.load(ctx) != null
+            try {
+                val ready = withContext(Dispatchers.IO) {
+                    CorpusLastWords.load(ctx)
+                    TasmeePhonemeSpans.load(ctx) != null
+                }
+                if (id != run) return@launch
+                if (!ready) return@launch fail("model-load-failed")
+                // A hint outside the span table falls back to finding the place in its surah.
+                if (hint != null) track(hint.surah, hint.ayah, hint.word)
+                val wait = micFreeAt - SystemClock.elapsedRealtime()
+                if (wait > 0) delay(wait)
+                engine.start()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w(TAG, "engine failed to start", e)
+                if (id == run) fail("engine-crashed")
             }
-            if (id != run) return@launch
-            if (!ready) return@launch fail("model-load-failed")
-            // A hint outside the span table falls back to finding the place in its surah.
-            if (hint != null) track(hint.surah, hint.ayah, hint.word)
-            val wait = micFreeAt - SystemClock.elapsedRealtime()
-            if (wait > 0) delay(wait)
-            engine.start()
         }
     }
 
@@ -133,7 +153,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         detector?.reset()
         detector = null
         engine?.let {
-            it.release()
+            // A failed release must not keep the rest of the run from being cleared.
+            runCatching { it.release() }.onFailure { e -> Log.w(TAG, "engine failed to release", e) }
             micFreeAt = SystemClock.elapsedRealtime() + MIC_HANDOVER_MS
         }
         engine = null
@@ -182,7 +203,13 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             val id = run
             startJob = scope.launch {
                 delay(MIC_HANDOVER_MS)
-                if (id == run) engine.start()
+                if (id != run) return@launch
+                try {
+                    engine.start()
+                } catch (e: Throwable) {
+                    Log.w(TAG, "engine failed to restart", e)
+                    fail("engine-crashed")
+                }
             }
             return
         }
