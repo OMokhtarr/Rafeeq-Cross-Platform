@@ -3,12 +3,14 @@ package com.rafeeq.quranquiz.recite
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.goldenquran.tasmee.TasmeeAutoDetector
@@ -42,7 +44,9 @@ import org.json.JSONObject
  * Everything here runs on the main thread: the engine and the detector call back on it,
  * and [RafeeqRecitePlugin] calls in on it. The SDK opens the mic itself, so [ReciteMic] is
  * not used. Each run gets its own [TasmeeEngine], released at [stop], so a late final from
- * a stopped run can never reach the next one.
+ * a stopped run can never reach the next one. Its mic opens only [MIC_HANDOVER_MS] after the
+ * last engine was released (one engine waits for its own last AudioRecord, but nothing in the
+ * SDK says when a released engine's has closed), and a mic-unavailable is retried once.
  */
 class TasmeeBackend(context: Context) : ReciteBackend {
 
@@ -59,6 +63,18 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sink: ReciteSink? = null
     private var detector: TasmeeAutoDetector? = null
     private var startJob: Job? = null
+    /** When the mic of the last released engine can be taken to be closed (elapsedRealtime). */
+    private var micFreeAt = 0L
+    /** This run has already retried a mic-unavailable. */
+    private var micRetried = false
+
+    /** The current take's text so far, whitespace removed; empty between takes. */
+    private var takeHeard = ""
+    /**
+     * Leading characters of the current take the detector must not see: what was heard before
+     * a relocation, already graded at the place that was lost.
+     */
+    private var detectorSkip = 0
 
     // The session being graded; null while the place is not known.
     private var sura = 0
@@ -102,6 +118,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             if (!ready) return@launch fail("model-load-failed")
             // A hint outside the span table falls back to finding the place in its surah.
             if (hint != null) track(hint.surah, hint.ayah, hint.word)
+            val wait = micFreeAt - SystemClock.elapsedRealtime()
+            if (wait > 0) delay(wait)
             engine.start()
         }
     }
@@ -114,11 +132,17 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         main.removeCallbacks(finishWait)
         detector?.reset()
         detector = null
-        engine?.release()
+        engine?.let {
+            it.release()
+            micFreeAt = SystemClock.elapsedRealtime() + MIC_HANDOVER_MS
+        }
         engine = null
         sink = null
         untrack()
         finished = false
+        micRetried = false
+        takeHeard = ""
+        detectorSkip = 0
     }
 
     override fun release() {
@@ -151,6 +175,17 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             else -> "engine-crashed"
         }
         Log.w(TAG, "engine error: $reason")
+        val engine = engine
+        if (reason == "mic-unavailable" && !micRetried && engine != null) {
+            // Most likely the last run's AudioRecord was still closing: try once more.
+            micRetried = true
+            val id = run
+            startJob = scope.launch {
+                delay(MIC_HANDOVER_MS)
+                if (id == run) engine.start()
+            }
+            return
+        }
         fail(code)
     }
 
@@ -163,10 +198,15 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onPartial(text: String) {
         if (finished) return
+        takeHeard = text.filterNot { it.isWhitespace() }
         if (committed == null) {
-            detector?.onPartial(text)
+            detector?.onPartial(takeHeard.drop(detectorSkip))
             return
         }
+        trackPartial(text)
+    }
+
+    private fun trackPartial(text: String) {
         if (finishing != null) return
         val heard = withoutPrefix(text)
         pendingPartial = heard
@@ -177,17 +217,21 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onFinal(text: String) {
         if (finished) return
+        takeHeard = text.filterNot { it.isWhitespace() }
         if (committed == null) {
-            detector?.onFinal(text)
-            return
+            detector?.onFinal(takeHeard.drop(detectorSkip))
+        } else {
+            main.removeCallbacks(settle)
+            pendingPartial = ""
+            val heard = withoutPrefix(text)
+            dropPrefix = 0
+            judge(heard, isFinal = true, judgeTail = true)
+            // The take's final did not complete the session: the partial's verdicts stand.
+            finishing?.let(::complete)
         }
-        main.removeCallbacks(settle)
-        pendingPartial = ""
-        val heard = withoutPrefix(text)
-        dropPrefix = 0
-        judge(heard, isFinal = true, judgeTail = true)
-        // The take's final did not complete the session: the partial's verdicts stand.
-        finishing?.let(::complete)
+        // The next take starts empty: nothing of it was heard before a relocation.
+        takeHeard = ""
+        detectorSkip = 0
     }
 
     /** The take's text from where the recitation began (the detector's hand-off). */
@@ -219,10 +263,13 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             return
         }
         val handOff = detector.handOff(hit.heardStart)
+        // The detector's open segment is the take less detectorSkip; the session grades the take.
+        val skip = detectorSkip + handOff.dropPrefix
+        detectorSkip = 0
         handOff.final?.let { judge(it, isFinal = true, judgeTail = true) }
         if (committed == null) return
-        dropPrefix = handOff.dropPrefix
-        if (handOff.partial.length > dropPrefix) onPartial(handOff.partial)
+        dropPrefix = skip
+        if (takeHeard.length > dropPrefix) trackPartial(takeHeard)
     }
 
     private val surahLocators = HashMap<Int, TasmeeAyahLocator>()
@@ -340,6 +387,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
         if (!update.relocate) return true
         untrack()
+        // The rest of this take reaches the detector without what was already heard of it.
+        detectorSkip = takeHeard.length
         detector?.reset()
         return false
     }
@@ -362,6 +411,9 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private companion object {
         const val TAG = "TasmeeBackend"
         const val LAST_SURAH = 114
+
+        /** How long a released engine's AudioRecord is given to close before the next opens. */
+        const val MIC_HANDOVER_MS = 200L
     }
 }
 

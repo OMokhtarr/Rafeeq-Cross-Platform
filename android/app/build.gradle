@@ -265,6 +265,14 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 }
 
+// Tasmee 0.4.9 (org.goldenquran:tasmee-engine) declares minCompileSdk=37 in its AAR metadata
+// (every published version does: 0.4.5-0.4.9), while this app compiles against 36 (AGP 8.13
+// supports up to 36). Only the AAR-metadata check is turned off, nothing else; remove this once
+// compileSdk is 37.
+tasks.matching { it.name in ['checkDebugAarMetadata', 'checkReleaseAarMetadata'] }.configureEach {
+    enabled = false
+}
+
 apply from: 'capacitor.build.gradle'
 
 try {

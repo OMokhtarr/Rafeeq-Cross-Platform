@@ -16,7 +16,9 @@ data class TWord(val ayah: Int, val index: Int, val status: TStatus, val spoken:
  * Tasmee grades forward and cannot follow a reciter who repeats an ayah or jumps: it marks
  * what it hears WRONG against the ayah it expected. [RELOCATE_AFTER] WRONG words in a row
  * (counted across finals) end the window as a final and ask the backend to find the place
- * again.
+ * again. That final leaves out the WRONG run and every word after it: a repeated ayah is the
+ * usual cause, and those words would be false mistakes. On a genuine jump the aligner judges
+ * the skipped words from the place found next.
  */
 class TasmeeWindow(val surah: Int) {
 
@@ -32,17 +34,20 @@ class TasmeeWindow(val surah: Int) {
     fun update(words: List<TWord>, isFinal: Boolean): Update {
         val judged = words.filter { it.isJudged() && isAfterSettled(it) }
         var run = wrongRun
-        var relocate = false
-        for (word in judged) {
+        // Where the WRONG run that asks to relocate starts in judged; -1 when none does.
+        var cut = -1
+        for ((i, word) in judged.withIndex()) {
             run = if (word.status == TStatus.WRONG) run + 1 else 0
-            if (run >= RELOCATE_AFTER) relocate = true
+            if (run >= RELOCATE_AFTER && cut < 0) cut = maxOf(0, i - run + 1)
         }
+        val relocate = cut >= 0
         val final = isFinal || relocate
         if (final) {
             judged.lastOrNull()?.let { settled = it.ayah to it.index }
             wrongRun = if (relocate) 0 else run
         }
-        val window = judged.map {
+        val sent = if (relocate) judged.subList(0, cut) else judged
+        val window = sent.map {
             OutWord(
                 surah = surah,
                 ayah = it.ayah,

@@ -91,6 +91,8 @@ class TasmeeWindowTest {
         )
         assertTrue(relocating.relocate)
         assertTrue(relocating.isFinal)
+        // The WRONG run is most likely a repeated ayah graded against the next one: not sent.
+        assertEquals(listOf(0), relocating.window.map { it.word })
 
         val staying = TasmeeWindow(surah = 1).update(
             listOf(
@@ -124,7 +126,27 @@ class TasmeeWindowTest {
         )
 
         assertTrue(next.relocate)
-        assertEquals(listOf(3), next.window.map { it.word })
+        assertEquals(emptyList<Int>(), next.window.map { it.word })
+    }
+
+    @Test
+    fun relocationDropsTheWrongRunAndWhatFollowsIt() {
+        val update = TasmeeWindow(surah = 1).update(
+            listOf(
+                w(7, 0, TStatus.CORRECT),
+                w(7, 1, TStatus.HARAKAT, "x"),
+                w(7, 2, TStatus.WRONG, "a"),
+                w(7, 3, TStatus.WRONG, "b"),
+                w(7, 4, TStatus.WRONG, "c"),
+                w(7, 5, TStatus.WRONG, "d"),
+                w(7, 6, TStatus.CORRECT),
+            ),
+            isFinal = false,
+        )
+
+        assertTrue(update.relocate)
+        assertTrue(update.isFinal)
+        assertEquals(listOf(0, 1), update.window.map { it.word })
     }
 
     @Test
