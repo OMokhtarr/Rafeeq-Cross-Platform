@@ -3,6 +3,7 @@ package com.rafeeq.quranquiz.recite
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.rafeeq.quranquiz.auto.RafeeqAudioUrls
 import dev.tilawa.DownloadProgress
@@ -41,7 +42,10 @@ import kotlinx.coroutines.withContext
  * pushed once the session is open. Pushes run one at a time on one coroutine.
  *
  * [TilawaWindow] turns the session's positions and confirmed wrong words into windows. Tilawa
- * has no final: one is sent after [FINAL_AFTER_MS] with no change to the window.
+ * has no final: one is sent after [FINAL_AFTER_MS] with no change to the window. While a
+ * mistake on a word of the window is suspected, that final waits for Tilawa's verdict (up to
+ * [TilawaWindow.HOLD_MAX_MS] after the last change), so a pause after a wrong word does not
+ * send it as correct.
  *
  * Everything here runs on the main thread, and [RafeeqRecitePlugin] calls in on it. Work begun
  * for a run that has since stopped is dropped, and a session opened for it is disposed.
@@ -60,8 +64,10 @@ class TilawaBackend(context: Context) : ReciteBackend {
     private var mic: ReciteMic? = null
     private var audio: Channel<FloatArray>? = null
     private var window = TilawaWindow()
+    /** When the window last changed (uptimeMillis). */
+    private var changedAt = 0L
 
-    private val settle = Runnable { window.closeWindow()?.let { sink?.words(it, true) } }
+    private val settle = Runnable { closeIfDue() }
 
     override fun prepare(onProgress: (Long, Long) -> Unit, done: (String?) -> Unit) {
         scope.launch {
@@ -174,16 +180,36 @@ class TilawaBackend(context: Context) : ReciteBackend {
     }
 
     private fun onEvent(event: TilawaEvent) {
+        var released = false
         val update = when (event) {
             is TilawaEvent.Position ->
                 window.position(event.observed.firstOrNull()?.word?.toT(), event.withdrawn.map { it.toT() })
-            is TilawaEvent.Checker ->
-                if (event.state == "confirmed" && event.errorClass == "wrong_word") window.mistake(event.location.toT()) else null
+            is TilawaEvent.Checker -> {
+                val at = event.location.toT()
+                released = window.checker(event.id, event.state, at)
+                if (event.state == "confirmed" && event.errorClass == "wrong_word") window.mistake(at) else null
+            }
             else -> null
-        } ?: return
-        sink?.words(update, false)
-        main.removeCallbacks(settle)
-        main.postDelayed(settle, FINAL_AFTER_MS)
+        }
+        if (update != null) {
+            sink?.words(update, false)
+            changedAt = SystemClock.uptimeMillis()
+        }
+        // A change, or the verdict a held close was waiting for, starts the pause again.
+        if (update != null || released) {
+            main.removeCallbacks(settle)
+            main.postDelayed(settle, FINAL_AFTER_MS)
+        }
+    }
+
+    /** The pause is over: send the window as a final, unless a suspected mistake holds it. */
+    private fun closeIfDue() {
+        val wait = window.closeWait(SystemClock.uptimeMillis() - changedAt)
+        if (wait > 0) {
+            main.postDelayed(settle, wait)
+            return
+        }
+        window.closeWindow()?.let { sink?.words(it, true) }
     }
 
     /** Report [code] and end the run. */

@@ -16,7 +16,9 @@ data class TRef(val surah: Int, val ayah: Int, val word: Int) : Comparable<TRef>
  * wrong word is marked not ok, or put in its place when Tilawa never placed it.
  *
  * Words already sent in a final cannot change: withdrawing one, or a mistake on one, is
- * dropped.
+ * dropped. So while a mistake on a word of the window is suspected, the close waits for the
+ * verdict ([closeWait]), up to [HOLD_MAX_MS] after the window last changed: a reader who
+ * hesitates after a wrong word would otherwise have it sent as correct.
  */
 class TilawaWindow {
 
@@ -28,12 +30,16 @@ class TilawaWindow {
     /** The place of the last position, so the same place reported again is not a new word. */
     private var last: TRef? = null
 
+    /** Suspected mistakes on words of the window, by checker id: the close waits for them. */
+    private val suspected = HashMap<String, TRef>()
+
     /** The window after a position event, or null when it did not change. */
     fun position(observed: TRef?, withdrawn: List<TRef>): List<OutWord>? {
         var changed = false
         for (ref in withdrawn) {
             if (words.removeAll { it.ref() == ref }) changed = true
             if (ref == last) last = null
+            suspected.values.removeAll { it == ref }
         }
         if (observed != null && observed != last) {
             last = observed
@@ -61,8 +67,30 @@ class TilawaWindow {
         return words.toList()
     }
 
+    /**
+     * Note a checker event of any class. A `suspected` one on a word of the window holds the
+     * close; any later state of the same [id] (confirmed, resolved, uncertain) releases it.
+     * True when this released the last hold, so the close may go ahead.
+     */
+    fun checker(id: String, state: String, at: TRef): Boolean {
+        if (state == "suspected") {
+            if (words.any { it.ref() == at }) suspected[id] = at
+            return false
+        }
+        return suspected.remove(id) != null && suspected.isEmpty()
+    }
+
+    /**
+     * How much longer the close must wait, [quietMs] after the window last changed: 0 to close
+     * now. A suspected mistake holds it, but never past [HOLD_MAX_MS].
+     */
+    fun closeWait(quietMs: Long): Long =
+        if (suspected.isEmpty()) 0L else maxOf(0L, HOLD_MAX_MS - quietMs)
+
     /** The window as a final, or null when it is empty. The next word starts a new window. */
     fun closeWindow(): List<OutWord>? {
+        // A verdict that comes after the close can no longer change the words.
+        suspected.clear()
         if (words.isEmpty()) return null
         val sent = words.toList()
         sent.mapTo(settled) { it.ref() }
@@ -71,6 +99,11 @@ class TilawaWindow {
     }
 
     private fun OutWord.ref() = TRef(surah, ayah, word)
+
+    companion object {
+        /** The longest a suspected mistake holds the close, after the window last changed. */
+        const val HOLD_MAX_MS = 8_000L
+    }
 }
 
 /** The error code (see [ReciteSink.error]) for a TilawaException's name. */

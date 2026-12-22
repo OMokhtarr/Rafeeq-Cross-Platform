@@ -1,8 +1,10 @@
 package com.rafeeq.quranquiz.recite
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TilawaWindowTest {
@@ -170,6 +172,123 @@ class TilawaWindowTest {
         window.closeWindow()
 
         assertNull(window.position(null, listOf(r(2, 1))))
+    }
+
+    // ---- holding the close while a mistake is suspected --------------------------------------
+
+    @Test
+    fun noSuspectedMistakeMeansTheCloseNeedNotWait() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+    }
+
+    @Test
+    fun suspectedOnAWindowWordHoldsTheClose() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+
+        assertFalse(window.checker("a", "suspected", r(2, 1)))
+
+        // The close waits for the verdict, up to HOLD_MAX_MS after the last change.
+        assertEquals(TilawaWindow.HOLD_MAX_MS - 1_500, window.closeWait(quietMs = 1_500))
+    }
+
+    @Test
+    fun suspectedOnAWordNotInTheWindowDoesNotHold() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+
+        window.checker("a", "suspected", r(2, 3))
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+    }
+
+    @Test
+    fun confirmedWrongWordMarksTheWordAndTheCloseProceeds() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+
+        assertTrue(window.checker("a", "confirmed", r(2, 1)))
+        window.mistake(r(2, 1))
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+        assertEquals(listOf(false), window.closeWindow()!!.map { it.ok })
+    }
+
+    @Test
+    fun resolvedReleasesTheHoldWithoutAMistake() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+
+        assertTrue(window.checker("a", "resolved", r(2, 1)))
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+        assertEquals(listOf(true), window.closeWindow()!!.map { it.ok })
+    }
+
+    @Test
+    fun uncertainReleasesTheHoldWithoutAMistake() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+
+        assertTrue(window.checker("a", "uncertain", r(2, 1)))
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+        assertEquals(listOf(true), window.closeWindow()!!.map { it.ok })
+    }
+
+    @Test
+    fun theHoldLastsUntilEverySuspectedMistakeIsDecided() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.position(r(2, 2), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+        window.checker("b", "suspected", r(2, 2))
+
+        assertFalse(window.checker("a", "resolved", r(2, 1)))
+        assertTrue(window.closeWait(quietMs = 1_500) > 0)
+        assertTrue(window.checker("b", "resolved", r(2, 2)))
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+    }
+
+    @Test
+    fun theCapReleasesAStuckHold() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+
+        assertEquals(0L, window.closeWait(quietMs = TilawaWindow.HOLD_MAX_MS))
+        assertEquals(0L, window.closeWait(quietMs = TilawaWindow.HOLD_MAX_MS + 1_000))
+    }
+
+    @Test
+    fun aWithdrawnWordNoLongerHolds() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.position(r(2, 2), emptyList())
+        window.checker("a", "suspected", r(2, 2))
+
+        window.position(r(2, 1), listOf(r(2, 2)))
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+    }
+
+    @Test
+    fun closingTheWindowDropsItsHolds() {
+        val window = TilawaWindow()
+        window.position(r(2, 1), emptyList())
+        window.checker("a", "suspected", r(2, 1))
+        window.closeWindow()
+        window.position(r(2, 2), emptyList())
+
+        assertEquals(0L, window.closeWait(quietMs = 1_500))
+        // A verdict on a hold already dropped changes nothing.
+        assertFalse(window.checker("a", "resolved", r(2, 1)))
     }
 
     @Test
