@@ -14,6 +14,7 @@ import { logText } from "./log-text";
 import {
   MISMATCH_WORD,
   corpusIndexToEngine,
+  corpusStartIndex,
   corpusWordsFor,
 } from "./ondevice-words";
 import type { NativeReciteEvent, NativeWord } from "./ondevice.plugin";
@@ -48,11 +49,11 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       return words;
     };
 
-    const beforeHint = (w: NativeWord) =>
-      !!nativeHint &&
-      w.surah === nativeHint.surah &&
-      (w.ayah < nativeHint.ayah ||
-        (w.ayah === nativeHint.ayah && w.word < nativeHint.word));
+    // Dropping is done on corpus indices: a Tasmee join word can straddle the hint.
+    const beforeHint = (surah: number, ayah: number, corpusIndex: number) =>
+      !!hint &&
+      surah === hint.surah &&
+      (ayah < hint.ayah || (ayah === hint.ayah && corpusIndex < hint.word));
 
     const toWords = async (
       native: NativeWord[],
@@ -60,19 +61,21 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     ): Promise<SttWord[]> => {
       const out: SttWord[] = [];
       for (const w of native) {
-        if (beforeHint(w)) continue;
         const corpus = corpusWordsFor(
           wordEngine,
           w,
           await ayahWords(w.surah, w.ayah),
         );
-        if (corpus.length === 0) continue;
-        if (w.ok) {
-          for (const word of corpus) out.push({ word, confidence: 1 });
-        } else {
-          const heard = w.heard?.trim();
-          out.push({ word: heard || MISMATCH_WORD, confidence: 1 });
-        }
+        const first = corpusStartIndex(wordEngine, w);
+        corpus.forEach((word, i) => {
+          if (beforeHint(w.surah, w.ayah, first + i)) return;
+          // One token per corpus word, so a wrong join still counts as two.
+          const heard = i === 0 ? w.heard?.trim() : undefined;
+          out.push({
+            word: w.ok ? word : heard || MISMATCH_WORD,
+            confidence: 1,
+          });
+        });
       }
       return out;
     };
@@ -98,12 +101,19 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     let errored = false;
     let chain: Promise<void> = Promise.resolve();
 
+    const reportError = (message: string) => {
+      if (stopped || errored) return;
+      errored = true;
+      console.log(`[recite-stream] ${engine} error`, logText(message));
+      onError(message);
+    };
+
     const handles = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
         // One promise chain keeps events in arrival order across the async
         // corpus lookups.
         chain = chain.then(async () => {
-          if (stopped) return;
+          if (stopped || errored) return;
           try {
             const event = await toEvent(e);
             if (!event || stopped) return;
@@ -115,15 +125,11 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
             onEvent(event);
           } catch (err) {
             console.log(`[recite-stream] ${engine} event failed`, logText(err));
+            reportError("The Quran text could not be loaded.");
           }
         });
       }),
-      RafeeqRecite.addListener("reciteError", (e) => {
-        if (stopped || errored) return;
-        errored = true;
-        console.log(`[recite-stream] ${engine} error`, logText(e.message));
-        onError(e.message);
-      }),
+      RafeeqRecite.addListener("reciteError", (e) => reportError(e.message)),
       RafeeqRecite.addListener("reciteProgress", () => undefined),
     ]);
 

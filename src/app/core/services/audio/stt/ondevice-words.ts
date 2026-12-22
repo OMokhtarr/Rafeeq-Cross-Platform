@@ -60,6 +60,16 @@ export function corpusWordsFor(
   return e + 1 < ayahWords.length ? [ayahWords[e + 1]] : [];
 }
 
+/** The corpus 0-based index of the first corpus word an engine word covers. */
+export function corpusStartIndex(
+  engine: OnDeviceEngine,
+  ref: { surah: number; ayah: number; word: number },
+): number {
+  if (engine === "tilawa") return ref.word - 1;
+  const join = joinAt(ref.surah, ref.ayah);
+  return join !== undefined && ref.word > join ? ref.word + 1 : ref.word;
+}
+
 /** The engine's word number for a corpus 0-based index (used for the hint). */
 export function corpusIndexToEngine(
   engine: OnDeviceEngine,

@@ -112,6 +112,49 @@ describe("openOnDeviceStream", () => {
     expect(onEvent.mock.calls[0][0].text).toBe("رَبِّ");
   });
 
+  it("sends two tokens for a wrong Tasmee join", async () => {
+    corpus.mockResolvedValue(["a", "b", "c", "d", "e"]);
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tasmee")(onEvent, jest.fn());
+    listeners.reciteEvent({
+      isFinal: false,
+      words: [{ surah: 2, ayah: 181, word: 2, ok: false, heard: "x" }],
+    });
+    await flush();
+    expect(onEvent.mock.calls[0][0].words).toEqual([
+      { word: "x", confidence: 1 },
+      { word: MISMATCH_WORD, confidence: 1 },
+    ]);
+  });
+
+  it("drops the corpus word before a hint inside a Tasmee join", async () => {
+    corpus.mockResolvedValue(["a", "b", "c", "d", "e"]);
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tasmee")(onEvent, jest.fn(), {
+      hint: { surah: 2, ayah: 181, word: 3 },
+    });
+    listeners.reciteEvent({
+      isFinal: false,
+      words: [{ surah: 2, ayah: 181, word: 2, ok: true }],
+    });
+    await flush();
+    expect(onEvent.mock.calls[0][0].text).toBe("d");
+  });
+
+  it("reports a corpus lookup failure once and stops", async () => {
+    corpus.mockRejectedValue(new Error("offline"));
+    const onEvent = jest.fn();
+    const onError = jest.fn();
+    await openOnDeviceStream("tilawa")(onEvent, onError);
+    const ev = { isFinal: false, words: [{ surah: 1, ayah: 2, word: 1, ok: true }] };
+    listeners.reciteEvent(ev);
+    listeners.reciteEvent(ev);
+    await flush();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("The Quran text could not be loaded.");
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
   it("converts the hint for the engine", async () => {
     await openOnDeviceStream("tasmee")(jest.fn(), jest.fn(), {
       hint: { surah: 2, ayah: 181, word: 4 },
