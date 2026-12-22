@@ -221,7 +221,8 @@ export function useQuizRecite(
 
   const activeRef = useRef(false);
   const recordingRef = useRef(false);
-  /** Bumped by every session: a stream that opens for an older one is closed. */
+  /** Bumped by every stop (and so by every start, which stops the last session
+   *  first): whatever an older session was still waiting for is dropped. */
   const sessionRef = useRef(0);
   const streamRef = useRef<SttStreamHandle | null>(null);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -266,6 +267,8 @@ export function useQuizRecite(
   }, []);
 
   const stop = useCallback(() => {
+    // Before the early return: a session still loading its page must end too.
+    sessionRef.current += 1;
     if (!activeRef.current) return;
     activeRef.current = false;
     recordingRef.current = false;
@@ -302,9 +305,11 @@ export function useQuizRecite(
   }, [stop, clearGlow, clearCardGlow]);
 
   /** Shared session bring-up once the target verse is set: opens the
-   *  Deepgram stream and wires it to `handleEvent`. */
+   *  Deepgram stream and wires it to `handleEvent`. `isCurrent` turns false
+   *  once the session is stopped or replaced; no mic opens after that. */
   const beginSession = useCallback(
     async (
+      isCurrent: () => boolean,
       handleEvent: (text: string, isFinal: boolean, words?: SttWord[]) => void,
       options?: OpenStreamOptions,
     ) => {
@@ -312,7 +317,10 @@ export function useQuizRecite(
       // asking for the microphone, so an offline user gets a clear reason
       // instead of a mic prompt followed by a socket failure. On-device
       // engines need no network.
-      if (!isOnDeviceEngine(activeReciteEngine()) && !(await isNetworkReachable())) {
+      const reachable =
+        isOnDeviceEngine(activeReciteEngine()) || (await isNetworkReachable());
+      if (!isCurrent()) return;
+      if (!reachable) {
         setMicError(t.offline.recite);
         setStatus("mic-error");
         activeRef.current = false;
@@ -324,12 +332,11 @@ export function useQuizRecite(
       setRecordingSeconds(0);
       lastSpeechAtRef.current = Date.now();
       setStatus("recording");
-      const session = ++sessionRef.current;
 
       try {
         const handle = await openSttStream(
           (event) => {
-            if (!activeRef.current || !recordingRef.current) return;
+            if (!isCurrent()) return;
             const text = event.text.trim();
             if (text) {
               setLastChunkText(text);
@@ -338,19 +345,19 @@ export function useQuizRecite(
             handleEvent(text, event.isFinal, event.words);
           },
           (message) => {
-            if (!recordingRef.current) return;
+            if (!isCurrent()) return;
             setMicError(message);
             stopRef.current();
           },
           options,
         );
-        if (!activeRef.current || session !== sessionRef.current) {
+        if (!isCurrent()) {
           handle.stop();
           return;
         }
         streamRef.current = handle;
       } catch (err) {
-        if (session !== sessionRef.current) return;
+        if (!isCurrent()) return;
         setMicError(err instanceof Error ? err.message : "Microphone access denied");
         setStatus("mic-error");
         activeRef.current = false;
@@ -371,11 +378,14 @@ export function useQuizRecite(
   const startVerseMode = useCallback(
     async (question: { sura: number; aya: number; page: number; displayedPortion: string }) => {
       reset();
+      const session = sessionRef.current;
+      const isCurrent = () => session === sessionRef.current;
       noMatchStreakRef.current = 0;
       setNoMatchHint(false);
       setMicError(null);
 
       const pageVerses = await getPage(question.page);
+      if (!isCurrent()) return;
       const target = pageVerses.find(
         (v) => v.sura === question.sura && v.aya === question.aya,
       );
@@ -408,9 +418,9 @@ export function useQuizRecite(
       const options = isOnDeviceEngine(activeReciteEngine())
         ? await corpusHint(question)
         : undefined;
-      if (!activeRef.current) return;
+      if (!isCurrent()) return;
 
-      await beginSession((text, isFinal, words) => {
+      await beginSession(isCurrent, (text, isFinal, words) => {
         const tracker = trackerRef.current;
         if (!tracker || (!text && !isFinal)) return;
         const spoken = spokenWordsFrom(text, words);

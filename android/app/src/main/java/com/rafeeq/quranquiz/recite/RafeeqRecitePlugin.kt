@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.rafeeq.quranquiz.BuildConfig
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -18,9 +19,10 @@ import com.getcapacitor.annotation.PermissionCallback
  * RafeeqRecitePlugin — on-device recitation engines for recite mode (Android).
  *
  * JS → Native (src/app/core/services/audio/stt/ondevice.plugin.ts):
- *   isAvailable({ engine }) — { available, reason? }; reason needs-download for Tilawa until
- *                             its engine is made in this process, no-key for TajweedFormer
- *                             (not built: it needs a Quran Lab key)
+ *   isAvailable({ engine }) — { available, reason? }; reason needs-download for Tilawa and
+ *                             TajweedFormer until the engine is made in this process; no-key
+ *                             (and not available) for TajweedFormer in a build with no Quran
+ *                             Lab key, which every release build is
  *   prepare({ engine })     — load the engine ahead of start; rejects with an error code
  *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
  *                             listens; hint { surah, ayah, word } uses the engine's word index.
@@ -63,12 +65,13 @@ class RafeeqRecitePlugin : Plugin() {
     @PluginMethod
     fun isAvailable(call: PluginCall) {
         val engine = call.getString("engine")
-        val result = JSObject().put("available", engine in ENGINES)
+        val hasKey = engine != "tajweedformer" || HAS_TAJWEED_KEY
+        val result = JSObject().put("available", engine in ENGINES && hasKey)
         when {
+            !hasKey -> result.put("reason", "no-key")
             // Tilawa runs once made; until then its first prepare or start may download the model.
             engine == "tilawa" && !TilawaBackend.isLoaded -> result.put("reason", "needs-download")
-            // Not built yet: it needs a Quran Lab key.
-            engine == "tajweedformer" -> result.put("reason", "no-key")
+            engine == "tajweedformer" && !TajweedBackend.isLoaded -> result.put("reason", "needs-download")
         }
         call.resolve(result)
     }
@@ -173,6 +176,8 @@ class RafeeqRecitePlugin : Plugin() {
     private fun backendFor(engine: String?): ReciteBackend? = when (engine) {
         "tasmee" -> backends.getOrPut(engine) { TasmeeBackend(context) }
         "tilawa" -> backends.getOrPut(engine) { TilawaBackend(context) }
+        // Never without a key: release builds do not carry the SDK this backend uses.
+        "tajweedformer" -> if (HAS_TAJWEED_KEY) backends.getOrPut(engine) { TajweedBackend(context) } else null
         else -> null
     }
 
@@ -232,7 +237,9 @@ class RafeeqRecitePlugin : Plugin() {
         const val CRASHED = "engine-crashed"
         const val LOAD_FAILED = "model-load-failed"
 
-        /** Engines this build can run. */
-        val ENGINES = setOf("tasmee", "tilawa")
+        /** Engines this app has a backend for. */
+        val ENGINES = setOf("tasmee", "tilawa", "tajweedformer")
+
+        val HAS_TAJWEED_KEY = BuildConfig.DEBUG && BuildConfig.QURANLAB_KEY.isNotBlank()
     }
 }

@@ -12,9 +12,9 @@ Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
 
 ### On-device recite engines: device test (Android)
 
-Tasmee and Tilawa are built behind the debug-only "Recite engine (testing)"
+Tasmee, Tilawa and TajweedFormer are built behind the debug-only "Recite engine (testing)"
 switch in Settings. None of the Android code has run on a device yet.
-The TajweedFormer engine waits for your Quran Lab key. In debug builds the
+TajweedFormer stays greyed out until your Quran Lab key is in place. In debug builds the
 app now warms the saved engine at launch, so the first session after a
 restart does not wait for it.
 
@@ -27,10 +27,10 @@ restart does not wait for it.
       (`checkDebugAarMetadata` / `checkReleaseAarMetadata`). Confirm the
       debug and release builds succeed and recite works. Remove that block
       when the app moves to compileSdk 37 (the AGP 9 / Capacitor 9 upgrade).
-- [ ] **Per engine (Tasmee, Tilawa).** Al-Fatiha; a page in Al-Baqarah; a
+- [ ] **Per engine (Tasmee, Tilawa, TajweedFormer).** Al-Fatiha; a page in Al-Baqarah; a
       page crossing a surah boundary; one wrong word; one skipped word; one
       repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat
-      in airplane mode, after Tilawa has downloaded and the test pages have
+      in airplane mode, after the engine has downloaded and the test pages have
       been opened once online.
 - [ ] **Tilawa quiz with 1 hidden word.** Does recite start at the right
       word (the hidden one is not marked as missed)?
@@ -58,9 +58,25 @@ restart does not wait for it.
 - [ ] **Logs.** Collect `chrome://inspect` logs filtered on `[recite-stream]`.
 - [ ] **Judge each engine on:** hears right, matches, shows mistakes, fast
       and reliable.
-- [ ] **TajweedFormer.** Get a key from sdk.quranlab.ai and put it in
-      `~/.gradle/gradle.properties` as `quranlabKey=...` (never in the
-      repo). Then tell Claude so the TajweedFormer engine can be built.
+- [ ] **TajweedFormer key.** Get a development key from sdk.quranlab.ai for
+      `com.rafeeq.quranquiz` and put it in `~/.gradle/gradle.properties` as
+      `quranlabKey=...`, or in `android/local.properties` as
+      `QURANLAB_KEY=...` (never in the repo). Then make a new debug build.
+      A phone with an unlocked bootloader cannot open the model.
+- [ ] **TajweedFormer first use.** It downloads about 57 MB once. Check the
+      percentage shows in Settings, and that logcat (`TajweedBackend`) has no
+      "word count" warning: one means words may be marked one place off
+      (it compares totals only).
+- [ ] **TajweedFormer place and mistakes.** Start mid-page; jump to another
+      page; repeat an ayah; cross into a new surah with the basmala; recite
+      ayahs that repeat (Ar-Rahman). Its place finding and word marking are
+      our own code, tested only with simulated recitation so far.
+- [ ] **Release build without TajweedFormer.** Its SDK is left out of release
+      builds. Confirm a release build succeeds (no "Missing class" from R8).
+- [ ] **TajweedFormer before it could ship.** Its licence (NPL-1.3) forbids a
+      paywall on what it powers, and Recite is a Pro feature. Its analytics
+      are always on, and it may ask reciters to share recordings with Quran
+      Lab. Settle these first if it wins the test.
 
 ## Rafeeq Pro launch (RevenueCat)
 

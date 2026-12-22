@@ -255,6 +255,8 @@
 
 ### Task 6: TajweedFormer backend (Android). Start once the owner has the key.
 
+**Superseded (2026-12-22):** Step 1 found the API differs (no word bars), and the owner chose a native tracker over letters-as-text. Built as `TajweedQuran.kt`, `TajweedTracker.kt`, `TajweedBackend.kt` and `TajweedTrackerTest.kt`; see the spec.
+
 **Files:**
 - Create: `recite/TajweedLetters.kt`, `recite/TajweedFormerBackend.kt`
 - Modify: `android/app/build.gradle`:

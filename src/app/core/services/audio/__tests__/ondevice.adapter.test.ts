@@ -91,7 +91,27 @@ describe("openOnDeviceStream", () => {
     ]);
   });
 
-  it("forwards TajweedFormer text", async () => {
+  it("maps TajweedFormer words, which count from 0 like the corpus", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tajweedformer")(onEvent, jest.fn(), {
+      hint: { surah: 1, ayah: 2, word: 2 },
+    });
+    expect(plugin.start).toHaveBeenCalledWith({
+      engine: "tajweedformer",
+      hint: { surah: 1, ayah: 2, word: 2 },
+    });
+    listeners.reciteEvent({
+      isFinal: true,
+      words: [
+        { surah: 1, ayah: 2, word: 2, ok: true },
+        { surah: 1, ayah: 2, word: 3, ok: false, heard: "غافلين" },
+      ],
+    });
+    await flush();
+    expect(onEvent.mock.calls[0][0].text).toBe("رَبِّ غافلين");
+  });
+
+  it("forwards the text of an event with no words", async () => {
     const onEvent = jest.fn();
     await openOnDeviceStream("tajweedformer")(onEvent, jest.fn());
     listeners.reciteEvent({ isFinal: true, text: "الحمد لله" });
@@ -251,6 +271,15 @@ describe("openOnDeviceStream", () => {
     await flush();
     expect(plugin.stop).toHaveBeenCalledTimes(1);
     expect(onEvent).not.toHaveBeenCalled();
+  });
+
+  it("never opens the mic when cancelled while its listeners are being added", async () => {
+    const opening = openOnDeviceStream("tasmee")(jest.fn(), jest.fn());
+    cancelPendingOnDeviceStart();
+    await opening;
+    expect(plugin.start).not.toHaveBeenCalled();
+    expect(removed.length).toBe(2);
+    removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 
   it("has nothing to cancel once the stream is open", async () => {

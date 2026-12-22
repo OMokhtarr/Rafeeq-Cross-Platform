@@ -14,3 +14,7 @@
 # mapping.txt that is packaged into the AAB.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Release builds compile against the TajweedFormer SDK but do not carry it
+# (releaseCompileOnly in build.gradle). TajweedBackend is never made there.
+-dontwarn ai.quranlab.tajweedformer.**

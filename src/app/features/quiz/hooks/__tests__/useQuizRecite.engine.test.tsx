@@ -151,6 +151,43 @@ describe("quiz recite stopped while the stream is opening", () => {
   });
 });
 
+describe("quiz recite stopped before the stream opens", () => {
+  it("does not open the mic when stopped during the network check", async () => {
+    let reachable: (v: boolean) => void = () => undefined;
+    (isNetworkReachable as jest.Mock).mockReturnValue(
+      new Promise((r) => (reachable = r)),
+    );
+    await act(async () => void latest.startVerseMode(question));
+    act(() => latest.stop());
+    await act(async () => reachable(true));
+    expect(openSttStream).not.toHaveBeenCalled();
+    expect(latest.isArmed).toBe(false);
+  });
+
+  it("does not open the mic when stopped while the page loads", async () => {
+    let load: (v: unknown[]) => void = () => undefined;
+    (getPage as jest.Mock).mockReturnValue(new Promise((r) => (load = r)));
+    writeReciteEngine("tasmee");
+    await act(async () => void latest.startVerseMode(question));
+    act(() => latest.stop());
+    await act(async () => load([verse]));
+    expect(openSttStream).not.toHaveBeenCalled();
+  });
+
+  it("opens one stream, for the newer question, when an older check ends late", async () => {
+    const checks: Array<(v: boolean) => void> = [];
+    (isNetworkReachable as jest.Mock).mockImplementation(
+      () => new Promise((r) => checks.push(r)),
+    );
+    await act(async () => void latest.startVerseMode(question));
+    await act(async () => void latest.startVerseMode(question));
+    await act(async () => checks[1](true));
+    await act(async () => checks[0](true));
+    expect(openSttStream).toHaveBeenCalledTimes(1);
+    expect(latest.isRecording).toBe(true);
+  });
+});
+
 describe("quiz recite with Soniox", () => {
   it("still refuses when offline", async () => {
     await act(async () => latest.startVerseMode(question));

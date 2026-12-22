@@ -2,8 +2,7 @@
  * ON-DEVICE STT ADAPTER
  *
  * Wraps the native `RafeeqRecite` plugin in the shared `OpenStream` contract.
- * Tasmee and Tilawa report which Qur'an word they heard rather than a
- * transcript, so each reported word is mapped back to its corpus word and
+ * The engines report which Qur'an word they heard rather than a transcript, so each reported word is mapped back to its corpus word and
  * the words are sent as if they were the transcript. A word the engine
  * graded wrong is sent as what it heard, or as MISMATCH_WORD when it heard
  * nothing usable, so the aligner counts it as a mistake.
@@ -17,6 +16,7 @@ import {
   corpusStartIndex,
   corpusWordsFor,
 } from "./ondevice-words";
+import type { PluginListenerHandle } from "@capacitor/core";
 import type { NativeReciteEvent, NativeWord } from "./ondevice.plugin";
 import { RafeeqRecite } from "./ondevice.plugin";
 import type { ReciteEngine } from "./recite-engine.setting";
@@ -24,7 +24,6 @@ import type { OpenStream, SttStreamEvent, SttWord } from "./types";
 
 type Engine = Exclude<ReciteEngine, "soniox">;
 type Hint = { surah: number; ayah: number; word: number };
-type WordEngine = Exclude<Engine, "tajweedformer">;
 
 /** Cancels the start still in progress (e.g. at the microphone prompt), if any. */
 let cancelPending: (() => void) | null = null;
@@ -41,14 +40,10 @@ export function cancelPendingOnDeviceStart(): void {
 export function openOnDeviceStream(engine: Engine): OpenStream {
   return async (onEvent, onError, options) => {
     const hint = options?.hint;
-    // Only Tasmee and Tilawa report word positions; TajweedFormer ignores it.
-    const nativeHint: Hint | undefined =
-      hint && engine !== "tajweedformer"
-        ? {
-            ...hint,
-            word: corpusIndexToEngine(engine, hint.surah, hint.ayah, hint.word),
-          }
-        : hint;
+    const nativeHint: Hint | undefined = hint && {
+      ...hint,
+      word: corpusIndexToEngine(engine, hint.surah, hint.ayah, hint.word),
+    };
 
     const ayahCache = new Map<string, string[]>();
     const ayahWords = async (surah: number, ayah: number) => {
@@ -71,18 +66,15 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       (ayah < hint.ayah ||
         (ayah === hint.ayah && corpusIndex < hint.word - 1));
 
-    const toWords = async (
-      native: NativeWord[],
-      wordEngine: WordEngine,
-    ): Promise<SttWord[]> => {
+    const toWords = async (native: NativeWord[]): Promise<SttWord[]> => {
       const out: SttWord[] = [];
       for (const w of native) {
         const corpus = corpusWordsFor(
-          wordEngine,
+          engine,
           w,
           await ayahWords(w.surah, w.ayah),
         );
-        const first = corpusStartIndex(wordEngine, w);
+        const first = corpusStartIndex(engine, w);
         corpus.forEach((word, i) => {
           if (beforeHint(w.surah, w.ayah, first + i)) return;
           // One token per corpus word, so a wrong join still counts as two.
@@ -99,12 +91,12 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     const toEvent = async (
       e: NativeReciteEvent,
     ): Promise<SttStreamEvent | null> => {
-      if (engine === "tajweedformer" || !e.words) {
+      if (!e.words) {
         return e.text === undefined
           ? null
           : { text: e.text, isFinal: e.isFinal };
       }
-      const words = await toWords(e.words, engine);
+      const words = await toWords(e.words);
       if (words.length === 0 && !e.isFinal) return null;
       return {
         text: words.map((w) => w.word).join(" "),
@@ -113,7 +105,31 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       };
     };
 
+    let handles: PluginListenerHandle[] = [];
+    const removeListeners = () => {
+      handles.forEach((h) => void h.remove());
+      handles = [];
+    };
+
     let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      removeListeners();
+      void RafeeqRecite.stop().catch(() => undefined);
+    };
+
+    // From here, not from the native start: a session cancelled while its
+    // listeners are being added must not go on to open the mic.
+    let cancel: () => void = () => undefined;
+    const cancelled = new Promise<void>((resolve) => {
+      cancel = () => {
+        stop();
+        resolve();
+      };
+    });
+    cancelPending = cancel;
+
     let errored = false;
     let chain: Promise<void> = Promise.resolve();
 
@@ -126,7 +142,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
 
     // One promise chain keeps events and errors in arrival order across the
     // async corpus lookups, so a final queued before an error is sent first.
-    const handles = await Promise.all([
+    const added = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
         chain = chain.then(async () => {
           if (stopped || errored) return;
@@ -150,25 +166,12 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       }),
     ]);
 
-    const removeListeners = () => {
-      handles.forEach((h) => void h.remove());
-    };
-
-    const stop = () => {
-      if (stopped) return;
-      stopped = true;
+    handles = added;
+    if (stopped) {
       removeListeners();
-      void RafeeqRecite.stop().catch(() => undefined);
-    };
+      return { stop };
+    }
 
-    let cancel: () => void = () => undefined;
-    const cancelled = new Promise<void>((resolve) => {
-      cancel = () => {
-        stop();
-        resolve();
-      };
-    });
-    cancelPending = cancel;
     try {
       // After a cancel the native start rejects late; the race ignores it.
       await Promise.race([

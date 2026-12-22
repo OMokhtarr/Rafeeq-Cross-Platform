@@ -1,3 +1,4 @@
+import { readFileSync } from "fs";
 import type { Verse, VerseWord } from "../../../../shared/models/verse.model";
 import {
   createReciteTracker,
@@ -21,6 +22,18 @@ describe("stripCorpusBasmala", () => {
   it("strips the shadda spelling in 97:1", () => {
     const w = ["بِّسْمِ", ...BASMALA.slice(1), ...words(5)];
     expect(stripCorpusBasmala(97, 1, w)).toEqual(words(5));
+  });
+
+  it("strips it from every surah of the bundled text", () => {
+    // The first word of 95:1 and 97:1 orders its marks another way.
+    const { verses } = JSON.parse(
+      readFileSync("public/data/quran-text.json", "utf8"),
+    ) as { verses: { sura: number; aya: number; text: string }[] };
+    const stripped = verses.filter((v) => {
+      const w = v.text.split(/\s+/).filter(Boolean);
+      return stripCorpusBasmala(v.sura, v.aya, w).length === w.length - 4;
+    });
+    expect(stripped).toHaveLength(112);
   });
 
   it("leaves surah 1 and 9 alone", () => {
