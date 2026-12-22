@@ -17,7 +17,8 @@ import com.getcapacitor.annotation.PermissionCallback
  * RafeeqRecitePlugin — on-device recitation engines for recite mode (Android).
  *
  * JS → Native (src/app/core/services/audio/stt/ondevice.plugin.ts):
- *   isAvailable({ engine }) — { available, reason? }
+ *   isAvailable({ engine }) — { available, reason? }; reason needs-download for Tilawa until
+ *                             its engine is made in this process
  *   prepare({ engine })     — load the engine ahead of start; rejects with an error code
  *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
  *                             listens; hint { surah, ayah, word } uses the engine's word index
@@ -50,8 +51,11 @@ class RafeeqRecitePlugin : Plugin() {
 
     @PluginMethod
     fun isAvailable(call: PluginCall) {
-        val available = call.getString("engine") in ENGINES
-        call.resolve(JSObject().put("available", available))
+        val engine = call.getString("engine")
+        val result = JSObject().put("available", engine in ENGINES)
+        // Tilawa runs once made; until then its first prepare or start may download the model.
+        if (engine == "tilawa" && !TilawaBackend.isLoaded) result.put("reason", "needs-download")
+        call.resolve(result)
     }
 
     @PluginMethod
@@ -126,6 +130,7 @@ class RafeeqRecitePlugin : Plugin() {
 
     private fun backendFor(engine: String?): ReciteBackend? = when (engine) {
         "tasmee" -> backends.getOrPut(engine) { TasmeeBackend(context) }
+        "tilawa" -> backends.getOrPut(engine) { TilawaBackend(context) }
         else -> null
     }
 
@@ -177,6 +182,6 @@ class RafeeqRecitePlugin : Plugin() {
         const val MIC = "microphone"
 
         /** Engines this build can run. */
-        val ENGINES = setOf("tasmee")
+        val ENGINES = setOf("tasmee", "tilawa")
     }
 }

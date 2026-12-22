@@ -8,8 +8,9 @@ import android.util.Log
 
 /**
  * The microphone for an engine that is fed audio rather than opening the mic itself:
- * 16 kHz mono floats in 100 ms frames. Records ENCODING_PCM_FLOAT where the device offers
- * it, else PCM_16BIT converted to floats in -1..1.
+ * 16 kHz mono floats in 100 ms frames. Records ENCODING_PCM_16BIT, converted to floats in
+ * -1..1, and ENCODING_PCM_FLOAT only where 16-bit does not open: on some devices (MediaTek
+ * HONOR phones, per the Tasmee SDK's notes) a float recording opens and records silence.
  *
  * [onFrame] and [onError] are called on the recording thread. [onError] gets mic-denied or
  * mic-unavailable, and the mic is closed after it.
@@ -86,10 +87,10 @@ class ReciteMic(
         onError(code)
     }
 
-    /** A recording at [RATE] mono: floats first, then 16-bit. Null when neither opens. */
+    /** A recording at [RATE] mono: 16-bit first, then floats. Null when neither opens. */
     @SuppressLint("MissingPermission")
     private fun open(): Pair<AudioRecord, Boolean>? {
-        for (isFloat in booleanArrayOf(true, false)) {
+        for (isFloat in booleanArrayOf(false, true)) {
             val encoding = if (isFloat) AudioFormat.ENCODING_PCM_FLOAT else AudioFormat.ENCODING_PCM_16BIT
             val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, encoding)
             if (min <= 0) continue
