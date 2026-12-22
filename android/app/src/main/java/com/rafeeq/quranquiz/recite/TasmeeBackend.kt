@@ -166,7 +166,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     override fun release() {
         stop()
-        warm?.release()
+        runCatching { warm?.release() }.onFailure { Log.w(TAG, "engine failed to release", it) }
         warm = null
         scope.cancel()
     }
@@ -179,12 +179,21 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             ctx,
             onPartial = { if (engine === self) onPartial(it) },
             onFinal = { if (engine === self) onFinal(it) },
-            onError = { if (engine === self) onEngineError(it) },
+            onError = { if (engine === self) onEngineError(it) else if (warm === self) dropWarm(it) },
             onListening = {},
             onLevel = { _, _ -> },
         )
         self = created
         return created
+    }
+
+    /** The engine loaded ahead failed: the next run makes its own, and reports what goes wrong. */
+    private fun dropWarm(reason: String) {
+        Log.w(TAG, "warm engine error: $reason")
+        val failed = warm ?: return
+        warm = null
+        // Not from inside its own callback.
+        main.post { runCatching { failed.release() } }
     }
 
     private fun onEngineError(reason: String) {

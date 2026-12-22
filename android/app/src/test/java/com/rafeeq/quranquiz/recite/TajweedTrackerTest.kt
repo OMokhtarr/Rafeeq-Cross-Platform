@@ -177,4 +177,14 @@ class TajweedTrackerTest {
         assertEquals("engine-crashed", tajweedErrorCode("engine_failed"))
         assertEquals("engine-crashed", tajweedErrorCode(null))
     }
+
+    @Test
+    fun lostAfterAHintItLooksNearTheHintFirst() {
+        val twice = TajweedQuran((1..40).map { TajweedAyah(55, it, ids(if (it % 20 == 3) fatiha[4] else fatiha[it % 3])) })
+        val tracker = TajweedTracker(twice, Hint(55, 21, 0))
+        val noise = heard("ش u ث ii ظ ش ث uu غ ش u ض ز ii ث خ ش")
+        tracker.update(noise, isFinal = true)
+        val words = tracker.update(noise + heard(fatiha[4]), isFinal = true)!!.words
+        assertEquals(listOf(23), words.map { it.ayah }.distinct())
+    }
 }

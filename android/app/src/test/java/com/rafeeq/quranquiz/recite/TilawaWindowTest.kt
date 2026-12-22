@@ -299,4 +299,26 @@ class TilawaWindowTest {
         assertEquals("engine-crashed", tilawaErrorCode("SessionEndedError"))
         assertEquals("engine-crashed", tilawaErrorCode(null))
     }
+
+    @Test
+    fun aSuspicionBeforeItsWordIsPlacedHoldsTheClose() {
+        val window = TilawaWindow()
+        val at = TRef(2, 5, 3)
+        assertFalse(window.checker("a", "suspected", at))
+        assertEquals(0L, window.closeWait(0))
+        window.position(at, emptyList())
+        assertEquals(TilawaWindow.HOLD_MAX_MS, window.closeWait(0))
+        assertTrue(window.checker("a", "confirmed", at))
+        assertEquals(0L, window.closeWait(0))
+    }
+
+    @Test
+    fun aSuspicionOnAWordNotPlacedOutlivesTheClose() {
+        val window = TilawaWindow()
+        window.position(TRef(2, 5, 2), emptyList())
+        window.checker("a", "suspected", TRef(2, 5, 3))
+        window.closeWindow()
+        window.position(TRef(2, 5, 3), emptyList())
+        assertEquals(TilawaWindow.HOLD_MAX_MS, window.closeWait(0))
+    }
 }

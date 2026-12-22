@@ -41,7 +41,7 @@ class TajweedTracker(private val quran: TajweedQuran, hint: Hint? = null) {
     private var base = 0
     private var last: List<OutWord> = emptyList()
     /** The word last reached, to choose between places that sound alike. */
-    private var reached: Int? = null
+    private var reached: Int? = near?.expected
     /** Where the last consonants heard stopped fitting the place, or null while they fit. */
     private var strayFrom: Int? = null
 

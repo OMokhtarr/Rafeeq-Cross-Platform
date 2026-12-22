@@ -260,12 +260,14 @@ private class TajweedEngine(val model: TajweedModel, val quran: TajweedQuran) {
             }
             TajweedEngine(model, quran).also {
                 instance = it
-                progress = null
                 prefs.edit().putBoolean(DOWNLOADED, true).apply()
             }
         } catch (e: Throwable) {
             synchronized(this) { loading = null }
             throw e
+        } finally {
+            // It holds on to the plugin that asked.
+            progress = null
         }
 
         private const val PREFS = "rafeeq_tajweedformer"

@@ -30,7 +30,10 @@ class TilawaWindow {
     /** The place of the last position, so the same place reported again is not a new word. */
     private var last: TRef? = null
 
-    /** Suspected mistakes on words of the window, by checker id: the close waits for them. */
+    /**
+     * Suspected mistakes by checker id: the close waits for those on words of the window. One can
+     * come before the position that places its word, and then holds once the word is placed.
+     */
     private val suspected = HashMap<String, TRef>()
 
     /** The window after a position event, or null when it did not change. */
@@ -74,10 +77,11 @@ class TilawaWindow {
      */
     fun checker(id: String, state: String, at: TRef): Boolean {
         if (state == "suspected") {
-            if (words.any { it.ref() == at }) suspected[id] = at
+            if (at !in settled) suspected[id] = at
             return false
         }
-        return suspected.remove(id) != null && suspected.isEmpty()
+        val held = suspected.remove(id) ?: return false
+        return inWindow(held) && !isHeld()
     }
 
     /**
@@ -85,18 +89,22 @@ class TilawaWindow {
      * now. A suspected mistake holds it, but never past [HOLD_MAX_MS].
      */
     fun closeWait(quietMs: Long): Long =
-        if (suspected.isEmpty()) 0L else maxOf(0L, HOLD_MAX_MS - quietMs)
+        if (!isHeld()) 0L else maxOf(0L, HOLD_MAX_MS - quietMs)
 
     /** The window as a final, or null when it is empty. The next word starts a new window. */
     fun closeWindow(): List<OutWord>? {
         // A verdict that comes after the close can no longer change the words.
-        suspected.clear()
+        suspected.values.removeAll { inWindow(it) }
         if (words.isEmpty()) return null
         val sent = words.toList()
         sent.mapTo(settled) { it.ref() }
         words.clear()
         return sent
     }
+
+    private fun inWindow(at: TRef) = words.any { it.ref() == at }
+
+    private fun isHeld() = suspected.values.any { inWindow(it) }
 
     private fun OutWord.ref() = TRef(surah, ayah, word)
 
@@ -109,6 +117,6 @@ class TilawaWindow {
 /** The error code (see [ReciteSink.error]) for a TilawaException's name. */
 fun tilawaErrorCode(name: String?): String = when (name) {
     "MicrophoneError" -> "mic-unavailable"
-    "TilawaLoadError", "ModelIntegrityError" -> "model-load-failed"
+    "TilawaLoadError", "ModelIntegrityError", "ModelBudgetError" -> "model-load-failed"
     else -> "engine-crashed"
 }

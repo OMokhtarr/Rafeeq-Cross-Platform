@@ -277,6 +277,9 @@ private object TilawaEngine {
         } catch (e: Throwable) {
             synchronized(this) { loading = null }
             throw e
+        } finally {
+            // It holds on to the plugin that asked.
+            progress = null
         }
     }
 
