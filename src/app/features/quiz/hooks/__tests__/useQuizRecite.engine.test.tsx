@@ -95,6 +95,30 @@ describe("quiz recite with an on-device engine", () => {
     });
   });
 
+  it("sends no hint when the snippet cannot be placed in the corpus words", async () => {
+    writeReciteEngine("tasmee");
+    (getCorpusAyahWords as jest.Mock).mockResolvedValue(["بسم", "الله"]);
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).toHaveBeenCalledTimes(1);
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("sends no hint when the snippet is longer than the whole corpus ayah", async () => {
+    writeReciteEngine("tilawa");
+    (getCorpusAyahWords as jest.Mock).mockResolvedValue(CORPUS_WORDS.slice(0, 2));
+    await act(async () => latest.startVerseMode(question));
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("starts without a hint when the corpus lookup fails", async () => {
+    writeReciteEngine("tasmee");
+    (getCorpusAyahWords as jest.Mock).mockRejectedValue(new Error("idb"));
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).toHaveBeenCalledTimes(1);
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect(latest.status).toBe("recording");
+  });
+
   it("sends no hint when the corpus has no such ayah", async () => {
     writeReciteEngine("tasmee");
     (getCorpusAyahWords as jest.Mock).mockResolvedValue([]);

@@ -10,9 +10,9 @@ import {
   isOnDeviceEngine,
   readReciteEngine,
 } from "../../../core/services/audio/stt/recite-engine.setting";
-import { removeDiacritics } from "../../../core/utils/arabic.util";
 import {
   firstWordPosition,
+  normalizeArabic,
   verseWordCount,
   type RecitePosition,
 } from "../../../core/services/quran/recite-matcher.service";
@@ -148,11 +148,11 @@ function snippetWordCount(verse: Verse, snippet: string): number {
 
 /** How many of `words` the `snippet` text spans (0 when it cannot be placed). */
 function wordsCoveringSnippet(words: string[], snippet: string): number {
-  const target = removeDiacritics(snippet).replace(/\s+/g, "");
+  const target = normalizeArabic(snippet).replace(/\s+/g, "");
   if (!target) return 0;
   let acc = "";
   for (let i = 0; i < words.length; i++) {
-    acc += removeDiacritics(words[i]).replace(/\s+/g, "");
+    acc += normalizeArabic(words[i]).replace(/\s+/g, "");
     if (acc.length >= target.length) return i + 1;
   }
   return 0;
@@ -164,15 +164,16 @@ function wordsCoveringSnippet(words: string[], snippet: string): number {
 async function corpusHint(
   question: { sura: number; aya: number; displayedPortion: string },
 ): Promise<OpenStreamOptions | undefined> {
-  const words = await getCorpusAyahWords(question.sura, question.aya);
-  if (words.length === 0) return undefined;
-  return {
-    hint: {
-      surah: question.sura,
-      ayah: question.aya,
-      word: wordsCoveringSnippet(words, question.displayedPortion),
-    },
-  };
+  let words: string[];
+  try {
+    words = await getCorpusAyahWords(question.sura, question.aya);
+  } catch {
+    return undefined;
+  }
+  const word = wordsCoveringSnippet(words, question.displayedPortion);
+  // A snippet that cannot be placed must not be sent as "starts at word 0".
+  if (word === 0) return undefined;
+  return { hint: { surah: question.sura, ayah: question.aya, word } };
 }
 
 export function useQuizRecite(
