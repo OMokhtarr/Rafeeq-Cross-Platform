@@ -10,6 +10,48 @@ Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
 2. [ ] **Later**: turn on the Pro gate (below). Apple sign-in and the rest
        of the iPhone work are in `APPLE-TODO.md`.
 
+### On-device recite engines: device test (Android)
+
+Tasmee and Tilawa are built behind the debug-only "Recite engine (testing)"
+switch in Settings. None of the Android code has run on a device yet.
+TajweedFormer (Task 6) waits for your Quran Lab key.
+
+- [ ] **Build.** `npx cap sync android`, then a debug build. If it reports
+      duplicate classes or a kotlinx-coroutines clash between the engine
+      AARs, Media3 and RevenueCat, tell Claude before testing anything.
+- [ ] **Tasmee compileSdk workaround.** The Tasmee library says it needs
+      compileSdk 37; the app stays on 36, so `android/app/build.gradle`
+      switches off only Gradle's AAR-metadata check
+      (`checkDebugAarMetadata` / `checkReleaseAarMetadata`). Confirm the
+      debug and release builds succeed and recite works. Remove that block
+      when the app moves to compileSdk 37 (the AGP 9 / Capacitor 9 upgrade).
+- [ ] **Per engine (Tasmee, Tilawa).** Al-Fatiha; a page in Al-Baqarah; a
+      page crossing a surah boundary; one wrong word; one skipped word; one
+      repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat
+      in airplane mode, after Tilawa has downloaded and the test pages have
+      been opened once online.
+- [ ] **Repeat an ayah without pausing (Tasmee).** It should find its place
+      again without a burst of red words.
+- [ ] **Quiz speed.** Move quickly from one quiz question to the next,
+      especially on an older phone (Android 8 to 9): the mic must keep
+      working.
+- [ ] **Surah crossing (Tasmee).** Crossing into the next surah: the basmala
+      at the start of the new surah must not show red words.
+- [ ] **ONNX telemetry hook.** The ONNX Runtime startup usage-reporting hook
+      is removed in `AndroidManifest.xml`: check Tilawa still recognises
+      speech and logcat shows no ORTTelemetry warnings.
+- [ ] **Switching engines.** In Settings switch between Tilawa and Tasmee,
+      then start recite right away: the mic must open.
+- [ ] **Tilawa first download.** The first use downloads about 33 MB once
+      (model + reference data). Check the percentage shows in Settings and
+      that recite works offline afterwards.
+- [ ] **Logs.** Collect `chrome://inspect` logs filtered on `[recite-stream]`.
+- [ ] **Judge each engine on:** hears right, matches, shows mistakes, fast
+      and reliable.
+- [ ] **TajweedFormer.** Get a key from sdk.quranlab.ai and put it in
+      `~/.gradle/gradle.properties` as `quranlabKey=...` (never in the
+      repo). Then tell Claude so Task 6 can be built.
+
 ## Rafeeq Pro launch (RevenueCat)
 
 In this order. Full detail in `PLAY-CONSOLE-PREP.md` §6.
