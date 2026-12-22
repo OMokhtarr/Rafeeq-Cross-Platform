@@ -1,0 +1,119 @@
+import React, { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import { useQuizRecite, type UseQuizReciteResult } from "../useQuizRecite";
+import { writeReciteEngine } from "../../../../core/services/audio/stt/recite-engine.setting";
+import { openSttStream } from "../../../../core/services/audio/speech-to-text-stream.service";
+import { getPage, getCorpusAyahWords } from "../../../../core/services/data/quran.service";
+import { isNetworkReachable } from "../../../../core/services/api/network.service";
+
+jest.mock("../../../../core/services/audio/speech-to-text-stream.service", () => ({
+  openSttStream: jest.fn(),
+}));
+jest.mock("../../../../core/services/data/quran.service", () => ({
+  getPage: jest.fn(),
+  getCorpusAyahWords: jest.fn(),
+}));
+jest.mock("../../../../core/services/api/network.service", () => ({
+  isNetworkReachable: jest.fn(),
+}));
+jest.mock("../../../../core/context/LanguageContext", () => ({
+  useLang: () => ({ t: { offline: { recite: "OFFLINE" } } }),
+}));
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// Five words, as the Quran Foundation API returns them (diacritics included),
+// then the ayah-number marker.
+const QF_WORDS = ["ٱللَّهُ", "لَآ", "إِلَٰهَ", "إِلَّا", "هُوَ"];
+const CORPUS_WORDS = ["ٱللَّهُ", "لَآ", "إِلَٰهَ", "إِلَّا", "هُوَ"];
+const verse = {
+  sura: 2,
+  aya: 255,
+  page: 42,
+  text: QF_WORDS.join(" "),
+  words: [
+    ...QF_WORDS.map((w, i) => ({ position: i + 1, charType: "end", text_uthmani: w })),
+    { position: 6, charType: "word", text_uthmani: "٢٥٥" },
+  ],
+};
+
+let latest: UseQuizReciteResult;
+const Probe: React.FC = () => {
+  latest = useQuizRecite(() => {});
+  return null;
+};
+
+let root: Root;
+let host: HTMLDivElement;
+
+beforeEach(() => {
+  localStorage.clear();
+  (getPage as jest.Mock).mockResolvedValue([verse]);
+  (getCorpusAyahWords as jest.Mock).mockResolvedValue(CORPUS_WORDS);
+  (openSttStream as jest.Mock).mockResolvedValue({ stop: jest.fn() });
+  (isNetworkReachable as jest.Mock).mockResolvedValue(false);
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  act(() => root.render(<Probe />));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+const question = {
+  sura: 2,
+  aya: 255,
+  page: 42,
+  displayedPortion: QF_WORDS.slice(0, 3).join(" "),
+};
+
+describe("quiz recite with an on-device engine", () => {
+  it("does not stop for being offline, and hints where the hidden part starts", async () => {
+    writeReciteEngine("tasmee");
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).toHaveBeenCalledTimes(1);
+    expect(latest.micError).not.toBe("OFFLINE");
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
+      hint: { surah: 2, ayah: 255, word: 3 },
+    });
+  });
+
+  it("counts the hint over the corpus words, not the page words", async () => {
+    writeReciteEngine("tilawa");
+    // The corpus splits the first QF word in two.
+    (getCorpusAyahWords as jest.Mock).mockResolvedValue([
+      "ٱللَّ",
+      "هُ",
+      ...CORPUS_WORDS.slice(1),
+    ]);
+    await act(async () => latest.startVerseMode(question));
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
+      hint: { surah: 2, ayah: 255, word: 4 },
+    });
+  });
+
+  it("sends no hint when the corpus has no such ayah", async () => {
+    writeReciteEngine("tasmee");
+    (getCorpusAyahWords as jest.Mock).mockResolvedValue([]);
+    await act(async () => latest.startVerseMode(question));
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+  });
+});
+
+describe("quiz recite with Soniox", () => {
+  it("still refuses when offline", async () => {
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).not.toHaveBeenCalled();
+    expect(latest.micError).toBe("OFFLINE");
+  });
+
+  it("opens the stream without a hint when online", async () => {
+    (isNetworkReachable as jest.Mock).mockResolvedValue(true);
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).toHaveBeenCalledTimes(1);
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+  });
+});

@@ -595,6 +595,17 @@ export interface AppStrings {
     sectionAttributions: string;
     attributionTanzil: string;
     attributionTanzilDesc: string;
+    attributionTasmee: string;
+    attributionTasmeeDesc: string;
+    attributionTilawa: string;
+    attributionTilawaDesc: string;
+    attributionTajweedFormer: string;
+    attributionTajweedFormerDesc: string;
+    /** Debug-only switch between recite engines. */
+    sectionReciteEngine: string;
+    reciteEngineNoKey: string;
+    reciteEngineAndroidOnly: string;
+    reciteEngineDownloading: string;
     sectionSync: string;
     /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
     sectionWidgets: string;
@@ -1496,6 +1507,16 @@ const ar: AppStrings = {
     sectionAttributions: "المصادر",
     attributionTanzil: "مشروع تنزيل",
     attributionTanzilDesc: "نص الآيات في الأذكار والمشاعر والبحث دون اتصال",
+    attributionTasmee: "محرك التسميع Tasmee — Golden Quran",
+    attributionTasmeeDesc: "النموذج مرخّص CC BY-SA 4.0",
+    attributionTilawa: "Tilawa — MIT",
+    attributionTilawaDesc: "محرك التسميع دون اتصال",
+    attributionTajweedFormer: "Quran Lab TajweedFormer",
+    attributionTajweedFormerDesc: "قد تخطئ الملاحظات",
+    sectionReciteEngine: "محرك التسميع (تجربة)",
+    reciteEngineNoKey: "غير متاح: لا يوجد مفتاح في هذا الإصدار",
+    reciteEngineAndroidOnly: "المحركات دون اتصال متاحة على أندرويد فقط",
+    reciteEngineDownloading: "جارٍ تنزيل النموذج",
     sectionSync: "المحتوى دون اتصال",
     sectionWidgets: "أدوات الشاشة الرئيسية",
     widgetHowTo: "أضف أداة من رفيق",
@@ -2401,6 +2422,16 @@ const en: AppStrings = {
     sectionAttributions: "Attributions",
     attributionTanzil: "Tanzil Project",
     attributionTanzilDesc: "Verse text in Azkar, Feelings and offline search",
+    attributionTasmee: "Tasmee recitation engine — Golden Quran",
+    attributionTasmeeDesc: "Model licensed CC BY-SA 4.0",
+    attributionTilawa: "Tilawa — MIT",
+    attributionTilawaDesc: "Offline recitation engine",
+    attributionTajweedFormer: "Quran Lab TajweedFormer",
+    attributionTajweedFormerDesc: "Feedback can be wrong",
+    sectionReciteEngine: "Recite engine (testing)",
+    reciteEngineNoKey: "Unavailable: this build has no key",
+    reciteEngineAndroidOnly: "Offline engines are available on Android only",
+    reciteEngineDownloading: "Downloading the model",
     sectionWidgets: "Home-screen widgets",
     widgetHowTo: "Add a Rafeeq widget",
     widgetHowToDesc:

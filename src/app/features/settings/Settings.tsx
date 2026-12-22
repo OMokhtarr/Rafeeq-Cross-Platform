@@ -57,6 +57,8 @@ import { useStreakReminder } from "../hifz/useStreakReminder";
 import { StreakReminderTime } from "../hifz/StreakReminderRow";
 import "./Settings.css";
 import WidgetsSection from "./WidgetsSection";
+import { ReciteEngineRow } from "./ReciteEngineRow";
+import { isAndroid, useEngineAvailability } from "./useEngineAvailability";
 
 /** The "Offline content" section is a diagnostics readout: content sync runs
  *  on its own (useContentSync, once a day on launch/resume), so release builds
@@ -419,6 +421,7 @@ const Settings: React.FC = () => {
   };
 
   const ts = t.settings;
+  const engineAvailability = useEngineAvailability();
 
   // Load the last-known sync status on mount so the readout is populated
   // even before the user ever taps "Sync now" — sync also runs silently on
@@ -623,6 +626,16 @@ const Settings: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* ── Recite engine — debug/dev builds only ── */}
+            {SHOW_CONTENT_SYNC && (
+              <div className="settings-section">
+                <p className="settings-section-title">{ts.sectionReciteEngine}</p>
+                <div className="settings-card">
+                  <ReciteEngineRow ts={ts} />
+                </div>
+              </div>
+            )}
 
             {/* ── Offline content (Content Sync) — debug/dev builds only ── */}
             {SHOW_CONTENT_SYNC && (
@@ -972,6 +985,76 @@ const Settings: React.FC = () => {
                     </svg>
                   </span>
                 </a>
+                <a
+                  className="settings-row settings-row--nav settings-row--link"
+                  href="https://github.com/Golden-Quran/tasmee-engine"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <div className="settings-row-info">
+                    <span className="settings-row-icon">{ICONS.book}</span>
+                    <div className="settings-row-text">
+                      <p className="settings-row-label">{ts.attributionTasmee}</p>
+                      <p className="settings-row-desc">{ts.attributionTasmeeDesc}</p>
+                      <p className="settings-row-value" dir="ltr">github.com/Golden-Quran/tasmee-engine</p>
+                    </div>
+                  </div>
+                  <span className="settings-row-chevron" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 4h6v6" />
+                      <path d="M20 4l-9 9" />
+                      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                    </svg>
+                  </span>
+                </a>
+                <a
+                  className="settings-row settings-row--nav settings-row--link"
+                  href="https://tilawa.dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <div className="settings-row-info">
+                    <span className="settings-row-icon">{ICONS.book}</span>
+                    <div className="settings-row-text">
+                      <p className="settings-row-label">{ts.attributionTilawa}</p>
+                      <p className="settings-row-desc">{ts.attributionTilawaDesc}</p>
+                      <p className="settings-row-value" dir="ltr">tilawa.dev</p>
+                    </div>
+                  </div>
+                  <span className="settings-row-chevron" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 4h6v6" />
+                      <path d="M20 4l-9 9" />
+                      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                    </svg>
+                  </span>
+                </a>
+                {isAndroid() && engineAvailability.tajweedformer?.available && (
+                  <>
+                  <a
+                    className="settings-row settings-row--nav settings-row--link"
+                    href="https://quranlab.ai"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div className="settings-row-info">
+                      <span className="settings-row-icon">{ICONS.book}</span>
+                      <div className="settings-row-text">
+                        <p className="settings-row-label">{ts.attributionTajweedFormer}</p>
+                        <p className="settings-row-desc">{ts.attributionTajweedFormerDesc}</p>
+                        <p className="settings-row-value" dir="ltr">quranlab.ai</p>
+                      </div>
+                    </div>
+                    <span className="settings-row-chevron" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 4h6v6" />
+                        <path d="M20 4l-9 9" />
+                        <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                      </svg>
+                    </span>
+                  </a>
+                  </>
+                )}
               </div>
             </div>
 

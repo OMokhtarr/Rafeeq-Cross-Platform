@@ -119,6 +119,11 @@
   padding: var(--space-1) var(--space-3);
 }
 
+.rf-seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .rf-seg-btn.is-active {
   background: var(--color-quran);
   border-color: var(--color-quran);

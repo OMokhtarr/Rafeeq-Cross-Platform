@@ -4,7 +4,12 @@ import {
   type SttStreamHandle,
   type SttWord,
 } from "../../../core/services/audio/speech-to-text-stream.service";
-import { getPage } from "../../../core/services/data/quran.service";
+import { getCorpusAyahWords, getPage } from "../../../core/services/data/quran.service";
+import type { OpenStreamOptions } from "../../../core/services/audio/stt/types";
+import {
+  isOnDeviceEngine,
+  readReciteEngine,
+} from "../../../core/services/audio/stt/recite-engine.setting";
 import { removeDiacritics } from "../../../core/utils/arabic.util";
 import {
   firstWordPosition,
@@ -135,14 +140,39 @@ function recitableWordCount(verse: Verse): number {
  *  MushafContextViewer uses to align a hint snippet to word boundaries. */
 function snippetWordCount(verse: Verse, snippet: string): number {
   const words = (verse.words ?? []).filter((w) => w.charType === "end");
+  return wordsCoveringSnippet(
+    words.map((w) => w.text_uthmani || ""),
+    snippet,
+  );
+}
+
+/** How many of `words` the `snippet` text spans (0 when it cannot be placed). */
+function wordsCoveringSnippet(words: string[], snippet: string): number {
   const target = removeDiacritics(snippet).replace(/\s+/g, "");
   if (!target) return 0;
   let acc = "";
   for (let i = 0; i < words.length; i++) {
-    acc += removeDiacritics(words[i].text_uthmani || "").replace(/\s+/g, "");
+    acc += removeDiacritics(words[i]).replace(/\s+/g, "");
     if (acc.length >= target.length) return i + 1;
   }
   return 0;
+}
+
+/** The on-device engines place the user by the bundled Tanzil words of the
+ *  ayah, which can be split differently from the page's words, so the hint
+ *  is counted over the Tanzil words. Undefined when the ayah is not there. */
+async function corpusHint(
+  question: { sura: number; aya: number; displayedPortion: string },
+): Promise<OpenStreamOptions | undefined> {
+  const words = await getCorpusAyahWords(question.sura, question.aya);
+  if (words.length === 0) return undefined;
+  return {
+    hint: {
+      surah: question.sura,
+      ayah: question.aya,
+      word: wordsCoveringSnippet(words, question.displayedPortion),
+    },
+  };
 }
 
 export function useQuizRecite(
@@ -269,11 +299,15 @@ export function useQuizRecite(
   /** Shared session bring-up once the target verse is set: opens the
    *  Deepgram stream and wires it to `handleEvent`. */
   const beginSession = useCallback(
-    async (handleEvent: (text: string, isFinal: boolean, words?: SttWord[]) => void) => {
+    async (
+      handleEvent: (text: string, isFinal: boolean, words?: SttWord[]) => void,
+      options?: OpenStreamOptions,
+    ) => {
       // Recite matching runs on a live streaming STT service. Check before
       // asking for the microphone, so an offline user gets a clear reason
-      // instead of a mic prompt followed by a socket failure.
-      if (!(await isNetworkReachable())) {
+      // instead of a mic prompt followed by a socket failure. On-device
+      // engines need no network.
+      if (!isOnDeviceEngine(readReciteEngine()) && !(await isNetworkReachable())) {
         setMicError(t.offline.recite);
         setStatus("mic-error");
         activeRef.current = false;
@@ -302,6 +336,7 @@ export function useQuizRecite(
             setMicError(message);
             stopRef.current();
           },
+          options,
         );
         if (!activeRef.current) {
           handle.stop();
@@ -363,6 +398,11 @@ export function useQuizRecite(
       setLivePosition(verseStart);
       setStatus("armed");
 
+      const options = isOnDeviceEngine(readReciteEngine())
+        ? await corpusHint(question)
+        : undefined;
+      if (!activeRef.current) return;
+
       await beginSession((text, isFinal, words) => {
         const tracker = trackerRef.current;
         if (!tracker || (!text && !isFinal)) return;
@@ -379,7 +419,7 @@ export function useQuizRecite(
         if (!text || !isFinal) return;
         noMatchStreakRef.current += 1;
         if (noMatchStreakRef.current >= NO_MATCH_HINT_STREAK) setNoMatchHint(true);
-      });
+      }, options);
     },
     [beginSession, reset, showState],
   );
