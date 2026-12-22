@@ -27,9 +27,16 @@ export interface SttStreamHandle {
   stop: () => void;
 }
 
+export interface OpenStreamOptions {
+  /** Where recitation is expected to start. `word` is the 0-based index in
+   *  the bundled corpus. Only the on-device engines use it. */
+  hint?: { surah: number; ayah: number; word: number };
+}
+
 /** Opens the mic and a transcription session. Rejects if the mic or the
  *  engine is unavailable; problems after that surface through `onError`. */
 export type OpenStream = (
   onEvent: (event: SttStreamEvent) => void,
   onError: (message: string) => void,
+  options?: OpenStreamOptions,
 ) => Promise<SttStreamHandle>;
