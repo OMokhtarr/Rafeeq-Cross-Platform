@@ -26,6 +26,18 @@ type Engine = Exclude<ReciteEngine, "soniox">;
 type Hint = { surah: number; ayah: number; word: number };
 type WordEngine = Exclude<Engine, "tajweedformer">;
 
+/** Cancels the start still in progress (e.g. at the microphone prompt), if any. */
+let cancelPending: (() => void) | null = null;
+
+/**
+ * Stop a session whose stream has not opened yet, so there is no handle to
+ * stop: the user left while the microphone prompt was up. Its open call then
+ * resolves with a handle that does nothing. A no-op when nothing is opening.
+ */
+export function cancelPendingOnDeviceStart(): void {
+  cancelPending?.();
+}
+
 export function openOnDeviceStream(engine: Engine): OpenStream {
   return async (onEvent, onError, options) => {
     const hint = options?.hint;
@@ -142,24 +154,38 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       handles.forEach((h) => void h.remove());
     };
 
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      removeListeners();
+      void RafeeqRecite.stop().catch(() => undefined);
+    };
+
+    let cancel: () => void = () => undefined;
+    const cancelled = new Promise<void>((resolve) => {
+      cancel = () => {
+        stop();
+        resolve();
+      };
+    });
+    cancelPending = cancel;
     try {
-      await RafeeqRecite.start({
-        engine,
-        ...(nativeHint ? { hint: nativeHint } : {}),
-      });
+      // After a cancel the native start rejects late; the race ignores it.
+      await Promise.race([
+        RafeeqRecite.start({
+          engine,
+          ...(nativeHint ? { hint: nativeHint } : {}),
+        }),
+        cancelled,
+      ]);
     } catch (err) {
       stopped = true;
       removeListeners();
       throw err;
+    } finally {
+      if (cancelPending === cancel) cancelPending = null;
     }
 
-    return {
-      stop: () => {
-        if (stopped) return;
-        stopped = true;
-        removeListeners();
-        void RafeeqRecite.stop().catch(() => undefined);
-      },
-    };
+    return { stop };
   };
 }

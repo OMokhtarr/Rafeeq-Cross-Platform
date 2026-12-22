@@ -132,6 +132,25 @@ describe("quiz recite with an on-device engine", () => {
   });
 });
 
+describe("quiz recite stopped while the stream is opening", () => {
+  it("does not take an older stream for the new session's", async () => {
+    writeReciteEngine("tasmee");
+    const opened: Array<(h: { stop: jest.Mock }) => void> = [];
+    (openSttStream as jest.Mock).mockImplementation(
+      () => new Promise((r) => opened.push(r)),
+    );
+    const older = { stop: jest.fn() };
+    const newer = { stop: jest.fn() };
+    await act(async () => void latest.startVerseMode(question));
+    await act(async () => void latest.startVerseMode(question));
+    await act(async () => opened[1](newer));
+    await act(async () => opened[0](older));
+    expect(older.stop).toHaveBeenCalledTimes(1);
+    act(() => latest.reset());
+    expect(newer.stop).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("quiz recite with Soniox", () => {
   it("still refuses when offline", async () => {
     await act(async () => latest.startVerseMode(question));

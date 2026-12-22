@@ -23,6 +23,7 @@ import {
   type SttStreamEvent,
   type SttStreamHandle,
 } from "../../../services/audio/speech-to-text-stream.service";
+import { cancelPendingOnDeviceStart } from "../../../services/audio/stt/ondevice.adapter";
 import { normalizeArabic } from "../../../services/quran/recite-matcher.service";
 import {
   RESUME_MIN_SAID,
@@ -290,6 +291,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
 
   const stop = useCallback(() => {
     streamHandleRef.current?.stop();
+    cancelPendingOnDeviceStart();
     streamHandleRef.current = null;
   }, []);
 

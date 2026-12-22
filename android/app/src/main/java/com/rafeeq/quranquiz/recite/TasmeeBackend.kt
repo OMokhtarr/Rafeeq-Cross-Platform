@@ -45,7 +45,7 @@ import org.json.JSONObject
  * Everything here runs on the main thread: the engine and the detector call back on it,
  * and [RafeeqRecitePlugin] calls in on it. The SDK opens the mic itself, so [ReciteMic] is
  * not used. Each run gets its own [TasmeeEngine], released at [stop], so a late final from
- * a stopped run can never reach the next one. Its mic opens only [MIC_HANDOVER_MS] after the
+ * a stopped run can never reach the next one. Its mic opens only [MicHandover.WAIT_MS] after the
  * last engine was released (one engine waits for its own last AudioRecord, but nothing in the
  * SDK says when a released engine's has closed), and a mic-unavailable is retried once.
  * An SDK call that throws while loading or starting ends the run with an error, never the app.
@@ -65,8 +65,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sink: ReciteSink? = null
     private var detector: TasmeeAutoDetector? = null
     private var startJob: Job? = null
-    /** When the mic of the last released engine can be taken to be closed (elapsedRealtime). */
-    private var micFreeAt = 0L
     /** This run has already retried a mic-unavailable. */
     private var micRetried = false
 
@@ -132,7 +130,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
                 if (!ready) return@launch fail("model-load-failed")
                 // A hint outside the span table falls back to finding the place in its surah.
                 if (hint != null) track(hint.surah, hint.ayah, hint.word)
-                val wait = micFreeAt - SystemClock.elapsedRealtime()
+                val wait = MicHandover.waitFrom(SystemClock.elapsedRealtime())
                 if (wait > 0) delay(wait)
                 engine.start()
             } catch (e: CancellationException) {
@@ -155,7 +153,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         engine?.let {
             // A failed release must not keep the rest of the run from being cleared.
             runCatching { it.release() }.onFailure { e -> Log.w(TAG, "engine failed to release", e) }
-            micFreeAt = SystemClock.elapsedRealtime() + MIC_HANDOVER_MS
+            MicHandover.released(SystemClock.elapsedRealtime())
         }
         engine = null
         sink = null
@@ -202,7 +200,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             micRetried = true
             val id = run
             startJob = scope.launch {
-                delay(MIC_HANDOVER_MS)
+                delay(MicHandover.WAIT_MS)
                 if (id != run) return@launch
                 try {
                     engine.start()
@@ -438,9 +436,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private companion object {
         const val TAG = "TasmeeBackend"
         const val LAST_SURAH = 114
-
-        /** How long a released engine's AudioRecord is given to close before the next opens. */
-        const val MIC_HANDOVER_MS = 200L
     }
 }
 

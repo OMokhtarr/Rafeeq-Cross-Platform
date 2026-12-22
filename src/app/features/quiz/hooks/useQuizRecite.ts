@@ -6,6 +6,7 @@ import {
 } from "../../../core/services/audio/speech-to-text-stream.service";
 import { getCorpusAyahWords, getPage } from "../../../core/services/data/quran.service";
 import type { OpenStreamOptions } from "../../../core/services/audio/stt/types";
+import { cancelPendingOnDeviceStart } from "../../../core/services/audio/stt/ondevice.adapter";
 import {
   activeReciteEngine,
   isOnDeviceEngine,
@@ -220,6 +221,8 @@ export function useQuizRecite(
 
   const activeRef = useRef(false);
   const recordingRef = useRef(false);
+  /** Bumped by every session: a stream that opens for an older one is closed. */
+  const sessionRef = useRef(0);
   const streamRef = useRef<SttStreamHandle | null>(null);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSpeechAtRef = useRef(0);
@@ -267,6 +270,7 @@ export function useQuizRecite(
     activeRef.current = false;
     recordingRef.current = false;
     streamRef.current?.stop();
+    cancelPendingOnDeviceStart();
     streamRef.current = null;
     clearDurationTimer();
     trackerRef.current = null;
@@ -320,6 +324,7 @@ export function useQuizRecite(
       setRecordingSeconds(0);
       lastSpeechAtRef.current = Date.now();
       setStatus("recording");
+      const session = ++sessionRef.current;
 
       try {
         const handle = await openSttStream(
@@ -339,12 +344,13 @@ export function useQuizRecite(
           },
           options,
         );
-        if (!activeRef.current) {
+        if (!activeRef.current || session !== sessionRef.current) {
           handle.stop();
           return;
         }
         streamRef.current = handle;
       } catch (err) {
+        if (session !== sessionRef.current) return;
         setMicError(err instanceof Error ? err.message : "Microphone access denied");
         setStatus("mic-error");
         activeRef.current = false;

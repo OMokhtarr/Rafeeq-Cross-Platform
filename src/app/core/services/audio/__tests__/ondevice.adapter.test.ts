@@ -18,7 +18,7 @@ jest.mock("../stt/soniox.adapter", () => ({ openSonioxStream: jest.fn() }));
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { getCorpusAyahWords } from "../../data/quran.service";
-import { openOnDeviceStream } from "../stt/ondevice.adapter";
+import { cancelPendingOnDeviceStart, openOnDeviceStream } from "../stt/ondevice.adapter";
 import { MISMATCH_WORD } from "../stt/ondevice-words";
 import { openSonioxStream } from "../stt/soniox.adapter";
 import { writeReciteEngine } from "../stt/recite-engine.setting";
@@ -233,6 +233,30 @@ describe("openOnDeviceStream", () => {
   it("listens only for events and errors", async () => {
     await openOnDeviceStream("tilawa")(jest.fn(), jest.fn());
     expect(Object.keys(listeners).sort()).toEqual(["reciteError", "reciteEvent"]);
+  });
+
+  it("cancels a start still waiting at the microphone prompt", async () => {
+    let answerPrompt: (e: Error) => void = () => undefined;
+    plugin.start.mockReturnValue(new Promise((_, r) => (answerPrompt = r)));
+    const onEvent = jest.fn();
+    const opening = openOnDeviceStream("tasmee")(onEvent, jest.fn());
+    await flush();
+    cancelPendingOnDeviceStart();
+    const handle = await opening;
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+    removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
+    // The late answer changes nothing, and the handle cannot stop a newer run.
+    answerPrompt(new Error("cancelled"));
+    handle.stop();
+    await flush();
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
+  it("has nothing to cancel once the stream is open", async () => {
+    await openOnDeviceStream("tasmee")(jest.fn(), jest.fn());
+    cancelPendingOnDeviceStart();
+    expect(plugin.stop).not.toHaveBeenCalled();
   });
 
   it("ignores events after stop", async () => {

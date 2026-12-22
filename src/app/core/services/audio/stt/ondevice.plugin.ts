@@ -28,6 +28,7 @@ export interface NativeReciteError {
     | "model-missing"
     | "model-load-failed"
     | "engine-crashed"
+    | "cancelled"
     | "no-key";
   message: string;
 }

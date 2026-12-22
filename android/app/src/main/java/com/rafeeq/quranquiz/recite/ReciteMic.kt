@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.SystemClock
 import android.util.Log
 
 /**
@@ -14,6 +15,9 @@ import android.util.Log
  *
  * [onFrame] and [onError] are called on the recording thread. [onError] gets mic-denied or
  * mic-unavailable, and the mic is closed after it.
+ *
+ * The mic opens only once the last one released, by any engine, has had time to close
+ * ([MicHandover]).
  *
  * RECORD_AUDIO must be granted before [start]; [RafeeqRecitePlugin] asks for it.
  */
@@ -43,9 +47,14 @@ class ReciteMic(
         val last = thread ?: return
         thread = null
         if (last !== Thread.currentThread()) last.join(STOP_WAIT_MS)
+        // Not closed yet: the next mic, whichever engine opens it, gives it longer.
+        if (last.isAlive) MicHandover.released(SystemClock.elapsedRealtime())
     }
 
     private fun record(take: Take) {
+        val wait = MicHandover.waitFrom(SystemClock.elapsedRealtime())
+        if (wait > 0) Thread.sleep(wait)
+        if (!take.active) return
         val opened = try {
             open()
         } catch (e: SecurityException) {

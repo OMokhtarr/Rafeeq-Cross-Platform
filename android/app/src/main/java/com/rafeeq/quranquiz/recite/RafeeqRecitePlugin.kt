@@ -25,7 +25,8 @@ import com.getcapacitor.annotation.PermissionCallback
  *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
  *                             listens; hint { surah, ayah, word } uses the engine's word index.
  *                             A backend that throws while starting rejects with engine-crashed
- *   stop()
+ *   stop()                  — also cancels a start still waiting for the microphone permission,
+ *                             which then rejects with cancelled
  *
  * Native → JS events:
  *   reciteEvent    { isFinal, words?: [{ surah, ayah, word, ok, heard? }], text? }
@@ -45,6 +46,13 @@ import com.getcapacitor.annotation.PermissionCallback
 class RafeeqRecitePlugin : Plugin() {
 
     private val main = Handler(Looper.getMainLooper())
+
+    /**
+     * The start waiting for the microphone permission, by callback id. A stop or a newer start
+     * clears it, so the answer to the prompt no longer opens the mic.
+     */
+    @Volatile
+    private var awaitingMic: String? = null
 
     // Main thread only from here down.
     private val backends = HashMap<String, ReciteBackend>()
@@ -90,14 +98,21 @@ class RafeeqRecitePlugin : Plugin() {
     @PluginMethod
     fun start(call: PluginCall) {
         if (getPermissionState(MIC) != PermissionState.GRANTED) {
+            awaitingMic = call.callbackId
             requestPermissionForAlias(MIC, call, "micPermissionCallback")
             return
         }
+        awaitingMic = null
         begin(call)
     }
 
     @PermissionCallback
     private fun micPermissionCallback(call: PluginCall) {
+        if (awaitingMic != call.callbackId) {
+            call.reject(reciteErrorMessage(CANCELLED), CANCELLED)
+            return
+        }
+        awaitingMic = null
         if (getPermissionState(MIC) == PermissionState.GRANTED) {
             begin(call)
         } else {
@@ -107,6 +122,7 @@ class RafeeqRecitePlugin : Plugin() {
 
     @PluginMethod
     fun stop(call: PluginCall) {
+        awaitingMic = null
         onMain {
             stopActive()
             call.resolve()
@@ -114,6 +130,7 @@ class RafeeqRecitePlugin : Plugin() {
     }
 
     override fun handleOnDestroy() {
+        awaitingMic = null
         onMain {
             stopActive()
             backends.values.forEach { it.release() }
@@ -211,6 +228,7 @@ class RafeeqRecitePlugin : Plugin() {
     private companion object {
         const val TAG = "RafeeqRecite"
         const val MIC = "microphone"
+        const val CANCELLED = "cancelled"
         const val CRASHED = "engine-crashed"
         const val LOAD_FAILED = "model-load-failed"
 

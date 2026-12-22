@@ -46,6 +46,7 @@ fun reciteErrorMessage(code: String): String = when (code) {
     "mic-unavailable" -> "The microphone could not be opened."
     "model-missing" -> "The recitation engine is not available."
     "model-load-failed" -> "The recitation engine could not be loaded."
+    "cancelled" -> "Recitation was stopped before it began."
     "no-key" -> "The recitation engine has no key."
     else -> "The recitation engine stopped unexpectedly."
 }

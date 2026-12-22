@@ -48,7 +48,10 @@ restart does not wait for it.
       is removed in `AndroidManifest.xml`: check Tilawa still recognises
       speech and logcat shows no ORTTelemetry warnings.
 - [ ] **Switching engines.** In Settings switch between Tilawa and Tasmee,
-      then start recite right away: the mic must open.
+      then start recite right away: the mic must open. Try both directions.
+- [ ] **Leaving at the microphone prompt.** With the microphone permission
+      reset, start recite, leave the page while the prompt is up, then
+      allow it: the mic must not open.
 - [ ] **Tilawa first download.** The first use downloads about 33 MB once
       (model + reference data). Check the percentage shows in Settings and
       that recite works offline afterwards.
