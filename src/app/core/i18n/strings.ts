@@ -606,6 +606,8 @@ export interface AppStrings {
     reciteEngineNoKey: string;
     reciteEngineAndroidOnly: string;
     reciteEngineDownloading: string;
+    reciteEngineUnavailable: string;
+    reciteEngineFailed: string;
     sectionSync: string;
     /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
     sectionWidgets: string;
@@ -1517,6 +1519,8 @@ const ar: AppStrings = {
     reciteEngineNoKey: "غير متاح: لا يوجد مفتاح في هذا الإصدار",
     reciteEngineAndroidOnly: "المحركات دون اتصال متاحة على أندرويد فقط",
     reciteEngineDownloading: "جارٍ تنزيل النموذج",
+    reciteEngineUnavailable: "غير متاح في هذا الإصدار",
+    reciteEngineFailed: "تعذّر تجهيز المحرك",
     sectionSync: "المحتوى دون اتصال",
     sectionWidgets: "أدوات الشاشة الرئيسية",
     widgetHowTo: "أضف أداة من رفيق",
@@ -2432,6 +2436,8 @@ const en: AppStrings = {
     reciteEngineNoKey: "Unavailable: this build has no key",
     reciteEngineAndroidOnly: "Offline engines are available on Android only",
     reciteEngineDownloading: "Downloading the model",
+    reciteEngineUnavailable: "Unavailable in this build",
+    reciteEngineFailed: "Couldn't prepare the engine",
     sectionWidgets: "Home-screen widgets",
     widgetHowTo: "Add a Rafeeq widget",
     widgetHowToDesc:

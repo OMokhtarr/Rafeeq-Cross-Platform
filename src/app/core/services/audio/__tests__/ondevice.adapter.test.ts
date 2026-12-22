@@ -99,17 +99,48 @@ describe("openOnDeviceStream", () => {
     expect(onEvent).toHaveBeenCalledWith({ text: "الحمد لله", isFinal: true });
   });
 
-  it("drops words before the hint", async () => {
+  it("drops words more than one before the hint", async () => {
     const onEvent = jest.fn();
     await openOnDeviceStream("tilawa")(onEvent, jest.fn(), {
-      hint: { surah: 1, ayah: 2, word: 2 },
+      hint: { surah: 1, ayah: 2, word: 3 },
     });
     listeners.reciteEvent({
       isFinal: false,
-      words: [1, 2, 3].map((word) => ({ surah: 1, ayah: 2, word, ok: true })),
+      words: [1, 2, 3, 4].map((word) => ({ surah: 1, ayah: 2, word, ok: true })),
     });
     await flush();
-    expect(onEvent.mock.calls[0][0].text).toBe("رَبِّ");
+    // The word just before the hint is kept: a hint one word late must not
+    // drop the first hidden word.
+    expect(onEvent.mock.calls[0][0].text).toBe("رَبِّ ٱلْعَٰلَمِينَ");
+  });
+
+  it("keeps the word just before the hint", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tilawa")(onEvent, jest.fn(), {
+      hint: { surah: 1, ayah: 2, word: 1 },
+    });
+    listeners.reciteEvent({
+      isFinal: false,
+      words: [{ surah: 1, ayah: 2, word: 1, ok: true }],
+    });
+    await flush();
+    expect(onEvent.mock.calls[0][0].text).toBe("ٱلْحَمْدُ");
+  });
+
+  it("drops words of an earlier ayah than the hint", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tilawa")(onEvent, jest.fn(), {
+      hint: { surah: 1, ayah: 3, word: 0 },
+    });
+    listeners.reciteEvent({
+      isFinal: false,
+      words: [
+        { surah: 1, ayah: 2, word: 4, ok: true },
+        { surah: 1, ayah: 3, word: 1, ok: true },
+      ],
+    });
+    await flush();
+    expect(onEvent.mock.calls[0][0].text).toBe("ٱلْحَمْدُ");
   });
 
   it("sends two tokens for a wrong Tasmee join", async () => {
@@ -127,11 +158,11 @@ describe("openOnDeviceStream", () => {
     ]);
   });
 
-  it("drops the corpus word before a hint inside a Tasmee join", async () => {
+  it("drops a corpus word inside a Tasmee join that is more than one before the hint", async () => {
     corpus.mockResolvedValue(["a", "b", "c", "d", "e"]);
     const onEvent = jest.fn();
     await openOnDeviceStream("tasmee")(onEvent, jest.fn(), {
-      hint: { surah: 2, ayah: 181, word: 3 },
+      hint: { surah: 2, ayah: 181, word: 4 },
     });
     listeners.reciteEvent({
       isFinal: false,
@@ -175,6 +206,35 @@ describe("openOnDeviceStream", () => {
     expect(onError).toHaveBeenCalledWith("boom");
   });
 
+  it("sends a queued final before a later error", async () => {
+    let release: (words: string[]) => void = () => undefined;
+    corpus.mockReturnValue(new Promise<string[]>((r) => (release = r)));
+    const onEvent = jest.fn();
+    const onError = jest.fn();
+    await openOnDeviceStream("tilawa")(onEvent, onError);
+    listeners.reciteEvent({
+      isFinal: true,
+      words: [{ surah: 1, ayah: 2, word: 1, ok: true }],
+    });
+    listeners.reciteError({ code: "engine-crashed", message: "boom" });
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    release(["ٱلْحَمْدُ"]);
+    await flush();
+    expect(onEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "ٱلْحَمْدُ", isFinal: true }),
+    );
+    expect(onError).toHaveBeenCalledWith("boom");
+    expect(onEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      onError.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("listens only for events and errors", async () => {
+    await openOnDeviceStream("tilawa")(jest.fn(), jest.fn());
+    expect(Object.keys(listeners).sort()).toEqual(["reciteError", "reciteEvent"]);
+  });
+
   it("ignores events after stop", async () => {
     const onEvent = jest.fn();
     const handle = await openOnDeviceStream("tajweedformer")(onEvent, jest.fn());
@@ -184,7 +244,7 @@ describe("openOnDeviceStream", () => {
     await flush();
     expect(onEvent).not.toHaveBeenCalled();
     expect(plugin.stop).toHaveBeenCalledTimes(1);
-    expect(removed.length).toBe(3);
+    expect(removed.length).toBe(2);
     removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 
@@ -193,7 +253,7 @@ describe("openOnDeviceStream", () => {
     await expect(
       openOnDeviceStream("tilawa")(jest.fn(), jest.fn()),
     ).rejects.toThrow("mic-denied");
-    expect(removed.length).toBe(3);
+    expect(removed.length).toBe(2);
     removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 });
@@ -222,5 +282,22 @@ describe("openSttStream", () => {
     await openSttStream(jest.fn(), jest.fn());
     expect(soniox).toHaveBeenCalled();
     expect(plugin.start).not.toHaveBeenCalled();
+  });
+
+  it("uses Soniox in a release build, whatever is saved", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const testEnv = env.NODE_ENV;
+    env.NODE_ENV = "production";
+    try {
+      writeReciteEngine("tilawa");
+      const onEvent = jest.fn();
+      const onError = jest.fn();
+      const options = { hint: { surah: 1, ayah: 2, word: 0 } };
+      await openSttStream(onEvent, onError, options);
+      expect(soniox).toHaveBeenCalledWith(onEvent, onError, options);
+      expect(plugin.start).not.toHaveBeenCalled();
+    } finally {
+      env.NODE_ENV = testEnv;
+    }
   });
 });

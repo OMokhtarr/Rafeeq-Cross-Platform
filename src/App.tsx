@@ -18,6 +18,7 @@ import { isNetworkReachable } from "./app/core/services/api/network.service";
 import { useDoubleSwipeExit } from "./app/core/hooks/useDoubleSwipeExit";
 import { useContentSync } from "./app/core/hooks/useContentSync";
 import { closeTopOverlay } from "./app/core/utils/overlay-registry";
+import { warmReciteEngine } from "./app/core/services/audio/stt/recite-engine.setting";
 import { Capacitor } from "@capacitor/core";
 
 import "@ionic/react/css/core.css";
@@ -301,6 +302,10 @@ const App: React.FC = () => {
       // set: index.tsx does it before the first render.)
       initMetadata().catch(() => {});
       forgetRetiredFonts().catch(() => {});
+
+      // Debug builds on Android: load the saved on-device recite engine now,
+      // so the first recite session does not wait for it with the mic open.
+      void warmReciteEngine();
 
       // Only the *preloads* need the network. navigator.onLine can't be trusted
       // when true (WiFi with no internet, captive portals and dead mobile data

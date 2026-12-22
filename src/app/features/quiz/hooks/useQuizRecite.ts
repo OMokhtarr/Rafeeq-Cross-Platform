@@ -7,8 +7,8 @@ import {
 import { getCorpusAyahWords, getPage } from "../../../core/services/data/quran.service";
 import type { OpenStreamOptions } from "../../../core/services/audio/stt/types";
 import {
+  activeReciteEngine,
   isOnDeviceEngine,
-  readReciteEngine,
 } from "../../../core/services/audio/stt/recite-engine.setting";
 import {
   firstWordPosition,
@@ -308,7 +308,7 @@ export function useQuizRecite(
       // asking for the microphone, so an offline user gets a clear reason
       // instead of a mic prompt followed by a socket failure. On-device
       // engines need no network.
-      if (!isOnDeviceEngine(readReciteEngine()) && !(await isNetworkReachable())) {
+      if (!isOnDeviceEngine(activeReciteEngine()) && !(await isNetworkReachable())) {
         setMicError(t.offline.recite);
         setStatus("mic-error");
         activeRef.current = false;
@@ -399,7 +399,7 @@ export function useQuizRecite(
       setLivePosition(verseStart);
       setStatus("armed");
 
-      const options = isOnDeviceEngine(readReciteEngine())
+      const options = isOnDeviceEngine(activeReciteEngine())
         ? await corpusHint(question)
         : undefined;
       if (!activeRef.current) return;

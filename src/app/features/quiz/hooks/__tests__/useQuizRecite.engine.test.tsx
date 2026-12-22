@@ -1,4 +1,5 @@
 import React, { act } from "react";
+import { Capacitor } from "@capacitor/core";
 import { createRoot, Root } from "react-dom/client";
 import { useQuizRecite, type UseQuizReciteResult } from "../useQuizRecite";
 import { writeReciteEngine } from "../../../../core/services/audio/stt/recite-engine.setting";
@@ -46,8 +47,11 @@ const Probe: React.FC = () => {
 let root: Root;
 let host: HTMLDivElement;
 
+let platform: jest.SpyInstance;
+
 beforeEach(() => {
   localStorage.clear();
+  platform = jest.spyOn(Capacitor, "getPlatform").mockReturnValue("android");
   (getPage as jest.Mock).mockResolvedValue([verse]);
   (getCorpusAyahWords as jest.Mock).mockResolvedValue(CORPUS_WORDS);
   (openSttStream as jest.Mock).mockResolvedValue({ stop: jest.fn() });
@@ -61,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  platform.mockRestore();
 });
 
 const question = {
@@ -139,5 +144,33 @@ describe("quiz recite with Soniox", () => {
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).toHaveBeenCalledTimes(1);
     expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+  });
+});
+
+describe("quiz recite with a saved on-device engine it cannot use", () => {
+  it("still refuses when offline, off Android", async () => {
+    writeReciteEngine("tasmee");
+    platform.mockReturnValue("ios");
+    await act(async () => latest.startVerseMode(question));
+    expect(openSttStream).not.toHaveBeenCalled();
+    expect(latest.micError).toBe("OFFLINE");
+  });
+
+  it("checks the network and sends no hint in a release build", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const testEnv = env.NODE_ENV;
+    env.NODE_ENV = "production";
+    try {
+      writeReciteEngine("tilawa");
+      await act(async () => latest.startVerseMode(question));
+      expect(openSttStream).not.toHaveBeenCalled();
+      expect(latest.micError).toBe("OFFLINE");
+      (isNetworkReachable as jest.Mock).mockResolvedValue(true);
+      await act(async () => latest.startVerseMode(question));
+      expect(openSttStream).toHaveBeenCalledTimes(1);
+      expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    } finally {
+      env.NODE_ENV = testEnv;
+    }
   });
 });

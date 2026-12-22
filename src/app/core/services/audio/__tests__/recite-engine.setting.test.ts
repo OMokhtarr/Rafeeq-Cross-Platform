@@ -1,11 +1,33 @@
+jest.mock("@capacitor/core", () => {
+  const plugin = { prepare: jest.fn() };
+  return {
+    registerPlugin: () => plugin,
+    Capacitor: { getPlatform: jest.fn(), DEBUG: false },
+  };
+});
+
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
+  activeReciteEngine,
   isOnDeviceEngine,
   readReciteEngine,
   writeReciteEngine,
+  warmReciteEngine,
   type ReciteEngine,
 } from "../stt/recite-engine.setting";
 
 const KEY = "rafiq_recite_engine_v1";
+const plugin = registerPlugin("RafeeqRecite") as unknown as Record<string, jest.Mock>;
+const platform = Capacitor.getPlatform as jest.Mock;
+const cap = Capacitor as unknown as { DEBUG: boolean };
+const env = process.env as Record<string, string | undefined>;
+const testEnv = env.NODE_ENV;
+
+/** A release build: Capacitor.DEBUG false and a production bundle. */
+const releaseBuild = () => {
+  cap.DEBUG = false;
+  env.NODE_ENV = "production";
+};
 
 describe("recite engine setting", () => {
   beforeEach(() => localStorage.clear());
@@ -33,5 +55,87 @@ describe("recite engine setting", () => {
     expect(isOnDeviceEngine("tasmee")).toBe(true);
     expect(isOnDeviceEngine("tilawa")).toBe(true);
     expect(isOnDeviceEngine("tajweedformer")).toBe(true);
+  });
+});
+
+describe("activeReciteEngine", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    platform.mockReturnValue("android");
+    cap.DEBUG = false;
+    env.NODE_ENV = testEnv;
+  });
+  afterAll(() => {
+    env.NODE_ENV = testEnv;
+  });
+
+  it("is the saved engine in a debug build on Android", () => {
+    writeReciteEngine("tilawa");
+    expect(activeReciteEngine()).toBe("tilawa");
+  });
+
+  it("is the saved engine in a debug APK built for production", () => {
+    releaseBuild();
+    cap.DEBUG = true;
+    writeReciteEngine("tasmee");
+    expect(activeReciteEngine()).toBe("tasmee");
+  });
+
+  it("is soniox in a release build, whatever is saved", () => {
+    releaseBuild();
+    writeReciteEngine("tilawa");
+    expect(activeReciteEngine()).toBe("soniox");
+  });
+
+  it.each(["ios", "web"])("is soniox on %s", (p) => {
+    platform.mockReturnValue(p);
+    writeReciteEngine("tasmee");
+    expect(activeReciteEngine()).toBe("soniox");
+  });
+});
+
+describe("warmReciteEngine", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    platform.mockReturnValue("android");
+    cap.DEBUG = false;
+    env.NODE_ENV = testEnv;
+    plugin.prepare.mockReset().mockResolvedValue(undefined);
+    jest.spyOn(console, "log").mockImplementation(() => undefined);
+  });
+  afterAll(() => {
+    env.NODE_ENV = testEnv;
+  });
+
+  it("prepares the saved on-device engine", async () => {
+    writeReciteEngine("tilawa");
+    await warmReciteEngine();
+    expect(plugin.prepare).toHaveBeenCalledWith({ engine: "tilawa" });
+  });
+
+  it("does nothing for soniox", async () => {
+    await warmReciteEngine();
+    expect(plugin.prepare).not.toHaveBeenCalled();
+  });
+
+  it("does nothing in a release build", async () => {
+    releaseBuild();
+    writeReciteEngine("tilawa");
+    await warmReciteEngine();
+    expect(plugin.prepare).not.toHaveBeenCalled();
+  });
+
+  it("does nothing off Android", async () => {
+    platform.mockReturnValue("ios");
+    writeReciteEngine("tilawa");
+    await warmReciteEngine();
+    expect(plugin.prepare).not.toHaveBeenCalled();
+  });
+
+  it("logs a failed prepare instead of throwing", async () => {
+    writeReciteEngine("tajweedformer");
+    plugin.prepare.mockRejectedValue(new Error("no key"));
+    await expect(warmReciteEngine()).resolves.toBeUndefined();
+    expect(console.log).toHaveBeenCalled();
   });
 });

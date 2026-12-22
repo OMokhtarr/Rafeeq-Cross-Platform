@@ -49,11 +49,15 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       return words;
     };
 
-    // Dropping is done on corpus indices: a Tasmee join word can straddle the hint.
+    // Dropping is done on corpus indices: a Tasmee join word can straddle the
+    // hint. The word just before the hint is kept: a hint one word late would
+    // otherwise drop the first hidden word (a false omission), while one word
+    // early is harmless, as the quiz tracker starts at the verse start.
     const beforeHint = (surah: number, ayah: number, corpusIndex: number) =>
       !!hint &&
       surah === hint.surah &&
-      (ayah < hint.ayah || (ayah === hint.ayah && corpusIndex < hint.word));
+      (ayah < hint.ayah ||
+        (ayah === hint.ayah && corpusIndex < hint.word - 1));
 
     const toWords = async (
       native: NativeWord[],
@@ -108,10 +112,10 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       onError(message);
     };
 
+    // One promise chain keeps events and errors in arrival order across the
+    // async corpus lookups, so a final queued before an error is sent first.
     const handles = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
-        // One promise chain keeps events in arrival order across the async
-        // corpus lookups.
         chain = chain.then(async () => {
           if (stopped || errored) return;
           try {
@@ -129,8 +133,9 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
           }
         });
       }),
-      RafeeqRecite.addListener("reciteError", (e) => reportError(e.message)),
-      RafeeqRecite.addListener("reciteProgress", () => undefined),
+      RafeeqRecite.addListener("reciteError", (e) => {
+        chain = chain.then(() => reportError(e.message));
+      }),
     ]);
 
     const removeListeners = () => {
