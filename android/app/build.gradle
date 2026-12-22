@@ -55,6 +55,9 @@ android {
             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            // Tasmee's model (assets/tasmee/model.tsm) is memory-mapped straight from the APK,
+            // which needs it stored uncompressed.
+            noCompress 'tsm'
         }
         
         externalNativeBuild {
@@ -246,6 +249,12 @@ dependencies {
     implementation "com.google.android.gms:play-services-location:21.3.0"
     // Asks Play whether a newer version is offered (RafeeqUpdatePlugin).
     implementation "com.google.android.play:app-update:$rootProject.ext.playAppUpdateVersion"
+    // Tasmee (Golden Quran): on-device recitation engine for recite mode (RafeeqRecitePlugin).
+    // The model (24.6 MB) and its span table ship inside the AAR. Code Unlicense, model CC BY-SA 4.0.
+    implementation "org.goldenquran:tasmee-engine:0.4.9"
+    // TasmeeAutoDetector takes a CoroutineScope, and Tasmee declares coroutines only as its
+    // runtime dependency, so it is not on this module's compile classpath. Same version as Tasmee's.
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     // The real org.json for JVM unit tests. android.jar's copy is a stub, and
     // with returnDefaultValues every call on it quietly returns null/0, so the

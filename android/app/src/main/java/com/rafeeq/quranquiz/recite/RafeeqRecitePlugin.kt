@@ -1,0 +1,182 @@
+package com.rafeeq.quranquiz.recite
+
+import android.Manifest
+import android.os.Handler
+import android.os.Looper
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.PermissionState
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
+
+/**
+ * RafeeqRecitePlugin — on-device recitation engines for recite mode (Android).
+ *
+ * JS → Native (src/app/core/services/audio/stt/ondevice.plugin.ts):
+ *   isAvailable({ engine }) — { available, reason? }
+ *   prepare({ engine })     — load the engine ahead of start; rejects with an error code
+ *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
+ *                             listens; hint { surah, ayah, word } uses the engine's word index
+ *   stop()
+ *
+ * Native → JS events:
+ *   reciteEvent    { isFinal, words?: [{ surah, ayah, word, ok, heard? }], text? }
+ *   reciteError    { code, message }
+ *   reciteProgress { loaded, total }
+ *
+ * Only one backend runs at a time; a new start stops the last. Every backend call happens on
+ * the main thread, and each run's sink carries its run id, so a late event from a stopped
+ * run never reaches JS.
+ */
+@CapacitorPlugin(
+    name = "RafeeqRecite",
+    permissions = [
+        Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
+    ],
+)
+class RafeeqRecitePlugin : Plugin() {
+
+    private val main = Handler(Looper.getMainLooper())
+
+    // Main thread only from here down.
+    private val backends = HashMap<String, ReciteBackend>()
+    private var active: ReciteBackend? = null
+    /** The current run; sinks of older runs are ignored. */
+    private var run = 0
+
+    @PluginMethod
+    fun isAvailable(call: PluginCall) {
+        val available = call.getString("engine") in ENGINES
+        call.resolve(JSObject().put("available", available))
+    }
+
+    @PluginMethod
+    fun prepare(call: PluginCall) {
+        val engine = call.getString("engine")
+        onMain {
+            val backend = backendFor(engine) ?: return@onMain rejectUnknown(call)
+            backend.prepare(
+                onProgress = { loaded, total ->
+                    onMain { notifyListeners("reciteProgress", JSObject().put("loaded", loaded).put("total", total)) }
+                },
+                done = { code ->
+                    if (code == null) call.resolve() else call.reject(reciteErrorMessage(code), code)
+                },
+            )
+        }
+    }
+
+    @PluginMethod
+    fun start(call: PluginCall) {
+        if (getPermissionState(MIC) != PermissionState.GRANTED) {
+            requestPermissionForAlias(MIC, call, "micPermissionCallback")
+            return
+        }
+        begin(call)
+    }
+
+    @PermissionCallback
+    private fun micPermissionCallback(call: PluginCall) {
+        if (getPermissionState(MIC) == PermissionState.GRANTED) {
+            begin(call)
+        } else {
+            call.reject(reciteErrorMessage("mic-denied"), "mic-denied")
+        }
+    }
+
+    @PluginMethod
+    fun stop(call: PluginCall) {
+        onMain {
+            stopActive()
+            call.resolve()
+        }
+    }
+
+    override fun handleOnDestroy() {
+        onMain {
+            stopActive()
+            backends.values.forEach { it.release() }
+            backends.clear()
+        }
+        super.handleOnDestroy()
+    }
+
+    private fun begin(call: PluginCall) {
+        val engine = call.getString("engine")
+        val hint = call.getObject("hint")?.let(::parseHint)
+        onMain {
+            val backend = backendFor(engine) ?: return@onMain rejectUnknown(call)
+            stopActive()
+            val id = ++run
+            active = backend
+            backend.start(hint, sinkFor(id))
+            call.resolve()
+        }
+    }
+
+    private fun stopActive() {
+        run++
+        active?.stop()
+        active = null
+    }
+
+    private fun backendFor(engine: String?): ReciteBackend? = when (engine) {
+        "tasmee" -> backends.getOrPut(engine) { TasmeeBackend(context) }
+        else -> null
+    }
+
+    private fun rejectUnknown(call: PluginCall) {
+        call.reject(reciteErrorMessage("model-missing"), "model-missing")
+    }
+
+    private fun parseHint(hint: JSObject): Hint? {
+        val surah = hint.optInt("surah", 0)
+        val ayah = hint.optInt("ayah", 0)
+        val word = hint.optInt("word", -1)
+        return if (surah in 1..114 && ayah >= 1 && word >= 0) Hint(surah, ayah, word) else null
+    }
+
+    /** Where run [id] reports. Calls from a run that is no longer current are dropped. */
+    private fun sinkFor(id: Int) = object : ReciteSink {
+        override fun words(words: List<OutWord>, isFinal: Boolean) {
+            val list = JSArray()
+            for (w in words) {
+                val item = JSObject()
+                    .put("surah", w.surah)
+                    .put("ayah", w.ayah)
+                    .put("word", w.word)
+                    .put("ok", w.ok)
+                if (w.heard != null) item.put("heard", w.heard)
+                list.put(item)
+            }
+            emit(id, "reciteEvent", JSObject().put("isFinal", isFinal).put("words", list))
+        }
+
+        override fun text(text: String, isFinal: Boolean) {
+            emit(id, "reciteEvent", JSObject().put("isFinal", isFinal).put("text", text))
+        }
+
+        override fun error(code: String, message: String) {
+            emit(id, "reciteError", JSObject().put("code", code).put("message", message))
+        }
+    }
+
+    private fun emit(id: Int, event: String, data: JSObject) {
+        onMain { if (id == run) notifyListeners(event, data) }
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
+    }
+
+    private companion object {
+        const val MIC = "microphone"
+
+        /** Engines this build can run. */
+        val ENGINES = setOf("tasmee")
+    }
+}

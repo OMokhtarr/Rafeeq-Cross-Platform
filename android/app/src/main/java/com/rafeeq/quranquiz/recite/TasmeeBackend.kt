@@ -1,0 +1,400 @@
+package com.rafeeq.quranquiz.recite
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.goldenquran.tasmee.TasmeeAutoDetector
+import org.goldenquran.tasmee.TasmeeAyahLocator
+import org.goldenquran.tasmee.TasmeeChecker
+import org.goldenquran.tasmee.TasmeeEngine
+import org.goldenquran.tasmee.TasmeePhonemeLane
+import org.goldenquran.tasmee.TasmeePhonemeSpans
+import org.goldenquran.tasmee.TrackedAyah
+import org.goldenquran.tasmee.TrackedSession
+import org.goldenquran.tasmee.WordMatchStatus
+import org.goldenquran.tasmee.WordRef
+import org.json.JSONObject
+
+/**
+ * Tasmee (Golden Quran), fully offline: the model and the span table ship in the SDK's AAR.
+ *
+ * The SDK's [TasmeeChecker] grades one known passage. This is the same glue, rewritten so
+ * the engine also feeds [TasmeeAutoDetector] while the place is not known yet:
+ *  - Without a hint, partials and finals go to the detector. When it finds the place, a
+ *    [TrackedSession] runs from there to the end of the surah, and what the detector heard
+ *    from the place on is graded at once.
+ *  - With a hint (the quiz), the session starts at the hinted word.
+ *  - Once tracking, every hypothesis is graded on a copy of the committed session; only a
+ *    final moves the baseline on, a partial unchanged for 350 ms has its tail judged, and
+ *    each new ayah gets a fresh recognizer stream (as [TasmeeChecker] does).
+ *  - [TasmeeWindow] turns each grade into the window JS gets. Three WRONG words in a row
+ *    (a repeated ayah, a jump) drop the session and go back to the detector.
+ *  - At the end of a surah the next one opens from ayah 1; after surah 114 it stays done.
+ *
+ * Everything here runs on the main thread: the engine and the detector call back on it,
+ * and [RafeeqRecitePlugin] calls in on it. The SDK opens the mic itself, so [ReciteMic] is
+ * not used. Each run gets its own [TasmeeEngine], released at [stop], so a late final from
+ * a stopped run can never reach the next one.
+ */
+class TasmeeBackend(context: Context) : ReciteBackend {
+
+    private val ctx = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val lane = TasmeePhonemeLane(ctx)
+
+    /** Bumped by every [start] and [stop]: work begun for an older run is dropped. */
+    private var run = 0
+    private var engine: TasmeeEngine? = null
+    /** Loaded by [prepare] for the next run. */
+    private var warm: TasmeeEngine? = null
+    private var sink: ReciteSink? = null
+    private var detector: TasmeeAutoDetector? = null
+    private var startJob: Job? = null
+
+    // The session being graded; null while the place is not known.
+    private var sura = 0
+    private var committed: List<TrackedAyah>? = null
+    private var window: TasmeeWindow? = null
+    private var lastResetAyah = 0
+    private var pendingPartial = ""
+    /** Leading characters of this take's text that came before the recitation (detector hand-off). */
+    private var dropPrefix = 0
+    /** What a partial completed, while the take's own final is still to come. */
+    private var finishing: List<TrackedAyah>? = null
+    /** Surah 114 is complete: nothing more to grade. */
+    private var finished = false
+
+    private val settle = Runnable { judge(pendingPartial, isFinal = false, judgeTail = true) }
+    private val finishWait = Runnable { finishing?.let(::complete) }
+
+    override fun prepare(onProgress: (Long, Long) -> Unit, done: (String?) -> Unit) {
+        if (warm == null) warm = newEngine().also { it.prepare() }
+        scope.launch {
+            val ready = withContext(Dispatchers.IO) {
+                TasmeePhonemeSpans.load(ctx) != null && TasmeeAyahLocator.get(ctx) != null
+            }
+            done(if (ready) null else "model-load-failed")
+        }
+    }
+
+    override fun start(hint: Hint?, sink: ReciteSink) {
+        stop()
+        val id = run
+        this.sink = sink
+        val engine = (warm ?: newEngine()).also { warm = null }
+        this.engine = engine
+        detector = newDetector(id, hint?.surah)
+        startJob = scope.launch {
+            val ready = withContext(Dispatchers.IO) {
+                CorpusLastWords.load(ctx)
+                TasmeePhonemeSpans.load(ctx) != null
+            }
+            if (id != run) return@launch
+            if (!ready) return@launch fail("model-load-failed")
+            // A hint outside the span table falls back to finding the place in its surah.
+            if (hint != null) track(hint.surah, hint.ayah, hint.word)
+            engine.start()
+        }
+    }
+
+    override fun stop() {
+        run++
+        startJob?.cancel()
+        startJob = null
+        main.removeCallbacks(settle)
+        main.removeCallbacks(finishWait)
+        detector?.reset()
+        detector = null
+        engine?.release()
+        engine = null
+        sink = null
+        untrack()
+        finished = false
+    }
+
+    override fun release() {
+        stop()
+        warm?.release()
+        warm = null
+        scope.cancel()
+    }
+
+    // ---- engine ---------------------------------------------------------------------------
+
+    private fun newEngine(): TasmeeEngine {
+        var self: TasmeeEngine? = null
+        val created = TasmeeEngine(
+            ctx,
+            onPartial = { if (engine === self) onPartial(it) },
+            onFinal = { if (engine === self) onFinal(it) },
+            onError = { if (engine === self) onEngineError(it) },
+            onListening = {},
+            onLevel = { _, _ -> },
+        )
+        self = created
+        return created
+    }
+
+    private fun onEngineError(reason: String) {
+        val code = when (reason) {
+            "mic-unavailable", "mic-silent" -> "mic-unavailable"
+            "model-load-failed" -> "model-load-failed"
+            else -> "engine-crashed"
+        }
+        Log.w(TAG, "engine error: $reason")
+        fail(code)
+    }
+
+    /** Report [code] and end the run. */
+    private fun fail(code: String) {
+        val to = sink
+        stop()
+        to?.error(code, reciteErrorMessage(code))
+    }
+
+    private fun onPartial(text: String) {
+        if (finished) return
+        if (committed == null) {
+            detector?.onPartial(text)
+            return
+        }
+        if (finishing != null) return
+        val heard = withoutPrefix(text)
+        pendingPartial = heard
+        judge(heard, isFinal = false, judgeTail = false)
+        main.removeCallbacks(settle)
+        if (committed != null && heard.isNotBlank()) main.postDelayed(settle, TasmeeChecker.TAIL_SETTLE_MS)
+    }
+
+    private fun onFinal(text: String) {
+        if (finished) return
+        if (committed == null) {
+            detector?.onFinal(text)
+            return
+        }
+        main.removeCallbacks(settle)
+        pendingPartial = ""
+        val heard = withoutPrefix(text)
+        dropPrefix = 0
+        judge(heard, isFinal = true, judgeTail = true)
+        // The take's final did not complete the session: the partial's verdicts stand.
+        finishing?.let(::complete)
+    }
+
+    /** The take's text from where the recitation began (the detector's hand-off). */
+    private fun withoutPrefix(text: String): String =
+        if (dropPrefix == 0) text else text.filterNot { it.isWhitespace() }.drop(dropPrefix)
+
+    // ---- finding the place ------------------------------------------------------------------
+
+    /** A detector over the whole Qur'an, or over [surah] alone (a quiz hint). */
+    private fun newDetector(id: Int, surah: Int?) = TasmeeAutoDetector(
+        scope,
+        locator = { if (surah == null) TasmeeAyahLocator.get(ctx) else surahLocator(surah) },
+        onHeard = {},
+        onAmbiguous = {},
+        onResult = { if (id == run) onDetected(it) },
+    )
+
+    private fun onDetected(result: TasmeeAyahLocator.Result) {
+        val detector = detector ?: return
+        if (result !is TasmeeAyahLocator.Result.Found) {
+            // GaveUp: nothing is sent; listen afresh, and the app's silence timeout ends a
+            // session where the reciter has stopped.
+            detector.reset()
+            return
+        }
+        val hit = result.hit
+        if (!track(hit.sura, hit.ayah, hit.word)) {
+            detector.reset()
+            return
+        }
+        val handOff = detector.handOff(hit.heardStart)
+        handOff.final?.let { judge(it, isFinal = true, judgeTail = true) }
+        if (committed == null) return
+        dropPrefix = handOff.dropPrefix
+        if (handOff.partial.length > dropPrefix) onPartial(handOff.partial)
+    }
+
+    private val surahLocators = HashMap<Int, TasmeeAyahLocator>()
+
+    /** A locator over one surah. Called off the main thread, by the detector. */
+    private fun surahLocator(surah: Int): TasmeeAyahLocator? {
+        synchronized(surahLocators) {
+            surahLocators[surah]?.let { return it }
+            val table = TasmeePhonemeSpans.load(ctx) ?: return null
+            val rows = ArrayList<TasmeeAyahLocator.Row>()
+            var ayah = 1
+            while (true) {
+                val row = table["$surah:$ayah"] ?: break
+                rows += TasmeeAyahLocator.Row(surah, ayah, row.phonemes, row.cuts)
+                ayah++
+            }
+            if (rows.isEmpty()) return null
+            return TasmeeAyahLocator(rows).also { surahLocators[surah] = it }
+        }
+    }
+
+    // ---- grading ----------------------------------------------------------------------------
+
+    /**
+     * Grade from [word] of [surah]:[ayah] to the end of the surah. False (and nothing
+     * changed) when the span table has no such ayah.
+     */
+    private fun track(surah: Int, ayah: Int, word: Int): Boolean {
+        val table = TasmeePhonemeSpans.load(ctx) ?: return false
+        var last = ayah - 1
+        while (table["$surah:${last + 1}"] != null) last++
+        if (ayah < 1 || last < ayah) return false
+        val lastWords = CorpusLastWords.load(ctx)
+        // The lane reads one thing from a word's text: whether an ayah ends on a ta marbuta.
+        val session = TrackedSession.of(ctx, surah, ayah, last) { a, w ->
+            if (w == (table["$surah:$a"]?.cuts?.size ?: 0) - 1) lastWords["$surah:$a"].orEmpty() else ""
+        }
+        if (session.size == 0) return false
+        val skip = word.coerceIn(0, session[0].words.size)
+        for (w in 0 until skip) session.exclude(WordRef(0, w))
+        if (skip > 0) session.advanceCursorAfter(WordRef(0, skip - 1))
+        untrack()
+        sura = surah
+        committed = session.snapshot()
+        window = TasmeeWindow(surah)
+        return true
+    }
+
+    /** Drop the session (and what the lane carried over from it). */
+    private fun untrack() {
+        main.removeCallbacks(settle)
+        main.removeCallbacks(finishWait)
+        committed = null
+        window = null
+        lastResetAyah = 0
+        pendingPartial = ""
+        dropPrefix = 0
+        finishing = null
+        lane.reset()
+    }
+
+    /** [TasmeeChecker.judge], with the window sent after each grade. */
+    private fun judge(text: String, isFinal: Boolean, judgeTail: Boolean) {
+        val base = committed ?: return
+        val session = TrackedSession(base)
+        if (lane.judge(session, sura, text, isFinal, judgeTail) != TasmeePhonemeLane.Outcome.GRADED) {
+            // A final settles the window even when it changed nothing.
+            if (isFinal) send(base, isFinal = true)
+            return
+        }
+        val now = session.snapshot()
+        val current = session.currentAyahIndex()
+        if (isFinal) committed = now
+        if (!send(now, isFinal)) return
+        if (session.allComplete && !isFinal) {
+            // A madd or ghunnah is measured in finals only: cut the take, and complete on its
+            // final (or after FINISH_WAIT_MS on what this partial graded).
+            if (finishing == null) {
+                engine?.resetStream()
+                main.postDelayed(finishWait, TasmeeChecker.FINISH_WAIT_MS)
+            }
+            finishing = now
+            return
+        }
+        if (session.allComplete) return nextSurah()
+        // A fresh stream per ayah, once, for an ayah the reciter is about to begin.
+        if (current > lastResetAyah && now[current].firstUnjudgedIndex <= 0) {
+            lastResetAyah = current
+            engine?.resetStream()
+        }
+    }
+
+    private fun complete(ayahs: List<TrackedAyah>) {
+        committed = ayahs
+        if (send(ayahs, isFinal = true)) nextSurah()
+    }
+
+    /** The surah is complete: go on to the next one from ayah 1, or stop at the last. */
+    private fun nextSurah() {
+        if (sura < LAST_SURAH && track(sura + 1, 1, 0)) {
+            engine?.resetStream()
+        } else {
+            untrack()
+            finished = true
+        }
+    }
+
+    /**
+     * Send the window for [ayahs]. False when Tasmee lost the reciter: the session is
+     * dropped and the detector looks for the place again.
+     */
+    private fun send(ayahs: List<TrackedAyah>, isFinal: Boolean): Boolean {
+        val window = window ?: return true
+        val update = window.update(ayahs.toTWords(), isFinal)
+        if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
+        if (!update.relocate) return true
+        untrack()
+        detector?.reset()
+        return false
+    }
+
+    private fun List<TrackedAyah>.toTWords(): List<TWord> = flatMap { ayah ->
+        // Excluded words come before where the session started: never heard, never sent.
+        ayah.words.mapIndexedNotNull { i, word ->
+            if (word.excluded) null else TWord(ayah.ayahNumber, i, word.status.toTStatus(), word.spokenText)
+        }
+    }
+
+    private fun WordMatchStatus.toTStatus(): TStatus = when (this) {
+        WordMatchStatus.PENDING -> TStatus.PENDING
+        WordMatchStatus.CURRENT -> TStatus.CURRENT
+        WordMatchStatus.CORRECT -> TStatus.CORRECT
+        WordMatchStatus.HARAKAT -> TStatus.HARAKAT
+        WordMatchStatus.WRONG -> TStatus.WRONG
+    }
+
+    private companion object {
+        const val TAG = "TasmeeBackend"
+        const val LAST_SURAH = 114
+    }
+}
+
+/**
+ * The last word of every ayah in the app's own Tanzil text (the web bundle's
+ * data/quran-text.json, under assets/public). Tasmee's lane needs it to know an ayah that
+ * ends on a ta marbuta, which a reciter stops on with a ha. Empty when it cannot be read.
+ */
+private object CorpusLastWords {
+    private const val ASSET = "public/data/quran-text.json"
+
+    @Volatile
+    private var words: Map<String, String>? = null
+
+    /** Call off the main thread the first time: ~1.7 MB of JSON. */
+    fun load(context: Context): Map<String, String> = words ?: synchronized(this) {
+        words ?: runCatching { parse(context) }
+            .onFailure { Log.w("TasmeeBackend", "Quran text unreadable", it) }
+            .getOrDefault(emptyMap())
+            .also { words = it }
+    }
+
+    private fun parse(context: Context): Map<String, String> {
+        val json = context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) }
+        val verses = JSONObject(json).getJSONArray("verses")
+        val out = HashMap<String, String>(verses.length() * 2)
+        for (i in 0 until verses.length()) {
+            val verse = verses.getJSONObject(i)
+            // The last token with an Arabic letter: a sajdah sign can follow the last word.
+            val last = verse.getString("text").split(Regex("\\s+"))
+                .lastOrNull { token -> token.any { it in 'ء'..'ي' } } ?: continue
+            out["${verse.getInt("sura")}:${verse.getInt("aya")}"] = last
+        }
+        return out
+    }
+}
