@@ -73,7 +73,7 @@
   <body>
     <h1>Privacy Policy</h1>
     <p class="updated">
-      <strong>Last updated:</strong> 19 December 2026 &nbsp;·&nbsp;
+      <strong>Last updated:</strong> 23 December 2026 &nbsp;·&nbsp;
       <strong>Effective:</strong> 29 October 2026
     </p>
 
@@ -84,14 +84,15 @@
     </p>
 
     <p>
-      No account is required for the free app, and it needs no permissions for
-      Quran reading, memorisation, or quizzes. Signing in with Google or Apple
-      is optional, and is needed only to subscribe to Rafeeq Pro (sections 4
-      and 7). Two optional features ask for a permission and can send limited
-      data off your device: Recite Mode (microphone) and prayer times / qibla
-      (approximate location). Recite Mode is part of the optional Rafeeq Pro
-      subscription, which involves the purchase and account data described in
-      sections 4 and 7. All of these are described below.
+      The App is free: there is no subscription and nothing to buy. No account
+      is required, and no permissions are needed for Quran reading,
+      memorisation, or quizzes. Signing in with Google or Apple is optional and
+      only turns on sync between your phones (section 7). Two optional features
+      ask for a permission: Recite Mode (microphone), which works on your phone
+      and sends no audio, and prayer times / qibla (approximate location),
+      which can send approximate coordinates to look up a place name. All of
+      these are described below. Older versions of the App worked differently;
+      section 4 covers them.
     </p>
 
     <div class="callout">
@@ -109,9 +110,10 @@
     <h2>1. Data stored on your device</h2>
     <p>
       The following are stored locally on your device and are not transmitted to
-      us or to anyone else, except that if you are a signed-in Rafeeq Pro
-      subscriber, a copy of your notes, bookmarks, memorisation progress and
-      settings is also kept in your account (section 7):
+      us or to anyone else, except that if you sign in, a copy of your notes,
+      bookmarks, memorisation progress, worship tracker entries, favourite
+      azkar, saved quiz range sets and settings is also kept in your account
+      (section 7):
     </p>
     <ul>
       <li>App preferences (language, night mode, mushaf style, font size)</li>
@@ -133,47 +135,39 @@
     </ul>
     <p>
       Uninstalling the App, or clearing its storage from Android settings,
-      removes all of this permanently.
+      removes all of this from the phone permanently. If you signed in, the copy
+      in your account stays until you delete the account.
     </p>
 
     <h2>2. Recite Mode and your microphone</h2>
     <div class="callout">
-      <strong>Recite Mode sends your voice to a third party.</strong> This is the
-      only feature that transmits audio, it is never on by default, and it runs
-      only while you are actively using it.
+      <strong>Your voice stays on your phone.</strong> Recite Mode recognises
+      your recitation on the phone itself and sends no audio anywhere. It is
+      never on by default, and it runs only while you are actively using it.
     </div>
     <p>
-      Recite Mode listens to your recitation and follows along with the text. To
-      turn speech into text, the App streams your microphone audio in real time
-      to the speech-recognition provider you choose in Settings: either
-      <a href="https://deepgram.com/privacy" target="_blank" rel="noopener"
-        >Deepgram</a
-      >
-      (the default) or
-      <a href="https://soniox.com/policies/privacy-policy" target="_blank" rel="noopener"
-        >Soniox</a
-      >. Both are based in the United States. Only the provider you selected
-      receives audio.
+      Recite Mode listens to your recitation and follows along with the text.
+      The speech recognition is done by a model called Tasmee, which is built
+      into the App and needs no internet connection.
     </p>
     <ul>
       <li>
-        Audio is streamed live for transcription only. The App does not record
-        your voice to a file, does not keep the audio, and does not send it
-        anywhere else.
+        Audio is processed on the phone as you recite. The App does not record
+        your voice to a file, does not keep the audio, and does not send it to
+        us or to anyone else.
       </li>
       <li>
-        The transcribed text is used only to match your recitation against the
+        What the model hears is used only to match your recitation against the
         verse on screen, and is discarded when the session ends.
       </li>
       <li>
-        Android asks for microphone permission the first time you use Recite
+        Your phone asks for microphone permission the first time you use Recite
         Mode. If you decline, the rest of the App works normally.
       </li>
+      <li>We do not use your recitation to train any model.</li>
       <li>
-        The provider processes the audio under its own privacy policy. Soniox
-        states that real-time requests are processed transiently and not
-        stored; Deepgram applies its own retention settings. We do not use
-        your recitation to train any model.
+        Older versions of the App send audio to an online speech service while
+        Recite Mode is running. See section 4.
       </li>
     </ul>
 
@@ -220,40 +214,46 @@
       </li>
     </ul>
 
-    <h2>4. Rafeeq Pro subscription</h2>
+    <h2>4. Older versions of the App</h2>
     <p>
-      Recite Mode is offered as an optional paid subscription, Rafeeq Pro. The
-      rest of the App stays free and works without it. Subscriptions are
-      bought through Google Play (or the App Store on iPhone) and managed for
-      us by
-      <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener"
-        >RevenueCat</a
-      >, a subscription service based in the United States.
+      Older versions offered a paid subscription, Rafeeq Pro, and used an online
+      speech service for Recite Mode. The current version has neither. You have
+      an older version if Recite Mode asks you to subscribe or needs an internet
+      connection, or if My Account shows a <strong>Subscription</strong>
+      section. Until you update, the following applies to you:
     </p>
     <ul>
       <li>
-        <strong>Linked to your account.</strong> Rafeeq Pro belongs to your
-        Rafeeq account (section 7). When you are signed in, RevenueCat
-        identifies you by your Rafeeq account ID, so the subscription follows
-        the account to a new phone. Before you sign in, RevenueCat gives the
-        installation a random anonymous ID instead, which is not linked to your
-        name or email address. Either ID is shown as your <em>Support ID</em>
-        in Account → Subscription, so you can quote it if you contact us about
-        a purchase.
+        <strong>Recite Mode audio.</strong> While Recite Mode is running, your
+        microphone audio is streamed live to a speech-recognition provider in
+        the United States:
+        <a href="https://soniox.com/policies/privacy-policy" target="_blank" rel="noopener"
+          >Soniox</a
+        >, or in the oldest versions
+        <a href="https://deepgram.com/privacy" target="_blank" rel="noopener"
+          >Deepgram</a
+        >. It is used for transcription only. The App does not record or keep
+        it, and it is sent under a short-lived token that carries no account ID.
+        The provider processes it under its own privacy policy. Soniox states
+        that real-time requests are processed transiently and not stored;
+        Deepgram applies its own retention settings.
       </li>
       <li>
-        <strong>Purchase records.</strong> RevenueCat receives the store's
-        purchase details — which plan, its price and currency, purchase and
-        renewal dates, and the store's purchase token — together with your
-        account ID (or the anonymous ID) and basic device information (device type and operating
-        system). It uses them to confirm that a subscription is active, to
-        restore it on a new phone, and to show it in the subscription
-        management screen.
+        <strong>Purchase records.</strong> Subscriptions are bought through
+        Google Play (or the App Store on iPhone) and managed for us by
+        <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener"
+          >RevenueCat</a
+        >, a subscription service based in the United States. RevenueCat receives
+        the store's purchase details (plan, price and currency, purchase and
+        renewal dates, and the store's purchase token), your Rafeeq account ID
+        or, before you sign in, a random anonymous ID, and your device type and
+        operating system. That ID is shown as your <em>Support ID</em> in
+        Account → Subscription.
       </li>
       <li>
-        <strong>Paywall views.</strong> RevenueCat records when the
-        subscription screen is shown or closed, so we can see whether it is
-        clear. These records carry only that ID.
+        <strong>Subscription screen views.</strong> RevenueCat records when the
+        subscription screen is shown or closed. These records carry only that
+        ID.
       </li>
       <li>
         <strong>Payments.</strong> Google Play (or Apple) takes the payment
@@ -262,18 +262,22 @@
       </li>
       <li>
         <strong>Subscription check.</strong> When you start Recite Mode, the App
-        sends your sign-in token to our token broker, which verifies it with
-        Supabase's public signing keys and asks RevenueCat whether that
-        account's subscription is active before issuing a speech token. The
-        answer may be remembered for a few minutes; nothing else is stored.
+        sends your sign-in token to our token broker, which verifies it and asks
+        RevenueCat whether that account's subscription is active. The answer may
+        be remembered for a few minutes; nothing else is stored.
       </li>
       <li>
-        <strong>Restoring on a new phone.</strong> Sign in to the same Rafeeq
-        account and your subscription is there. "Restore purchases" asks the
-        store which subscriptions belong to the store account signed in on the
-        device, and links them to your account.
+        <strong>Sync.</strong> Only signed-in Rafeeq Pro subscribers sync. For
+        everyone else, notes and progress stay on the phone.
       </li>
     </ul>
+    <p>
+      Once you update, the App no longer contacts Soniox, Deepgram, or
+      RevenueCat. A purchase record made earlier stays with RevenueCat until you
+      delete your account or ask us to delete it (section 13). Updating does not
+      cancel a store subscription; if you still have one, cancel it in Google
+      Play or the App Store.
+    </p>
 
     <h2>5. Religious information and your consent</h2>
     <p>
@@ -284,31 +288,36 @@
     </p>
     <ul>
       <li>
-        <strong>Nothing sensitive is processed by default.</strong> Reading,
+        <strong>Nothing sensitive leaves your phone by default.</strong> Reading,
         memorisation, quiz, azkar, and worship tracker activity (including the
-        prayers and fasts you record) stay on your device unless you are a
-        signed-in Rafeeq Pro subscriber, in which case a copy is kept in your
-        account so your phones stay in step (section 7). For everyone else
-        nothing leaves the device, so there is no collection to consent to.
+        prayers and fasts you record) stay on your device unless you sign in, in
+        which case a copy is kept in your account so your phones stay in step
+        (section 7). If you do not sign in, nothing leaves the device, so there
+        is no collection to consent to.
       </li>
       <li>
-        <strong>Recite Mode is strictly opt-in.</strong> It is the only feature
-        that transmits anything derived from your religious practice. It
-        transmits only while you deliberately start a session, and it requires
-        two separate affirmative acts: you must open Recite Mode yourself, and
-        you must grant the Android microphone permission. Declining either one
-        leaves every other part of the App fully usable.
+        <strong>Signing in is your choice.</strong> You can stop syncing at any
+        time by signing out, and remove the synced copy by deleting your
+        account.
       </li>
       <li>
-        You can withdraw that consent at any time by revoking the microphone
-        permission in Android Settings → Apps → Rafeeq → Permissions, or simply
-        by not using Recite Mode. Withdrawal takes effect immediately; because
-        no audio is retained, there is nothing left to delete.
+        <strong>Recite Mode is strictly opt-in.</strong> It listens only while
+        you deliberately run a session, and it requires two separate affirmative
+        acts: you must open Recite Mode yourself, and you must grant the
+        microphone permission. Declining either one leaves every other part of
+        the App fully usable. Your recitation is not sent anywhere, except in
+        older versions (section 4).
       </li>
       <li>
-        A Rafeeq Pro purchase record shows only that a subscription was bought
-        and when. It contains nothing about what you recite, read, or
-        memorise, and your account holds nothing of that either.
+        You can withdraw the microphone permission at any time in your phone's
+        settings, or simply not use Recite Mode. Withdrawal takes effect
+        immediately; because no audio is retained, there is nothing left to
+        delete.
+      </li>
+      <li>
+        A purchase record from an older version shows only that a subscription
+        was bought and when. It contains nothing about what you recite, read, or
+        memorise.
       </li>
     </ul>
 
@@ -325,11 +334,9 @@
 
     <h2>7. Accounts and sign-in</h2>
     <p>
-      <strong>No account is required for the free app.</strong> Reading,
-      memorisation, quizzes, prayer times, and everything else except Rafeeq
-      Pro work without signing in. A Rafeeq account is needed only to
-      subscribe to Rafeeq Pro, so that the subscription belongs to you rather
-      than to one phone.
+      <strong>No account is required.</strong> Every feature of the App works
+      without signing in, except sync. A Rafeeq account does one thing: it keeps
+      your data in step between your phones.
     </p>
     <ul>
       <li>
@@ -344,33 +351,31 @@
         name from your sign-in provider, and the sign-in method. On iPhone,
         when you sign in with Apple, we also keep the token Apple issues for
         the app, only so that it can be revoked if you delete your account.
-        If you are not a Rafeeq Pro subscriber, your notes, bookmarks, and
-        other personal data are not part of your account; they stay on your
-        device (section 1). Rafeeq Pro subscribers also have synced data,
-        described next.
+        We also hold the synced data described next.
       </li>
       <li>
-        <strong>What syncs (Rafeeq Pro only).</strong> While you are signed in
-        and subscribed to Rafeeq Pro, the App keeps a copy of the following in
-        your account: notes; bookmarks; hidden verses; memorisation (Hifz)
-        plans, progress, session counts, streak days, and freezes; recitation
-        history; worship tracker entries and settings; favourite azkar; saved
-        quiz range sets; and settings such as theme, language, your last page,
-        and recent searches. It does not include your subscription, your location,
-        downloaded tafsirs or audio, cached Quran content, or the App's own
-        bookkeeping. It is sent over an encrypted connection, only for the App
-        to restore and combine your data across your phones, and used for
-        nothing else.
+        <strong>What syncs.</strong> While you are signed in, the App keeps a
+        copy of the following in your account: notes; bookmarks; hidden verses;
+        memorisation (Hifz) plans, progress, session counts, streak days, and
+        freezes; the history of recitations you listened to; worship tracker
+        entries and settings; favourite azkar; saved quiz range sets; and
+        settings such as theme, language, your last page, and recent searches.
+        It does not include your recitation audio, your location, downloaded
+        tafsirs or audio, cached Quran content, or the App's own bookkeeping. It
+        is sent over an encrypted connection, only for the App to restore and
+        combine your data across your phones, and used for nothing else.
       </li>
       <li>
-        <strong>Who syncs.</strong> Only signed-in Rafeeq Pro subscribers.
-        Without a subscription, or when signed out, nothing is synced.
+        <strong>Who syncs.</strong> Anyone who is signed in; it is free. When you
+        are signed out, nothing is synced.
       </li>
       <li>
         <strong>How phones are combined.</strong> When you sign in on a new
         phone, the data on the phone and the data in your account are combined;
         if the same item was changed on two phones, the most recent edit wins;
-        and the first sync deletes nothing.
+        and the first sync deletes nothing. If the phone holds another account's
+        data, the App first asks whether to add it to your account or remove it
+        from the phone, and nothing syncs until you choose.
       </li>
       <li>
         <strong>Where it is held.</strong> Accounts are run by
@@ -380,9 +385,9 @@
       </li>
       <li>
         <strong>How long.</strong> Until you delete your account. Signing out
-        does not delete it. If your Rafeeq Pro subscription ends, syncing
-        stops but the synced data stays in your account until you delete your
-        account.
+        stops syncing but does not delete the account or the data in it. This
+        includes anything you synced as a Rafeeq Pro subscriber in an older
+        version.
       </li>
       <li>
         <strong>Deleting it.</strong> In the App, Account → Delete account, or
@@ -394,10 +399,10 @@
     <h2>8. Third parties the App connects to</h2>
     <p>
       These are every external service the App contacts, what each one is for,
-      and what it receives. Each operates under its own privacy policy, linked
-      below. Apart from Supabase, which holds the synced data described in
-      section 7 for Rafeeq Pro subscribers, none of them is given access to
-      your notes, bookmarks, or memorisation data.
+      and what it receives. Each operates under its own terms and policies,
+      linked below. Apart from Supabase, which holds the synced data described in
+      section 7 if you sign in, none of them is given access to your notes,
+      bookmarks, or memorisation data.
     </p>
     <table>
       <thead>
@@ -434,44 +439,12 @@
           </td>
           <td>
             Hosts our token broker, a small service that holds our API
-            credentials so they are never shipped inside the App, and checks
-            the Rafeeq Pro subscription before Recite Mode starts
+            credentials so they are never shipped inside the App
           </td>
           <td>
             Standard connection metadata such as your IP address, as with any
-            web request, and your sign-in token when Recite Mode starts. No
-            content of yours passes through it.
-          </td>
-        </tr>
-        <tr>
-          <td>
-            <a href="https://deepgram.com/privacy" target="_blank" rel="noopener"
-              >Deepgram</a
-            >
-          </td>
-          <td>Speech recognition for Recite Mode (default engine)</td>
-          <td>Live microphone audio, only while Recite Mode is running</td>
-        </tr>
-        <tr>
-          <td>
-            <a href="https://soniox.com/policies/privacy-policy" target="_blank" rel="noopener"
-              >Soniox</a
-            >
-          </td>
-          <td>Speech recognition for Recite Mode, if you select it in Settings</td>
-          <td>Live microphone audio, only while Recite Mode is running</td>
-        </tr>
-        <tr>
-          <td>
-            <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener"
-              >RevenueCat</a
-            >
-          </td>
-          <td>Rafeeq Pro subscription status, restore, and management</td>
-          <td>
-            Your account ID (or the anonymous ID before you sign in), store
-            purchase details, paywall views, and device type and operating
-            system
+            web request. No content of yours passes through it. Older versions
+            also send your sign-in token when Recite Mode starts (section 4).
           </td>
         </tr>
         <tr>
@@ -480,10 +453,10 @@
               >Supabase</a
             >
           </td>
-          <td>Rafeeq accounts and sign-in</td>
+          <td>Rafeeq accounts, sign-in, and sync</td>
           <td>
-            Your account ID, email address, and name, and the sign-in method.
-            Only if you sign in.
+            Your account ID, email address, and name, the sign-in method, and
+            the synced data listed in section 7. Only if you sign in.
           </td>
         </tr>
         <tr>
@@ -504,14 +477,15 @@
         </tr>
         <tr>
           <td>
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
-              >Google Play</a
+            <a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener"
+              >RevenueCat</a
             >
           </td>
-          <td>Taking payment for Rafeeq Pro</td>
+          <td>Deleting purchase records left from older versions</td>
           <td>
-            Your purchase, under your Google account and Google's own terms —
-            only if you subscribe
+            Your account ID, sent by our server when you delete your account, so
+            that any purchase record under it is deleted too. Older versions
+            also send it the data described in section 4.
           </td>
         </tr>
         <tr>
@@ -522,6 +496,40 @@
           </td>
           <td>Mushaf fonts</td>
           <td>Nothing beyond a standard web request</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener"
+              >Google Fonts</a
+            >
+            and
+            <a href="https://unpkg.com/" target="_blank" rel="noopener"
+              >unpkg</a
+            >
+          </td>
+          <td>Arabic interface fonts and interface components</td>
+          <td>Nothing beyond a standard web request</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://quranicaudio.com/" target="_blank" rel="noopener"
+              >QuranicAudio</a
+            >
+          </td>
+          <td>Recitation audio for some reciters</td>
+          <td>Which verses are played or downloaded</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://soniox.com/policies/privacy-policy" target="_blank" rel="noopener"
+              >Soniox</a
+            >,
+            <a href="https://deepgram.com/privacy" target="_blank" rel="noopener"
+              >Deepgram</a
+            >, and store payments
+          </td>
+          <td>Older versions only: Recite Mode and Rafeeq Pro</td>
+          <td>See section 4. The current version sends them nothing.</td>
         </tr>
         <tr>
           <td>
@@ -538,21 +546,26 @@
         </tr>
       </tbody>
     </table>
-    <p>All connections use encrypted transport (HTTPS/WSS).</p>
+    <p>
+      All connections use encrypted transport (HTTPS, and WSS for the audio
+      stream in older versions).
+    </p>
 
     <h2>9. International data transfers</h2>
     <p>
-      Deepgram, Soniox, RevenueCat, and Cloudflare are based in the United
-      States, and Cloudflare serves requests from data centres worldwide, so if
-      you use Recite Mode outside the US your audio is processed there, and a
-      Rafeeq Pro purchase record is held there. Your Rafeeq account, if you
-      create one, and the data synced to it for Rafeeq Pro subscribers, is held by
-      Supabase in its London, United Kingdom region. The safeguards
-      that apply to audio:
-      audio travels only over an encrypted connection (WSS), is transcribed in
-      the moment and never stored by us, is not linked to your account (it is
-      sent under a short-lived token and carries no account ID), and reaches
-      no third party beyond the transcription provider itself.
+      Recite Mode audio is not transferred anywhere, because it is processed on
+      your phone. Your Rafeeq account and the data synced to it, if you sign in,
+      are held by Supabase in its London, United Kingdom region. Cloudflare is
+      based in the United States and serves requests from data centres
+      worldwide.
+    </p>
+    <p>
+      In older versions (section 4), Recite Mode audio is processed in the United
+      States by Soniox or Deepgram, and purchase records are held there by
+      RevenueCat. The safeguards that apply to that audio: it travels only over
+      an encrypted connection (WSS), is transcribed in the moment and never
+      stored by us, is not linked to your account, and reaches no third party
+      beyond the transcription provider itself.
     </p>
     <p>
       The place-name lookup described in section 3 is handled by your
@@ -565,10 +578,11 @@
     <ul>
       <li>No advertising, and no advertising identifiers</li>
       <li>
-        No analytics or behavioural tracking SDKs. RevenueCat's records of
-        subscription-screen views (section 4) are the only usage records
+        No analytics or behavioural tracking SDKs. Older versions record views
+        of the subscription screen (section 4) and nothing else
       </li>
       <li>No selling or sharing of personal data</li>
+      <li>No sending of your voice (older versions: see section 4)</li>
       <li>
         No access to your precise location, and no location tracking in the
         background: approximate location is used only for prayer times and
@@ -581,8 +595,8 @@
     <p>The measures protecting the small amount of data that moves at all:</p>
     <ul>
       <li>
-        <strong>In transit:</strong> every connection uses TLS (HTTPS for API
-        and font requests, WSS for the Recite Mode audio stream). The App makes
+        <strong>In transit:</strong> every connection uses TLS (HTTPS, and
+        WSS for the Recite Mode audio stream in older versions). The App makes
         no unencrypted network calls.
       </li>
       <li>
@@ -590,22 +604,22 @@
         Quran content are held in the App's private storage area, which Android
         isolates from other apps and encrypts at the OS level on any device with
         device encryption enabled. The only user data we hold on a server is
-        your Rafeeq account (section 7), if you create one, plus the synced
-        data of Rafeeq Pro subscribers, which is held by
-        Supabase, accessible only to us and our hosting provider (Supabase), and encrypted in transit.
+        your Rafeeq account and its synced data (section 7), if you sign in. It
+        is held by Supabase, accessible only to us and our hosting provider
+        (Supabase), and encrypted in transit.
       </li>
       <li>
         <strong>Credentials:</strong> API keys and secrets are never bundled
         into the App package. They are held as encrypted secrets in the token
-        broker, which returns only short-lived tokens — the Recite Mode token
-        expires in about a minute. Secrets are rotated whenever a compromise is
+        broker, which returns only short-lived tokens. Secrets are rotated whenever a compromise is
         suspected and can be revoked immediately at the provider.
       </li>
       <li>
         <strong>Access control:</strong> the token broker exposes only the
         endpoints the App needs, and requests the minimum API scope required to
-        read Quran content — no broader permission is requested or held. Its
-        RevenueCat key is a server-side secret and never leaves the broker.
+        read Quran content — no broader permission is requested or held. Our
+        RevenueCat key, used for older versions and for account deletion, is a
+        server-side secret and is never in the App.
       </li>
       <li>
         <strong>Breach reporting:</strong> any actual or suspected unauthorised
@@ -617,9 +631,9 @@
 
     <h2>12. Backing up your data</h2>
     <p>
-      Unless you are a Rafeeq Pro subscriber with sync (section 7), your notes
-      and progress are not stored in your account, so the App gives you a file
-      for backing them up. In
+      If you do not sign in, your notes and progress are kept only on your
+      phone, so the App gives you a file for backing them up. You can use it
+      when signed in too. In
       <strong>Account → Backup</strong>, "Export My Data" writes your data
       to a JSON file you control; "Restore From File"
       loads it back on another device. The file stays wherever you save it — the
@@ -629,9 +643,7 @@
       The backup file includes your notes, bookmarks, memorisation progress,
       streaks, preferences, worship tracker entries, favourite azkar, and saved
       quiz range sets. It does not include your saved location, which the App
-      simply asks for again on the new device, or your Rafeeq Pro
-      subscription, which comes back when you sign in to your account on the
-      new device (or with "Restore purchases").
+      simply asks for again on the new device.
     </p>
     <p>
       If you restore a backup on a phone that syncs, it adds to and overwrites
@@ -644,7 +656,7 @@
       <strong>Access and correction.</strong> Everything the App holds about you
       is on your device and directly visible in the App — your notes, bookmarks,
       memorisation progress, and streaks can be read, edited, or removed
-      individually at any time in the App itself. For Rafeeq Pro subscribers,
+      individually at any time in the App itself. If you are signed in,
       edits and removals sync to your account. "Export My Data" in
       <strong>Account → Backup</strong> gives you the whole set as a portable
       file.
@@ -653,9 +665,9 @@
       <strong>Deletion.</strong> Uninstall the App, or clear its storage from
       Android Settings → Apps → Rafeeq → Storage. Deletion is immediate and
       permanent — for the data held on your device there is no server-side
-      copy and no request to send us. If you synced it as a Rafeeq Pro
-      subscriber, uninstalling does not remove the copy in your account; delete
-      your account to remove it. If you want to keep your notes and streaks first,
+      copy and no request to send us. If you signed in,
+      uninstalling does not remove the copy in your account; delete your account
+      to remove it. If you want to keep your notes and streaks first,
       export them from <strong>Account → Backup</strong> before uninstalling.
     </p>
     <p>
@@ -666,31 +678,32 @@
       address on the account and we will delete it within 30 days. Deleting it
       permanently removes your account (including your email address and name),
       everything synced to it (notes, bookmarks, memorisation progress, worship
-      tracker, and settings), and your RevenueCat subscription record, and, on iPhone, revokes the
-      app's Sign in with Apple grant. If you signed in with Apple through the
+      tracker, and settings), and any purchase record RevenueCat holds for it from
+      an older version, and, on iPhone, revokes the app's Sign in with Apple
+      grant. If you signed in with Apple through the
       Android app, we hold no Apple token for you; you can remove Rafeeq from
       your Apple ID settings (Sign in with Apple) yourself. Full steps are on
       the <a href="delete-account.html">account deletion page</a>.
     </p>
     <p>
-      <strong>Subscription records.</strong> If you bought Rafeeq Pro, the
-      purchase record is held by RevenueCat and by the store, so uninstalling
-      does not remove it. Deleting your account deletes the RevenueCat record.
-      If you never created an account, email us your Support ID
-      (Account → Subscription) and we will delete it within 30 days. Cancel
-      the subscription in Google Play (or the App Store) first — deleting
-      your account or the record does not cancel it or stop billing. The store
-      keeps its own record of the purchase under its privacy policy.
+      <strong>Purchase records from older versions.</strong> If you bought
+      Rafeeq Pro in an older version, the purchase record is held by RevenueCat
+      and by the store, so uninstalling does not remove it. Deleting your account
+      deletes the RevenueCat record. If you never created an account, email us
+      and we will delete it within 30 days; include your Support ID if your
+      version still shows it (Account → Subscription). Deleting your account or
+      the record does not cancel a subscription or stop billing, so cancel it in
+      Google Play (or the App Store) first. The store keeps its own record of the
+      purchase under its privacy policy.
     </p>
     <div class="callout">
       <strong>Quran Foundation accounts.</strong> Rafeeq does not use Quran
       Foundation user accounts and requests no OAuth permission from you, so
       there is no Quran Foundation authorisation to revoke. Your notes,
-      bookmarks, and other content are not held on any server unless you are a
-      Rafeeq Pro subscriber with sync, in which case they are removed with your
-      account. Apart from your Rafeeq account, its synced data and your
-      subscription record described above, there is nothing else for us to
-      delete on request.
+      bookmarks, and other content are not held on any server unless you sign in,
+      in which case they are removed with your account. Apart from your Rafeeq
+      account, its synced data and any purchase record from an older version,
+      described above, there is nothing else for us to delete on request.
     </div>
 
     <h2>14. Children's privacy</h2>
@@ -698,9 +711,10 @@
       The App is suitable for all ages and does not knowingly collect personal
       information from children under 13. Recite Mode requires microphone
       permission, and prayer times require location permission. On most
-      devices, the device owner has to grant these. Rafeeq Pro can only be
-      bought through the store account on the device, so purchases follow the
-      store's own parental controls.
+      devices, the device owner has to grant these. There is nothing to buy in
+      the App. In older versions, Rafeeq Pro can only be bought through the store
+      account on the device, so purchases follow the store's own parental
+      controls.
     </p>
 
     <h2>15. Changes to this policy</h2>
