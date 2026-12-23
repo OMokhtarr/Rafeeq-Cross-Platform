@@ -34,6 +34,10 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
       turning it off would let anyone run up its cost. Keep the RevenueCat
       project and its secret key too: the `delete-account` function stops with
       an error without them. Take that step out of the function first.
+- [ ] **Two accounts on one phone.** Sign in with one Google account, add a
+      note and wait for "Synced", sign out, then sign in with another. The app
+      must ask what to do with the phone's data before anything syncs. Try
+      both answers, and check the first account still has its note.
 - [ ] **iPhone recite.** iOS has no on-device engine, so recite says speech
       recognition is not available there. Port Tasmee, or hide recite on iOS,
       before the first iPhone release.

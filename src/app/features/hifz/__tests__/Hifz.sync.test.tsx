@@ -24,6 +24,7 @@ jest.mock("../../../core/services/sync/sync-remote", () => ({
   ...jest.requireActual("../../../core/services/sync/sync-remote"),
   pullSince: jest.fn(),
   push: jest.fn(),
+  assertSession: jest.fn(),
 }));
 jest.mock("../../../core/services/auth/supabase.client", () => ({ getSupabase: () => null }));
 jest.mock("@capacitor/preferences", () => ({ Preferences: { get: jest.fn(), set: jest.fn() } }));

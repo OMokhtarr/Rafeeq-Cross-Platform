@@ -75,6 +75,7 @@ import {
 import { SyncProvider } from "./app/core/context/SyncContext";
 import { installWriteHook } from "./app/core/services/sync/local-changes";
 import SignInSheet from "./app/features/account/SignInSheet";
+import PhoneDataSheet from "./app/features/account/PhoneDataSheet";
 
 // `hardwareBackButton: false` is load-bearing, not cosmetic.
 //
@@ -352,6 +353,7 @@ const App: React.FC = () => {
                       <UpdateNote />
                     </TourProvider>
                     <SignInSheet />
+                    <PhoneDataSheet />
                   </IonReactRouter>
                 </IonApp>
               </SyncProvider>

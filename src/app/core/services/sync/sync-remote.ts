@@ -56,6 +56,18 @@ function requireClient() {
   return client;
 }
 
+/**
+ * Throws when the session now belongs to another account. Requests carry the
+ * session of the moment they are sent, so a run that outlives a change of
+ * account would otherwise read or write the new person's rows. No session
+ * passes: the server refuses those requests itself.
+ */
+export async function assertSession(userId: string): Promise<void> {
+  const { data } = await requireClient().auth.getSession();
+  const current = data.session?.user.id;
+  if (current && current !== userId) throw new SyncError("The signed-in account changed during sync");
+}
+
 /** Awaits one client call; only a TypeError thrown by the call itself means offline. */
 async function callClient(call: () => PromiseLike<unknown>): Promise<RemoteResult> {
   try {
@@ -188,11 +200,12 @@ async function pushChunk(
   return { stored: ((data ?? []) as SyncRow[]).map(toSyncRow), error: null };
 }
 
-/** Pushes local rows through `sync_push`; returns the rows the server stored. */
-export async function push(rows: SyncRow[]): Promise<SyncRow[]> {
+/** Pushes `userId`'s local rows through `sync_push`; returns the rows the server stored. */
+export async function push(rows: SyncRow[], userId: string): Promise<SyncRow[]> {
   const client = requireClient();
   const stored: SyncRow[] = [];
   for (const chunk of toChunks(rows.filter(isPushable))) {
+    await assertSession(userId);
     const result = await pushChunk(client, chunk);
     if (!result.error) {
       stored.push(...result.stored);
@@ -203,6 +216,7 @@ export async function push(rows: SyncRow[]): Promise<SyncRow[]> {
     }
     // One bad row rolls back the whole chunk: find the poison item(s).
     for (const item of chunk) {
+      await assertSession(userId);
       const single = await pushChunk(client, [item]);
       if (!single.error) {
         stored.push(...single.stored);

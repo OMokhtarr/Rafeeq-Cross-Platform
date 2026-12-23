@@ -2,7 +2,14 @@ import React, { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { App as CapApp } from "@capacitor/app";
 import { SyncProvider, useSync } from "../SyncContext";
-import { getLastSyncedAt, resetSyncState, syncNow } from "../../services/sync/sync.service";
+import {
+  addPhoneDataToAccount,
+  getLastSyncedAt,
+  mustChoose,
+  replaceWithAccountData,
+  resetSyncState,
+  syncNow,
+} from "../../services/sync/sync.service";
 import { onLocalChange } from "../../services/sync/local-changes";
 
 jest.mock("@capacitor/app", () => ({ App: { addListener: jest.fn() } }));
@@ -10,6 +17,9 @@ jest.mock("../../services/sync/sync.service", () => ({
   syncNow: jest.fn(),
   resetSyncState: jest.fn(),
   getLastSyncedAt: jest.fn(),
+  mustChoose: jest.fn(),
+  addPhoneDataToAccount: jest.fn(),
+  replaceWithAccountData: jest.fn(),
 }));
 const mockAuth: { current: { enabled: boolean; user: { id: string } | null } } = {
   current: { enabled: true, user: { id: "u1" } },
@@ -211,5 +221,71 @@ describe("SyncProvider", () => {
     await act(async () => finishFirst({ status: "synced", appliedCollections: [] }));
     await flush();
     expect(sync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("another account's data on the phone", () => {
+  beforeEach(() => {
+    sync.mockResolvedValue({ status: "choose" });
+    (mustChoose as jest.Mock).mockReturnValue(true);
+  });
+
+  it("asks once, and later triggers don't bring a closed question back", async () => {
+    await render();
+    await flush();
+    expect(latest.status).toBe("choose");
+    expect(latest.choiceOpen).toBe(true);
+
+    await act(async () => latest.closeChoice());
+    await act(async () => resume());
+    await flush();
+    expect(latest.choiceOpen).toBe(false);
+    expect(latest.status).toBe("choose");
+
+    await act(async () => latest.openChoice());
+    expect(latest.choiceOpen).toBe(true);
+  });
+
+  it("closes on sign-out and asks again on the next sign-in", async () => {
+    await render();
+    await flush();
+    mockAuth.current = { enabled: true, user: null };
+    await render();
+    expect(latest.choiceOpen).toBe(false);
+    mockAuth.current = { enabled: true, user: { id: "u1" } };
+    await render();
+    await flush();
+    expect(latest.choiceOpen).toBe(true);
+  });
+
+  it.each([
+    ["add", addPhoneDataToAccount],
+    ["replace", replaceWithAccountData],
+  ] as const)("%s runs its action for the signed-in account and closes the question", async (choice, action) => {
+    await render();
+    await flush();
+    (action as jest.Mock).mockResolvedValue({ status: "synced", appliedCollections: [] });
+    (mustChoose as jest.Mock).mockReturnValue(false);
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await latest.choosePhoneData(choice);
+    });
+    expect(ok).toBe(true);
+    expect(action).toHaveBeenCalledWith("u1");
+    expect(latest.choiceOpen).toBe(false);
+    expect(latest.status).toBe("synced");
+  });
+
+  it("keeps the question open when the answer could not be carried out", async () => {
+    await render();
+    await flush();
+    (replaceWithAccountData as jest.Mock).mockResolvedValue({ status: "offline" });
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await latest.choosePhoneData("replace");
+    });
+    expect(ok).toBe(false);
+    expect(latest.choiceOpen).toBe(true);
+    expect(latest.status).toBe("choose");
   });
 });

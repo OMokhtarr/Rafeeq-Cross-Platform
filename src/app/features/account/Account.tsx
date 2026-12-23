@@ -5,6 +5,7 @@ import { useHistory } from "react-router-dom";
 import { useLang } from "../../core/context/LanguageContext";
 import type { Lang } from "../../core/i18n/strings";
 import { useSync } from "../../core/context/SyncContext";
+import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
 import {
   fetchAllNotes,
@@ -127,6 +128,9 @@ const Account: React.FC = () => {
   useIonViewWillEnter(() => {
     loadLocalData();
   });
+
+  // Sync, or removing another account's data, can change both while this page is open.
+  useSyncRefresh(["notes", "hifzPlan"], () => void loadLocalData());
 
   const handleExport = useCallback(async () => {
     setBackupError(null);

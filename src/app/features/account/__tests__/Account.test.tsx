@@ -159,3 +159,12 @@ describe("exporting a backup", () => {
     expect(await exportBackup()).toContain("«الملفات»");
   });
 });
+
+it("reloads the notes when sync changes them while the page is open", async () => {
+  await openAbout();
+  (fetchAllNotes as jest.Mock).mockClear();
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent("rafeeq:sync-applied", { detail: { collections: ["notes"] } }));
+  });
+  expect(fetchAllNotes).toHaveBeenCalledTimes(1);
+});

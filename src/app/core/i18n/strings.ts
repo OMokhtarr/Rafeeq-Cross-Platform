@@ -782,6 +782,19 @@ export interface AppStrings {
     syncOffline: string;
     syncError: string;
     syncKeepNote: string;
+    syncChoose: string;
+    phoneDataTitle: string;
+    phoneDataLede: string;
+    phoneDataAdd: string;
+    phoneDataAddNote: string;
+    phoneDataAddDo: string;
+    phoneDataReplace: string;
+    phoneDataReplaceNote: string;
+    phoneDataReplaceDo: string;
+    phoneDataPick: string;
+    phoneDataBusy: string;
+    phoneDataLater: string;
+    phoneDataFailed: string;
   };
 
   hifz: {
@@ -1667,6 +1680,19 @@ const ar: AppStrings = {
     syncOffline: "بانتظار الاتصال",
     syncError: "تعذّرت المزامنة، اضغط للمحاولة مرة أخرى",
     syncKeepNote: "البيانات المتزامنة مع حسابك تبقى كما هي، والملف يُضاف إليها.",
+    syncChoose: "المزامنة متوقفة، اضغط لاختيار ما يحدث لبيانات هذا الهاتف",
+    phoneDataTitle: "على هذا الهاتف بيانات حساب آخر",
+    phoneDataLede: "ملاحظات ومواضع محفوظة وحفظ ومتابعة عبادات من حساب سابق. لن تبدأ المزامنة حتى تختار.",
+    phoneDataAdd: "إضافتها إلى حسابي",
+    phoneDataAddNote: "تُدمج مع بياناتك وتظهر على أجهزتك الأخرى. اختر هذا إن كانت بياناتك أنت.",
+    phoneDataAddDo: "إضافة إلى حسابي",
+    phoneDataReplace: "استخدام بيانات حسابي فقط",
+    phoneDataReplaceNote: "تُزال بيانات الحساب الآخر من هذا الهاتف، ويضيع نهائياً ما لم تتم مزامنته منها.",
+    phoneDataReplaceDo: "إزالة وتحميل بياناتي",
+    phoneDataPick: "اختر أحد الخيارين",
+    phoneDataBusy: "جارٍ التنفيذ…",
+    phoneDataLater: "لاحقاً",
+    phoneDataFailed: "تعذّر إكمال ذلك. تحقّق من الاتصال وحاول مرة أخرى.",
   },
 
   hifz: {
@@ -2556,6 +2582,19 @@ const en: AppStrings = {
     syncOffline: "Waiting for connection",
     syncError: "Couldn't sync — tap to retry",
     syncKeepNote: "Synced data on your account is kept; the file adds to it.",
+    syncChoose: "Sync is paused. Tap to choose what happens to this phone's data",
+    phoneDataTitle: "This phone has another account's data",
+    phoneDataLede: "It holds notes, bookmarks, Hifz progress and worship tracking from an earlier account. Sync waits until you choose.",
+    phoneDataAdd: "Add it to my account",
+    phoneDataAddNote: "It merges with your data and appears on your other devices. Pick this if the data is yours.",
+    phoneDataAddDo: "Add to my account",
+    phoneDataReplace: "Use only my account's data",
+    phoneDataReplaceNote: "The other account's data is removed from this phone. Anything it hadn't synced is lost for good.",
+    phoneDataReplaceDo: "Remove it and load mine",
+    phoneDataPick: "Pick an option",
+    phoneDataBusy: "Working…",
+    phoneDataLater: "Decide later",
+    phoneDataFailed: "Couldn't finish. Check your connection and try again.",
   },
 
   hifz: {

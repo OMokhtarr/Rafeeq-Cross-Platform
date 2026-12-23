@@ -1331,8 +1331,10 @@ ion-content::part(scroll) {
   background: var(--color-gold);
   animation: ac-sync-pulse 1.2s ease-in-out infinite;
 }
-.ac-acct-sync--error .ac-acct-sync-dot { border-color: var(--color-gold); }
-.ac-acct-sync--error { color: var(--color-gold); }
+.ac-acct-sync--error .ac-acct-sync-dot,
+.ac-acct-sync--choose .ac-acct-sync-dot { border-color: var(--color-gold); }
+.ac-acct-sync--error,
+.ac-acct-sync--choose { color: var(--color-gold); }
 
 @keyframes ac-sync-pulse {
   50% { opacity: 0.3; }

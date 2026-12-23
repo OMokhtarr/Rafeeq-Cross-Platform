@@ -1161,7 +1161,7 @@ export function tryRecoverStreak(sessions: PlanSession[]): boolean {
 // break is on offer and how it ended, so a second device can at worst offer
 // the same break again — the repaired days it writes do sync.
 
-const HIFZ_STREAK_RESTORE_KEY = "rafiq_hifz_streak_restore_v1";
+export const HIFZ_STREAK_RESTORE_KEY = "rafiq_hifz_streak_restore_v1";
 
 function loadRestoreRecord(): RestoreRecord | null {
   try {
@@ -1507,11 +1507,13 @@ export const loadBestPlanStrict = (): Promise<BestPlanRecord | null> =>
   readSlotStrict<BestPlanRecord>(BEST_SLOT);
 export const saveBestPlanStrict = (record: BestPlanRecord): Promise<void> =>
   writeSlotStrict(BEST_SLOT, record);
+export const clearBestPlanStrict = (): Promise<void> => clearSlotStrict(BEST_SLOT);
 
 export const loadLatestPlanStrict = (): Promise<BestPlanRecord | null> =>
   readSlotStrict<BestPlanRecord>(LATEST_SLOT);
 export const saveLatestPlanStrict = (record: BestPlanRecord): Promise<void> =>
   writeSlotStrict(LATEST_SLOT, record);
+export const clearLatestPlanStrict = (): Promise<void> => clearSlotStrict(LATEST_SLOT);
 
 export const loadHifzReadingSessionStrict = (): Promise<HifzReadingSession | null> =>
   readSlotStrict<HifzReadingSession>(READING_SLOT);

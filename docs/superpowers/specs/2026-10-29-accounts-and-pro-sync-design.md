@@ -144,6 +144,10 @@ subscription today, so **no existing subscribers need migrating**.
 15. **Signing out:** data stays on the phone as local data; sync stops.
     Signing into a different account on that phone later merges that local
     data into the new account, same as a fresh phone. *(My call.)*
+    **Changed 2026-12-23 (owner's decision):** sync is now free, so any shared
+    phone would hit this. The phone remembers which account its data belongs
+    to; a different account is asked first, and sync waits: add the data to
+    their account, or remove it and load only their own.
 16. **Account page shows sync status** for Pro users ("Synced · 2 min
     ago", "Waiting for connection", error). The **Backup file stays for
     everyone** as a fallback. On a **synced** device, importing a file
