@@ -1,7 +1,8 @@
 # Release Notes
 
 Play Console "What's new" text, one section per build, newest first.
-Paste the release name and the block under the latest heading straight into the release form.
+`npm run play:release` reads the section matching the `versionCode` in `android/app/build.gradle` and fills in the
+release; or paste the release name and the block into the release form by hand.
 Play caps the release name at **50 characters** and each language at **500 characters**.
 The release name is only shown in Play Console, never to users.
 
