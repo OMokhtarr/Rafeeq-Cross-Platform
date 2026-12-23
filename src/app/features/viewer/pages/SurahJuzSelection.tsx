@@ -17,9 +17,9 @@ import {
 } from "../../../core/services/data/metadata.service";
 import { usePageTour } from "../../onboarding/usePageTour";
 import { tourAttr } from "../../onboarding/tourCatalog";
+import { ensureSurahNamesFont } from "../../../core/services/api/font.loader";
+import { loadPickerTab, savePickerTab, type PickerTab } from "../lastPickerTab";
 import "./SurahJuzSelection.css";
-
-type Tab = "surah" | "juz" | "hizb";
 
 interface RubItem {
   rubNum: number;
@@ -40,7 +40,23 @@ const SurahJuzSelection: React.FC = () => {
   const { t, lang, isRTL } = useLang();
   // English captions sit under the Arabic ones only outside Arabic mode.
   const showEn = lang !== "ar";
-  const [tab, setTab] = useState<Tab>("surah");
+  const [tab, setTab] = useState<PickerTab>(loadPickerTab);
+  const selectTab = (next: PickerTab) => {
+    setTab(next);
+    savePickerTab(next);
+  };
+  // Until the calligraphic font is usable the names show as plain text: its
+  // glyphs are picked by typing digits, which would otherwise be visible.
+  const [nameFontReady, setNameFontReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    ensureSurahNamesFont().then((loaded) => {
+      if (!cancelled) setNameFontReady(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [pendingJuzNum, setPendingJuzNum] = useState<number | null>(null);
   const [pendingSurahNum, setPendingSurahNum] = useState<number | null>(null);
 
@@ -285,7 +301,7 @@ const SurahJuzSelection: React.FC = () => {
               role="tab"
               aria-selected={tab === "surah"}
               className={"sjs-tab" + (tab === "surah" ? " sjs-tab-active" : "")}
-              onClick={() => setTab("surah")}
+              onClick={() => selectTab("surah")}
             >
               <span className="sjs-tab-ar">السور</span>
               {showEn && <span className="sjs-tab-en">Chapters</span>}
@@ -294,7 +310,7 @@ const SurahJuzSelection: React.FC = () => {
               role="tab"
               aria-selected={tab === "juz"}
               className={"sjs-tab" + (tab === "juz" ? " sjs-tab-active" : "")}
-              onClick={() => setTab("juz")}
+              onClick={() => selectTab("juz")}
             >
               <span className="sjs-tab-ar">الأجزاء</span>
               {showEn && <span className="sjs-tab-en">Juz</span>}
@@ -303,7 +319,7 @@ const SurahJuzSelection: React.FC = () => {
               role="tab"
               aria-selected={tab === "hizb"}
               className={"sjs-tab" + (tab === "hizb" ? " sjs-tab-active" : "")}
-              onClick={() => setTab("hizb")}
+              onClick={() => selectTab("hizb")}
             >
               <span className="sjs-tab-ar">الأحزاب</span>
               {showEn && <span className="sjs-tab-en">Hizb</span>}
@@ -335,9 +351,21 @@ const SurahJuzSelection: React.FC = () => {
                         {lang === "ar" ? toHindiNumbers(s.num) : s.num}
                       </span>
                       <span className="sjs-row-main">
-                        <span className="sjs-name-ar" lang="ar">
-                          {s.ar}
-                        </span>
+                        {nameFontReady ? (
+                          <span
+                            className="sjs-name-calligraphy"
+                            role="img"
+                            aria-label={s.ar}
+                            lang="ar"
+                            translate="no"
+                          >
+                            {String(s.num).padStart(3, "0")}
+                          </span>
+                        ) : (
+                          <span className="sjs-name-ar" lang="ar">
+                            {s.ar}
+                          </span>
+                        )}
                         {showEn && <span className="sjs-name-en">{s.en}</span>}
                       </span>
                       <span className="sjs-row-meta">
