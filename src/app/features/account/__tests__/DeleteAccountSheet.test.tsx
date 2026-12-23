@@ -3,26 +3,22 @@ import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter, Route } from "react-router-dom";
 import DeleteAccountSheet from "../DeleteAccountSheet";
 import { useAuth } from "../../../core/context/AuthContext";
-import { useSubscription } from "../../../core/context/SubscriptionContext";
 import { closeTopOverlay } from "../../../core/utils/overlay-registry";
 
 const mockPresentToast = jest.fn();
 jest.mock("@ionic/react", () => ({ useIonToast: () => [mockPresentToast] }));
 jest.mock("../../../core/context/AuthContext", () => ({ useAuth: jest.fn() }));
-jest.mock("../../../core/context/SubscriptionContext", () => ({ useSubscription: jest.fn() }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const deleteAccount = jest.fn();
-const showCustomerCenter = jest.fn();
 const onClose = jest.fn();
 let historyRef: { push: (p: string) => void } | null = null;
 let host: HTMLDivElement;
 let root: Root;
 
-function mount(open: boolean, isPro = false) {
+function mount(open: boolean) {
   (useAuth as jest.Mock).mockReturnValue({ deleteAccount });
-  (useSubscription as jest.Mock).mockReturnValue({ isPro, showCustomerCenter });
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -47,7 +43,6 @@ const sheet = () => document.body.querySelector(".delacct-sheet");
 const buttons = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>(".delacct-sheet button"));
 const button = (text: string) => buttons().find((b) => b.textContent === text);
 const DELETE = "حذف الحساب";
-const MANAGE = "إدارة الاشتراك";
 
 afterEach(() => {
   act(() => root.unmount());
@@ -60,31 +55,10 @@ it("renders nothing while closed and does not take Back", () => {
   expect(closeTopOverlay()).toBe(false);
 });
 
-it("lists what gets deleted: the account, its stored data and the subscription record", () => {
+it("lists what gets deleted: the account and its stored data", () => {
   mount(true);
   const items = Array.from(sheet()!.querySelectorAll("li"), (li) => li.textContent);
-  expect(items).toEqual(["حسابك في رفيق", "البيانات المتزامنة المخزّنة مع حسابك", "سجل اشتراكك"]);
-});
-
-it("says deleting does not cancel the store subscription", () => {
-  mount(true);
-  expect(sheet()!.textContent).toContain("حذف الحساب لا يُلغي اشتراكك في Google Play أو App Store");
-});
-
-it("offers Manage subscription before Delete only when Pro", async () => {
-  showCustomerCenter.mockResolvedValue(undefined);
-  mount(true, false);
-  expect(button(MANAGE)).toBeUndefined();
-  act(() => root.unmount());
-  host.remove();
-
-  mount(true, true);
-  const labels = buttons().map((b) => b.textContent);
-  expect(labels.indexOf(MANAGE)).toBeGreaterThan(-1);
-  expect(labels.indexOf(MANAGE)).toBeLessThan(labels.indexOf(DELETE));
-  await act(async () => button(MANAGE)!.click());
-  expect(showCustomerCenter).toHaveBeenCalled();
-  expect(deleteAccount).not.toHaveBeenCalled();
+  expect(items).toEqual(["حسابك في رفيق", "البيانات المتزامنة المخزّنة مع حسابك"]);
 });
 
 it("deletes on confirm, then closes and confirms with a toast", async () => {

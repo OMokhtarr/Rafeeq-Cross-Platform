@@ -13,6 +13,7 @@ import React from "react";
 interface Option<T> {
   value: T;
   label: string;
+  disabled?: boolean;
 }
 
 interface Props<T extends string | number> {
@@ -40,6 +41,7 @@ export function Segmented<T extends string | number>({
           type="button"
           className={"rf-seg-btn" + (o.value === value ? " is-active" : "")}
           aria-pressed={o.value === value}
+          disabled={o.disabled}
           onClick={() => onChange(o.value)}
         >
           {o.label}

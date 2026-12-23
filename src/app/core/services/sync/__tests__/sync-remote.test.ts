@@ -11,6 +11,7 @@ const mockGt = jest.fn();
 const mockGte = jest.fn();
 const mockLimit = jest.fn();
 const mockRpc = jest.fn();
+let sessionUser: string | null;
 
 const originalTextEncoder = Object.getOwnPropertyDescriptor(globalThis, "TextEncoder");
 
@@ -40,7 +41,9 @@ beforeEach(() => {
   });
   chain.order = jest.fn(() => chain);
   chain.limit = jest.fn((...a: unknown[]) => mockLimit(...a));
+  sessionUser = "u1";
   mockGetSupabase.mockReturnValue({
+    auth: { getSession: async () => ({ data: { session: sessionUser && { user: { id: sessionUser } } } }) },
     from: jest.fn(() => chain),
     rpc: (...a: unknown[]) => mockRpc(...a),
   });
@@ -219,7 +222,7 @@ describe("push", () => {
       })
     );
     const rows = Array.from({ length: 450 }, (_, i) => localRow(`k${i}`));
-    const out = await push(rows);
+    const out = await push(rows, "u1");
     expect(mockRpc).toHaveBeenCalledTimes(3);
     expect(mockRpc.mock.calls.map((c) => c[1].items.length)).toEqual([200, 200, 50]);
     expect(mockRpc.mock.calls[0][0]).toBe("sync_push");
@@ -231,7 +234,7 @@ describe("push", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     mockRpc.mockResolvedValue({ data: [], error: null });
     const big = localRow("huge", "x".repeat(524289));
-    await push([big, localRow("small")]);
+    await push([big, localRow("small")], "u1");
     const sent = mockRpc.mock.calls[0][1].items as SyncRow[];
     expect(sent.map((r) => r.item_key)).toEqual(["small"]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("notes"));
@@ -243,7 +246,7 @@ describe("push", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     mockRpc.mockResolvedValue({ data: [], error: null });
     // 200k euro signs are 3 bytes each: 600k bytes, but only 200k characters.
-    await push([localRow("wide", "\u20ac".repeat(200000))]);
+    await push([localRow("wide", "\u20ac".repeat(200000))], "u1");
     expect(mockRpc).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
@@ -252,7 +255,7 @@ describe("push", () => {
   it("sends exactly the five server columns", async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     const withExtra = { ...localRow("a"), server_at: "2026-11-01T10:00:00+00:00" };
-    await push([withExtra]);
+    await push([withExtra], "u1");
     expect(Object.keys(mockRpc.mock.calls[0][1].items[0]).sort()).toEqual(
       ["collection", "deleted", "edited_at", "item_key", "value"]
     );
@@ -261,7 +264,7 @@ describe("push", () => {
   it("adds base_server_at, exactly as given, when the row has one", async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     const based = { ...localRow("a"), base_server_at: "2026-11-01T10:00:00.123456+00:00" };
-    await push([based]);
+    await push([based], "u1");
     expect(mockRpc.mock.calls[0][1].items[0].base_server_at).toBe("2026-11-01T10:00:00.123456+00:00");
   });
 
@@ -273,7 +276,7 @@ describe("push", () => {
       { ...localRow("a"), collection: "c".repeat(65) },
       { ...localRow(""), collection: "notes" },
       { ...localRow("ok") },
-    ]);
+    ], "u1");
     expect((mockRpc.mock.calls[0][1].items as SyncRow[]).map((r) => r.item_key)).toEqual(["ok"]);
     expect(warn).toHaveBeenCalledTimes(3);
     warn.mockRestore();
@@ -283,7 +286,7 @@ describe("push", () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     const rows = Array.from({ length: 10 }, (_, i) => localRow(`k${i}`, "x".repeat(500000)));
 
-    await push(rows);
+    await push(rows, "u1");
 
     const chunks = mockRpc.mock.calls.map((c) => c[1].items as SyncRow[]);
     expect(chunks.map((c) => c.length)).toEqual([4, 4, 2]);
@@ -294,7 +297,7 @@ describe("push", () => {
   it("keeps rows that fit under the byte limit in one chunk, in order", async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
 
-    await push([localRow("a", "x".repeat(500000)), localRow("small"), localRow("b", "x".repeat(500000))]);
+    await push([localRow("a", "x".repeat(500000)), localRow("small"), localRow("b", "x".repeat(500000))], "u1");
 
     expect(mockRpc).toHaveBeenCalledTimes(1);
     expect(mockRpc.mock.calls[0][1].items.map((r: SyncRow) => r.item_key)).toEqual(["a", "small", "b"]);
@@ -314,7 +317,7 @@ describe("push", () => {
           error: null,
         });
       });
-      const out = await push([localRow("a"), localRow("bad"), localRow("b")]);
+      const out = await push([localRow("a"), localRow("bad"), localRow("b")], "u1");
       expect(out.map((r) => r.item_key)).toEqual(["a", "b"]);
       expect(mockRpc).toHaveBeenCalledTimes(4);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("bad"));
@@ -324,7 +327,7 @@ describe("push", () => {
   );
 
   it("makes no rpc call for an empty list", async () => {
-    expect(await push([])).toEqual([]);
+    expect(await push([], "u1")).toEqual([]);
     expect(mockRpc).not.toHaveBeenCalled();
   });
 
@@ -333,14 +336,14 @@ describe("push", () => {
       data: null,
       error: { message: "TypeError: fetch failed", code: "" },
     });
-    await expect(push([localRow("a")])).rejects.toBeInstanceOf(SyncOfflineError);
+    await expect(push([localRow("a")], "u1")).rejects.toBeInstanceOf(SyncOfflineError);
   });
 
   it("still throws SyncError for a non-constraint error during per-item retry", async () => {
     mockRpc
       .mockResolvedValueOnce({ data: null, error: { message: "violates check", code: "23514" } })
       .mockResolvedValueOnce({ data: null, error: { message: "boom", code: "XX000" } });
-    await expect(push([localRow("a"), localRow("b")])).rejects.toBeInstanceOf(SyncError);
+    await expect(push([localRow("a"), localRow("b")], "u1")).rejects.toBeInstanceOf(SyncError);
   });
 
   it("classifies a PostgREST error as SyncError", async () => {
@@ -348,6 +351,24 @@ describe("push", () => {
       data: null,
       error: { message: "too many items", code: "22023" },
     });
-    await expect(push([localRow("a")])).rejects.toBeInstanceOf(SyncError);
+    await expect(push([localRow("a")], "u1")).rejects.toBeInstanceOf(SyncError);
+  });
+});
+
+describe("a change of account while pushing", () => {
+  it("sends nothing under the new person's session", async () => {
+    sessionUser = "u2";
+    await expect(push([localRow("a")], "u1")).rejects.toBeInstanceOf(SyncError);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("stops before the next chunk", async () => {
+    mockRpc.mockImplementation(async () => {
+      sessionUser = "u2";
+      return { data: [], error: null, status: 200 };
+    });
+    const rows = Array.from({ length: 201 }, (_, i) => localRow(`k${i}`));
+    await expect(push(rows, "u1")).rejects.toBeInstanceOf(SyncError);
+    expect(mockRpc).toHaveBeenCalledTimes(1);
   });
 });

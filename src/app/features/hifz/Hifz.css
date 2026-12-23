@@ -134,7 +134,7 @@ ion-content::part(scroll) {
   margin-bottom: var(--space-4);
 }
 
-/* ── Streak restore card (Pro) ──────────────────────────────────────────────── */
+/* ── Streak restore card ──────────────────────────────────────────────── */
 /* A chance with a deadline, so it sits in the page flow above the sessions
    rather than behind the streak info button. Gold for text and border,
    green only as the fill of a done day. */
@@ -185,16 +185,6 @@ ion-content::part(scroll) {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-}
-
-.hifz-restore-pro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
 }
 
 /* ── All-sessions entry row — replaces the removed header button ───────────── */

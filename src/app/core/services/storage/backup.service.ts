@@ -285,7 +285,7 @@ export async function restoreBackup(backup: BackupFile, options: { keepLocal?: b
     if (local) await keepLocalItems(local);
     // The file is not a sync change: make the next sync a first merge so items the
     // file lacks come back from the cloud instead of becoming deletes. Done even
-    // when sync is off, since a lapsed-Pro device keeps its snapshot.
+    // when sync is off, since a signed-out device keeps its snapshot.
     resetSyncState();
   }
 }

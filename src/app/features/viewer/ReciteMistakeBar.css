@@ -1,0 +1,90 @@
+/* Laid exactly over the bottom nav: the page's text never reaches that band
+   (PageViewer.css reserves it), and it stays usable in immersive mode. */
+.recite-mistake-bar {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  z-index: 101;
+  height: var(--bottom-nav-height);
+  padding-bottom: var(--safe-inset-bottom);
+  box-sizing: border-box;
+  background: var(--color-bg-toolbar);
+  border-top: 1px solid var(--color-gold);
+  animation: recite-mistake-in 0.2s ease-out;
+}
+[data-theme="night"] .recite-mistake-bar {
+  background: #0a0a0a;
+}
+
+.recite-mistake-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  max-width: var(--max-width-mobile, 600px);
+  margin: 0 auto;
+  padding-inline: var(--space-2) var(--space-4);
+}
+
+.recite-mistake-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.recite-mistake-close:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -4px;
+}
+
+.recite-mistake-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  line-height: 1.7;
+}
+
+/* The same dotted red line that marks the word on the page. */
+.recite-mistake-kind {
+  font-weight: 600;
+  text-decoration: underline dotted #d32f2f 2px;
+  text-underline-offset: 0.35em;
+}
+[data-theme="night"] .recite-mistake-kind {
+  text-decoration-color: #ff6b6b;
+}
+
+.recite-mistake-aya {
+  white-space: nowrap;
+}
+
+.recite-mistake-hear {
+  flex-shrink: 0;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-base);
+}
+.recite-mistake-hear[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+@keyframes recite-mistake-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recite-mistake-bar {
+    animation: none;
+  }
+}

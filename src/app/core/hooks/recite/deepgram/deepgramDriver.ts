@@ -23,6 +23,7 @@ import {
   type SttStreamEvent,
   type SttStreamHandle,
 } from "../../../services/audio/speech-to-text-stream.service";
+import { cancelPendingOnDeviceStart } from "../../../services/audio/stt/ondevice.adapter";
 import { normalizeArabic } from "../../../services/quran/recite-matcher.service";
 import {
   RESUME_MIN_SAID,
@@ -76,6 +77,11 @@ const TRACKER_OPTIONS: AlignOptions = { restartAnywhere: true };
 export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   const [micError, setMicError] = useState<string | null>(null);
   const streamHandleRef = useRef<SttStreamHandle | null>(null);
+  // The stream now being listened to. One that was paused may still deliver a
+  // late event or error; its number no longer matches, so it is ignored.
+  const streamIdRef = useRef(0);
+  // The utterance in progress (its latest interim), null once it settles.
+  const openInterimRef = useRef<SttStreamEvent | null>(null);
   const noMatchStreakRef = useRef(0);
   const recentTextsRef = useRef<string[]>([]);
   // The phrase tracker for the page being recited; null until the first
@@ -169,6 +175,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
         deps.touchLastSpeechAt();
       }
       eventWordsRef.current = event.words;
+      openInterimRef.current = event.isFinal || !text ? null : event;
 
       if (identify.isIdentifying()) {
         if (!text) return;
@@ -257,6 +264,36 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     [deps, identify, showState],
   );
 
+  // Streaming engine: one continuous socket, words arrive near-live. No
+  // speech gate or chunk cadence needed — leading silence just streams
+  // until the silence timeout ends the session.
+  const openStream = useCallback(() => {
+    const id = ++streamIdRef.current;
+    const current = () => id === streamIdRef.current;
+    openInterimRef.current = null;
+    openSttStream(
+      (event) => {
+        if (current()) handleStreamEvent(event);
+      },
+      (message) => {
+        // Socket died mid-session (auth rejection, network drop) — no more
+        // words will arrive, so surface it instead of sitting there.
+        if (!current() || !deps.isRecording()) return;
+        setMicError(message);
+        deps.stopRecording();
+      },
+    )
+      .then((handle) => {
+        if (current() && deps.isRecording()) streamHandleRef.current = handle;
+        else handle.stop();
+      })
+      .catch((err) => {
+        if (!current()) return;
+        setMicError(err instanceof Error ? err.message : "Microphone access denied");
+        deps.stopRecording();
+      });
+  }, [deps, handleStreamEvent]);
+
   const start = useCallback(() => {
     noMatchStreakRef.current = 0;
     recentTextsRef.current = [];
@@ -268,35 +305,33 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     setMicError(null);
     identify.startIdentifying();
     deps.setIdentifying(true);
-    // Streaming engine: one continuous socket, words arrive near-live. No
-    // speech gate or chunk cadence needed — leading silence just streams
-    // until the silence timeout ends the session.
-    openSttStream(handleStreamEvent, (message) => {
-      // Socket died mid-session (auth rejection, network drop) — no more
-      // words will arrive, so surface it instead of sitting there.
-      if (!deps.isRecording()) return;
-      setMicError(message);
-      deps.stopRecording();
-    })
-      .then((handle) => {
-        if (deps.isRecording()) streamHandleRef.current = handle;
-        else handle.stop();
-      })
-      .catch((err) => {
-        setMicError(err instanceof Error ? err.message : "Microphone access denied");
-        deps.stopRecording();
-      });
-  }, [deps, handleStreamEvent, identify]);
+    openStream();
+  }, [deps, identify, openStream]);
 
   const stop = useCallback(() => {
     streamHandleRef.current?.stop();
+    cancelPendingOnDeviceStart();
     streamHandleRef.current = null;
   }, []);
+
+  const pause = useCallback(() => {
+    // The closing stream's own final would arrive after the pause, so settle
+    // the utterance in progress as it was last heard.
+    const open = openInterimRef.current;
+    if (open && !identify.isIdentifying()) handleStreamEvent({ ...open, isFinal: true });
+    // What follows the pause is a new phrase, not the rest of this one.
+    const tracker = trackerRef.current;
+    if (tracker) tracker.reset(tracker.committed(), TRACKER_OPTIONS);
+    noMatchStreakRef.current = 0;
+    recentTextsRef.current = [];
+    streamIdRef.current += 1;
+    stop();
+  }, [handleStreamEvent, identify, stop]);
 
   const moveCursor = useCallback((pos: RecitePosition) => {
     const tracker = trackerRef.current;
     if (tracker) tracker.reset({ cursor: pos, marks: tracker.committed().marks }, TRACKER_OPTIONS);
   }, []);
 
-  return { micError, start, stop, moveCursor };
+  return { micError, start, stop, pause, resume: openStream, moveCursor };
 }

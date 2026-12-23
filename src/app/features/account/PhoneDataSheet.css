@@ -1,0 +1,168 @@
+/* Phone data sheet: same family as SignInSheet and DeleteAccountSheet (gold
+   border and title on the card). The two answers are full-width radio rows;
+   the button turns error red only for the one that removes data. */
+.phonedata-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.phonedata-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.phonedata-sheet {
+  position: relative;
+  width: 100%;
+  max-width: var(--max-width-mobile, 600px);
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) calc(var(--space-4) + var(--safe-inset-bottom));
+  border: 1px solid var(--color-gold-subtle);
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  animation: phonedata-rise 200ms ease-out;
+}
+
+.phonedata-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-arabic-display);
+  font-size: var(--text-lg);
+  font-weight: normal;
+  text-align: center;
+  color: var(--color-gold);
+}
+
+.phonedata-lede {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.phonedata-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.phonedata-option {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--color-input-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phonedata-option.is-picked {
+  border-color: var(--color-gold);
+  background: var(--color-gold-faint);
+}
+
+.phonedata-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.phonedata-option input:focus-visible ~ .phonedata-mark {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.phonedata-mark {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: var(--radius-full);
+}
+
+.is-picked .phonedata-mark {
+  border: 6px solid var(--color-quran);
+}
+
+.phonedata-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.phonedata-label {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.phonedata-note {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.phonedata-error {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-error, #e53935);
+}
+
+.phonedata-remove {
+  background: var(--color-error, #e53935);
+  border: 1.5px solid var(--color-error, #e53935);
+  color: var(--color-text-on-dark);
+}
+
+.phonedata-later {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.phonedata-later:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@keyframes phonedata-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phonedata-sheet {
+    animation: none;
+  }
+}

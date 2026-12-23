@@ -10,6 +10,7 @@ jest.mock("../../../core/context/SyncContext", () => ({ useSync: jest.fn() }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const syncNow = jest.fn();
+const openChoice = jest.fn();
 const requestSignIn = jest.fn();
 const signOut = jest.fn();
 let host: HTMLDivElement;
@@ -29,7 +30,7 @@ function mount(auth: AuthState, onDelete?: () => void) {
 }
 
 function setSync(sync: { active?: boolean; status?: string; lastSyncedAt?: string | null }) {
-  (useSync as jest.Mock).mockReturnValue({ active: false, status: "off", lastSyncedAt: null, syncNow, ...sync });
+  (useSync as jest.Mock).mockReturnValue({ active: false, status: "off", lastSyncedAt: null, syncNow, openChoice, ...sync });
 }
 
 const button = (text: string) =>
@@ -141,4 +142,12 @@ describe("sync status row", () => {
     act(() => button("تعذّرت المزامنة")!.click());
     expect(syncNow).toHaveBeenCalledTimes(1);
   });
+});
+
+it("says sync is paused while the phone data question is unanswered, and a tap reopens it", () => {
+  setSync({ active: true, status: "choose" });
+  mount({ enabled: true, user: USER });
+  act(() => button("المزامنة متوقفة")!.click());
+  expect(openChoice).toHaveBeenCalled();
+  expect(syncNow).not.toHaveBeenCalled();
 });

@@ -1,0 +1,61 @@
+package com.rafeeq.quranquiz.recite
+
+/**
+ * One on-device recitation engine behind [RafeeqRecitePlugin]. Only one runs at a time.
+ *
+ * Every method is called on the main thread, and every [ReciteSink] call is made on it.
+ */
+interface ReciteBackend {
+    /**
+     * Load the engine ahead of [start]. [onProgress] reports a download (bytes loaded, total);
+     * [done] gets null when the engine is ready, or an error code (see [ReciteSink.error]).
+     */
+    fun prepare(onProgress: (Long, Long) -> Unit, done: (String?) -> Unit)
+
+    /** Open the mic and listen. [hint] is where the reciter is expected to start, if known. */
+    fun start(hint: Hint?, sink: ReciteSink)
+
+    /** Close the mic. Nothing more reaches the sink of the run that was stopped. */
+    fun stop()
+
+    /** Free the engine. The backend is not used again. */
+    fun release()
+}
+
+/** Where the reciter is expected to start. [word] is the engine's own word index. */
+data class Hint(val surah: Int, val ayah: Int, val word: Int)
+
+/** Where a backend sends what it heard, as `reciteEvent` / `reciteError` payloads. */
+interface ReciteSink {
+    /** The words of the current window, in order. A final settles the window. */
+    fun words(words: List<OutWord>, isFinal: Boolean)
+
+    /** A transcript, for an engine that reports text rather than placed words. */
+    fun text(text: String, isFinal: Boolean)
+
+    /**
+     * The run failed. [code] is one of mic-denied, mic-unavailable, model-missing,
+     * model-load-failed, engine-crashed, no-key.
+     */
+    fun error(code: String, message: String)
+}
+
+/** A readable message for an error code of [ReciteSink.error]. */
+fun reciteErrorMessage(code: String): String = when (code) {
+    "mic-denied" -> "Microphone permission was denied."
+    "mic-unavailable" -> "The microphone could not be opened."
+    "model-missing" -> "The recitation engine is not available."
+    "model-load-failed" -> "The recitation engine could not be loaded."
+    "cancelled" -> "Recitation was stopped before it began."
+    "no-key" -> "The recitation engine has no key."
+    else -> "The recitation engine stopped unexpectedly."
+}
+
+/** A word the engine placed in the Qur'an. [word] is the engine's own index. */
+data class OutWord(
+    val surah: Int,
+    val ayah: Int,
+    val word: Int,
+    val ok: Boolean,
+    val heard: String?,
+)

@@ -27,7 +27,7 @@ describe("restoreDaysNeeded", () => {
 
 describe("evaluateRestore", () => {
   it("offers a restore once the one-day repair has passed", () => {
-    const r = evaluateRestore(new Set(LOST), null, "2026-11-13", true);
+    const r = evaluateRestore(new Set(LOST), null, "2026-11-13");
     expect(r.record).toEqual(offered);
     expect(r.state).toEqual({
       kind: "available",
@@ -39,63 +39,55 @@ describe("evaluateRestore", () => {
   });
 
   it("does not offer while yesterday's miss can still be repaired", () => {
-    expect(evaluateRestore(new Set(LOST), null, "2026-11-12", true).state.kind).toBe("none");
+    expect(evaluateRestore(new Set(LOST), null, "2026-11-12").state.kind).toBe("none");
   });
 
   it("does not offer for a streak shorter than 14 days", () => {
     const short = run("2026-10-29", 13); // ends 2026-11-10
-    expect(evaluateRestore(new Set(short), null, "2026-11-13", true).record).toBeNull();
+    expect(evaluateRestore(new Set(short), null, "2026-11-13").record).toBeNull();
   });
 
   it("does not offer a break older than a week", () => {
-    expect(evaluateRestore(new Set(LOST), null, "2026-11-20", true).record).toBeNull();
+    expect(evaluateRestore(new Set(LOST), null, "2026-11-20").record).toBeNull();
   });
 
   it("counts the days done in a row since the restart", () => {
     const active = new Set([...LOST, ...run("2026-11-13", 2)]);
-    const r = evaluateRestore(active, offered, "2026-11-15", true);
+    const r = evaluateRestore(active, offered, "2026-11-15");
     expect(r.state).toMatchObject({ kind: "inProgress", progress: 2, needed: 3 });
   });
 
   it("restores with the restore days on top: the missed days are filled", () => {
     const active = new Set([...LOST, ...run("2026-11-13", 3)]);
-    const r = evaluateRestore(active, offered, "2026-11-15", true);
+    const r = evaluateRestore(active, offered, "2026-11-15");
     expect(r.fill).toEqual(["2026-11-11", "2026-11-12"]);
     expect(r.record?.outcome).toBe("restored");
     expect(r.state.kind).toBe("none");
   });
 
-  it("waits for Pro instead of restoring", () => {
-    const active = new Set([...LOST, ...run("2026-11-13", 3)]);
-    const r = evaluateRestore(active, offered, "2026-11-15", false);
-    expect(r.fill).toEqual([]);
-    expect(r.state).toMatchObject({ kind: "complete", progress: 3 });
-    expect(r.record?.outcome).toBeUndefined();
-  });
-
   it("ends the attempt when a day is missed after the repair window", () => {
     const active = new Set([...LOST, "2026-11-13"]);
     // Nov 14 missed; on the 15th the one-day repair could still bridge it.
-    expect(evaluateRestore(active, offered, "2026-11-15", true).state.kind).toBe("none");
+    expect(evaluateRestore(active, offered, "2026-11-15").state.kind).toBe("none");
     // From the 16th the newer break is the latest one, so the old offer is
     // gone for good — the 1-day run left over is far below 14 days.
     for (const day of ["2026-11-16", "2026-11-17", "2026-11-20"]) {
-      const r = evaluateRestore(active, offered, day, true);
+      const r = evaluateRestore(active, offered, day);
       expect(r.state.kind).toBe("none");
       expect(r.fill).toEqual([]);
     }
   });
 
   it("expires when the first session comes after the day after the offer", () => {
-    const r = evaluateRestore(new Set(LOST), offered, "2026-11-15", true);
+    const r = evaluateRestore(new Set(LOST), offered, "2026-11-15");
     expect(r.record?.outcome).toBe("expired");
     const late = new Set([...LOST, "2026-11-15"]);
-    expect(evaluateRestore(late, offered, "2026-11-15", true).record?.outcome).toBe("expired");
+    expect(evaluateRestore(late, offered, "2026-11-15").record?.outcome).toBe("expired");
   });
 
   it("lets a session the day after the offer start it", () => {
     const active = new Set([...LOST, "2026-11-14"]);
-    const r = evaluateRestore(active, offered, "2026-11-14", true);
+    const r = evaluateRestore(active, offered, "2026-11-14");
     expect(r.state).toMatchObject({ kind: "inProgress", progress: 1 });
   });
 });

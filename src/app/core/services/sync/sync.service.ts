@@ -1,5 +1,5 @@
 /**
- * Pro sync engine.
+ * Cloud sync engine.
  *
  * One run reads the local stores, pulls the cloud's changes since the cursor,
  * reconciles every key of every collection against the snapshot of the last
@@ -29,21 +29,36 @@
  * this build can't read the row: then the key waits, so an older build never
  * overwrites a newer one's row. A pushed key missing from the stored rows was
  * rejected and is not pushed again until its local value changes.
+ *
+ * The phone's data belongs to the first account that syncs it. For any other
+ * account a run does nothing and reports "choose" until that person picks
+ * `addPhoneDataToAccount` or `replaceWithAccountData`.
  */
 
 import type { HifzPlan } from "../../../features/hifz/hifz.service";
 import type { FreezePool } from "../storage/streak-freeze.service";
-import { ARCHIVE_PREFIX, isPartialRead, OWN_TIME, SYNC_COLLECTIONS, type SyncCollection } from "./collections";
+import {
+  ARCHIVE_PREFIX,
+  clearPersonalData,
+  isPartialRead,
+  OWN_TIME,
+  PERSONAL_COLLECTIONS,
+  SYNC_COLLECTIONS,
+  type SyncCollection,
+} from "./collections";
+import { getDataOwner, setDataOwner } from "./data-owner";
 import { SYNC_APPLIED_EVENT } from "./sync-events";
 import { brokenStores, clearBroken, markSequence, markStoreBroken } from "./broken-stores";
 import { clearDirty, dirtyTime, suppressHook } from "./local-changes";
 import { mergeFreezePool, mergeHifzPlan, mergeVersioned, stableStringify } from "./merge";
-import { pullSince, push, SyncOfflineError } from "./sync-remote";
+import { assertSession, pullSince, push, SyncOfflineError } from "./sync-remote";
 import type { SyncRow, Versioned } from "./types";
 
 export type SyncResult =
   | { status: "synced"; appliedCollections: string[] }
   | { status: "offline" }
+  /** This phone holds another account's data; nothing was read or sent. */
+  | { status: "choose" }
   | { status: "error"; message: string };
 
 export { SYNC_APPLIED_EVENT };
@@ -499,14 +514,19 @@ async function applyLocally(
   }
   if (written.length === 0) return;
   written.forEach((id) => appliedOut.add(id));
-  window.dispatchEvent(new CustomEvent(SYNC_APPLIED_EVENT, { detail: { collections: written } }));
+  announce(written);
+}
+
+/** Tells the app's screens that these collections changed underneath them. */
+function announce(collections: string[]): void {
+  window.dispatchEvent(new CustomEvent(SYNC_APPLIED_EVENT, { detail: { collections } }));
   for (const [event, ids] of DISPLAY_EVENTS) {
-    if (ids.some((id) => written.includes(id))) window.dispatchEvent(new CustomEvent(event));
+    if (ids.some((id) => collections.includes(id))) window.dispatchEvent(new CustomEvent(event));
   }
 }
 
 /** Pushes the local winners (step 5); returns the pushes that lost to a different cloud copy. */
-async function pushOutgoing(runs: CollectionRun[]): Promise<LostPush[]> {
+async function pushOutgoing(runs: CollectionRun[], userId: string): Promise<LostPush[]> {
   const rows: SyncRow[] = [];
   for (const r of runs) {
     if (r.failed) continue;
@@ -522,7 +542,7 @@ async function pushOutgoing(runs: CollectionRun[]): Promise<LostPush[]> {
   if (rows.length === 0) return [];
 
   const stored = new Map<string, SyncRow>();
-  for (const row of await push(rows)) stored.set(rowId(row.collection, row.item_key), row);
+  for (const row of await push(rows, userId)) stored.set(rowId(row.collection, row.item_key), row);
 
   const lost: LostPush[] = [];
   for (const r of runs) {
@@ -551,7 +571,23 @@ function leaveUnsettled(r: CollectionRun, key: string): void {
   else r.snapshot[key] = r.base[key];
 }
 
+/** The account this phone's data belongs to; builds before the owner key only kept it in the sync state. */
+function dataOwner(): string | null {
+  const owner = getDataOwner();
+  if (owner) return owner;
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(STATE_KEY) ?? "null");
+    return isRecord(saved) && typeof saved.userId === "string" ? saved.userId : null;
+  } catch {
+    return null;
+  }
+}
+
 async function run(userId: string): Promise<SyncResult> {
+  if (mustChoose(userId)) return { status: "choose" };
+  // Claimed before anything is applied, so a run that dies halfway still leaves its mark.
+  setDataOwner(userId);
+
   const resetsAtStart = resets;
   const runStart = new Date().toISOString();
   const state = loadState(userId);
@@ -579,6 +615,7 @@ async function run(userId: string): Promise<SyncResult> {
     state.schema !== SYNC_SCHEMA || runs.some((r) => r.firstMerge || state.behind.includes(r.c.id));
   const pulledFrom = fullPull ? null : state.cursor;
   const pulled = await pullSince(pulledFrom);
+  await assertSession(userId);
   for (const r of runs) r.horizon = pulledFrom ?? EPOCH;
   const remote = groupRows(pulled.rows);
   for (const r of runs) {
@@ -588,7 +625,7 @@ async function run(userId: string): Promise<SyncResult> {
 
   const applied = new Set<string>();
   await applyLocally(runs, applied, failures, unreadable);
-  const lost = await pushOutgoing(runs);
+  const lost = await pushOutgoing(runs, userId);
 
   if (lost.length > 0) {
     // One more round against the copies that won in the cloud.
@@ -602,7 +639,7 @@ async function run(userId: string): Promise<SyncResult> {
       reconcileKeys(r, [key], { [key]: stored }, new Map([[key, fromRow(sent)]]));
     }
     await applyLocally(runs, applied, failures, unreadable);
-    for (const { r, key } of await pushOutgoing(runs)) leaveUnsettled(r, key);
+    for (const { r, key } of await pushOutgoing(runs, userId)) leaveUnsettled(r, key);
   }
 
   const done = runs.filter((r) => !r.failed);
@@ -636,20 +673,77 @@ async function run(userId: string): Promise<SyncResult> {
   return { status: "synced", appliedCollections: [...applied] };
 }
 
+const failure = (err: unknown): SyncResult =>
+  err instanceof SyncOfflineError
+    ? { status: "offline" }
+    : { status: "error", message: err instanceof Error ? err.message : String(err) };
+
 let inFlight: Promise<SyncResult> | null = null;
 
 /** Runs one sync for `userId`. Never throws; concurrent calls share the run in flight. */
 export function syncNow(userId: string): Promise<SyncResult> {
   if (!inFlight) {
     inFlight = run(userId)
-      .catch((err): SyncResult =>
-        err instanceof SyncOfflineError
-          ? { status: "offline" }
-          : { status: "error", message: err instanceof Error ? err.message : String(err) },
-      )
+      .catch(failure)
       .finally(() => {
         inFlight = null;
       });
   }
   return inFlight;
+}
+
+/** Syncs once every run started earlier (which may have reported "choose") is over. */
+async function syncAfterOthers(userId: string): Promise<SyncResult> {
+  while (inFlight) await inFlight;
+  return syncNow(userId);
+}
+
+/** The "add" answer to "choose": this phone's data becomes `userId`'s and merges into their account. Never throws. */
+export async function addPhoneDataToAccount(userId: string): Promise<SyncResult> {
+  try {
+    await assertSession(userId);
+    setDataOwner(userId);
+  } catch (err) {
+    return failure(err);
+  }
+  return syncAfterOthers(userId);
+}
+
+/**
+ * The "replace" answer to "choose": removes the previous owner's data from this
+ * phone, then loads `userId`'s. Nothing is removed unless their account could be
+ * read first. A result with the owner unchanged means it can be tried again.
+ * Never throws.
+ */
+export async function replaceWithAccountData(userId: string): Promise<SyncResult> {
+  try {
+    while (inFlight) await inFlight;
+    await pullSince(null);
+    await assertSession(userId);
+    // The old owner's sync state goes first: with it, should they sign in again
+    // after a crash halfway, the emptied stores would read as deletes.
+    const owner = dataOwner();
+    if (owner) setDataOwner(owner);
+    localStorage.removeItem(STATE_KEY);
+    await suppressHook(clearPersonalData);
+    // Until each store has merged, what it holds is this phone's leftovers or
+    // defaults the app wrote since: the account's copy wins over both.
+    for (const c of SYNC_COLLECTIONS) {
+      clearDirty(c.id, new Date().toISOString());
+      markStoreBroken(c.id);
+    }
+    setDataOwner(userId);
+  } catch (err) {
+    return failure(err);
+  }
+  const result = await syncAfterOthers(userId);
+  // After the sync, so no screen saves its empty state over what is arriving.
+  announce(PERSONAL_COLLECTIONS.map((c) => c.id));
+  return result;
+}
+
+/** Whether `userId` still has to choose what happens to this phone's data. */
+export function mustChoose(userId: string): boolean {
+  const owner = dataOwner();
+  return owner !== null && owner !== userId;
 }

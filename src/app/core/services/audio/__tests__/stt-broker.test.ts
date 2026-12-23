@@ -1,5 +1,4 @@
 import {
-  NOT_SUBSCRIBED_MESSAGE,
   STT_UNAVAILABLE_MESSAGE,
   brokerHeaders,
   fetchBrokerKey,
@@ -65,12 +64,7 @@ describe("the account token", () => {
   });
 });
 
-it("maps a 402 to NOT_SUBSCRIBED_MESSAGE", async () => {
-  respond(402, { error: "subscription required", code: "not_subscribed" });
-  await expect(fetchBrokerKey("/soniox/token")).rejects.toThrow(NOT_SUBSCRIBED_MESSAGE);
-});
-
-it("keeps the 503 message", async () => {
-  respond(503);
+it.each([401, 402, 503])("says speech is unavailable on a %i", async (status) => {
+  respond(status);
   await expect(fetchBrokerKey("/soniox/token")).rejects.toThrow(STT_UNAVAILABLE_MESSAGE);
 });

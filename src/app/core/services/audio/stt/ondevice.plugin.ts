@@ -1,0 +1,70 @@
+/**
+ * Bridge to the native `RafeeqRecite` plugin (Android): on-device recitation
+ * engines that stream word-level results instead of a transcript.
+ */
+
+import { registerPlugin } from "@capacitor/core";
+import type { PluginListenerHandle } from "@capacitor/core";
+
+/** A word the engine placed in the Qur'an. `word` is the engine's own index. */
+export interface NativeWord {
+  surah: number;
+  ayah: number;
+  word: number;
+  ok: boolean;
+  heard?: string;
+}
+
+export interface NativeReciteEvent {
+  isFinal: boolean;
+  words?: NativeWord[];
+  text?: string;
+}
+
+export interface NativeReciteError {
+  code:
+    | "mic-denied"
+    | "mic-unavailable"
+    | "model-missing"
+    | "model-load-failed"
+    | "engine-crashed"
+    | "cancelled"
+    | "no-key";
+  message: string;
+}
+
+export interface NativeReciteProgress {
+  loaded: number;
+  total: number;
+}
+
+export interface NativeEngineArgs {
+  engine: string;
+}
+
+export interface RafeeqRecitePlugin {
+  isAvailable(
+    args: NativeEngineArgs,
+  ): Promise<{ available: boolean; reason?: "no-key" | "needs-download" }>;
+  prepare(args: NativeEngineArgs): Promise<void>;
+  start(
+    args: NativeEngineArgs & {
+      hint?: { surah: number; ayah: number; word: number };
+    },
+  ): Promise<void>;
+  stop(): Promise<void>;
+  addListener(
+    name: "reciteEvent",
+    cb: (e: NativeReciteEvent) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    name: "reciteError",
+    cb: (e: NativeReciteError) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    name: "reciteProgress",
+    cb: (e: NativeReciteProgress) => void,
+  ): Promise<PluginListenerHandle>;
+}
+
+export const RafeeqRecite = registerPlugin<RafeeqRecitePlugin>("RafeeqRecite");

@@ -22,11 +22,14 @@ import {
   clearPlanStrict,
   loadBestPlanStrict,
   saveBestPlanStrict,
+  clearBestPlanStrict,
   loadLatestPlanStrict,
   saveLatestPlanStrict,
+  clearLatestPlanStrict,
   loadHifzReadingSessionStrict,
   saveHifzReadingSessionStrict,
   clearHifzReadingSessionStrict,
+  HIFZ_STREAK_RESTORE_KEY,
 } from "../../../features/hifz/hifz.service";
 import { PRESETS_KEY, isPreset } from "../../../features/quiz/services/quiz-presets.keys";
 import { markStoreBroken } from "./broken-stores";
@@ -482,6 +485,29 @@ export const SYNC_COLLECTIONS: SyncCollection[] = [
   singleValue("trackerSince", "object", "rafeeq.tracker.since", "string", isDayString),
   singleValue("trackerWeights", "object", "rafeeq.tracker.weights", "json", isRecord),
 ];
+
+/** How the phone looks and behaves, not someone's data: kept when the phone changes hands. */
+const PHONE_COLLECTIONS = ["settings", "theme", "lang"];
+
+export const PERSONAL_COLLECTIONS: SyncCollection[] = SYNC_COLLECTIONS.filter(
+  (c) => !PHONE_COLLECTIONS.includes(c.id),
+);
+
+/**
+ * Removes everything the personal collections hold on this phone, including
+ * entries sync can't read (`write({})` keeps those). Throws when storage fails.
+ * Call it inside `suppressHook`: this is not an edit to push as deletes.
+ */
+export async function clearPersonalData(): Promise<void> {
+  await clearPlanStrict();
+  await clearBestPlanStrict();
+  await clearLatestPlanStrict();
+  await clearHifzReadingSessionStrict();
+  await Preferences.set({ key: PRESETS_KEY, value: "[]" });
+  for (const c of PERSONAL_COLLECTIONS) for (const key of c.storageKeys) localStorage.removeItem(key);
+  // Not synced, but it offers to bring back the streak just removed.
+  localStorage.removeItem(HIFZ_STREAK_RESTORE_KEY);
+}
 
 /** Top-level JSON shape each localStorage store keeps; the string stores (theme, language...) have none. */
 const JSON_SHAPES: Record<string, "array" | "record"> = {

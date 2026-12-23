@@ -16,8 +16,6 @@ jest.mock("@ionic/react", () => {
   return { IonPage: Pass, IonContent: Pass, useIonViewDidEnter: () => {}, useIonViewWillEnter: () => {}, useIonViewWillLeave: () => {}, useIonToast: () => [() => {}] };
 });
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
-jest.mock("../../subscription/useProGate", () => ({ useProGate: () => ({ locked: false }) }));
-jest.mock("../../../core/context/SubscriptionContext", () => ({ useSubscription: () => ({ openNote: () => {} }) }));
 jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
 jest.mock("../../../core/hooks/useFreezeToast", () => ({
   useFreezeToast: () => ({ toastFrozen: () => {}, toastEarned: () => {} }),
@@ -26,6 +24,7 @@ jest.mock("../../../core/services/sync/sync-remote", () => ({
   ...jest.requireActual("../../../core/services/sync/sync-remote"),
   pullSince: jest.fn(),
   push: jest.fn(),
+  assertSession: jest.fn(),
 }));
 jest.mock("../../../core/services/auth/supabase.client", () => ({ getSupabase: () => null }));
 jest.mock("@capacitor/preferences", () => ({ Preferences: { get: jest.fn(), set: jest.fn() } }));

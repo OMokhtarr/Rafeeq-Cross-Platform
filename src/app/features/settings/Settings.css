@@ -516,3 +516,8 @@ ion-content::part(scroll) {
 .settings-sync-note--overdue {
   color: var(--color-warning, #b7791f);
 }
+
+/* The four engine pills wrap rather than overflow a narrow phone. */
+.settings-engine .rf-seg {
+  flex-wrap: wrap;
+}

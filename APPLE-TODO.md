@@ -140,7 +140,9 @@ What this means in practice:
 
 ## 4. Rafeeq Pro on iOS
 
-On hold; see "Next steps".
+**Dropped 2026-12-23:** the app is free and has no subscriptions, so skip this
+section and every `REACT_APP_REVENUECAT_IOS_KEY` / `REACT_APP_PRO_GATE` step.
+iPhone recite needs an on-device engine first (see `TODO.md`).
 
 - [ ] Create the `monthly` and `yearly` subscriptions in App Store Connect
       (one subscription group) and link them in RevenueCat (iOS app, App

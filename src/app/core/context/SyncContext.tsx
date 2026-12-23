@@ -1,26 +1,37 @@
 /**
  * SYNC CONTEXT
  *
- * Runs Rafeeq Pro cloud sync while it is allowed (accounts on, signed in, Pro)
- * and tells the UI how it is going. Triggers: becoming active, the app coming
+ * Runs cloud sync while someone is signed in (and sign-in is configured) and
+ * tells the UI how it is going. Triggers: becoming active, the app coming
  * back to the foreground, the network coming back, and local edits (debounced).
  *
- * When Pro lapses or the person signs out the provider simply stops; the sync
- * state and the cloud data are left alone, so resubscribing merges normally.
+ * When the person signs out the provider simply stops; the sync state and the
+ * cloud data are left alone, so signing in again merges normally.
  *
  * One sync runs at a time. A trigger that arrives while one is running (a
  * local edit, or a different account becoming active) schedules one more run
  * after it settles, so the running result is never trusted for later changes.
+ *
+ * When the phone holds another account's data, sync waits (status "choose")
+ * and the person is asked what to do with it, once per sign-in or launch; the
+ * Account page can ask again (PhoneDataSheet).
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { useAuth } from "./AuthContext";
-import { useSubscription } from "./SubscriptionContext";
 import { onLocalChange } from "../services/sync/local-changes";
-import { getLastSyncedAt, syncNow as runSync } from "../services/sync/sync.service";
+import {
+  addPhoneDataToAccount,
+  getLastSyncedAt,
+  mustChoose,
+  replaceWithAccountData,
+  syncNow as runSync,
+} from "../services/sync/sync.service";
 
-export type SyncStatus = "off" | "syncing" | "synced" | "offline" | "error";
+export type SyncStatus = "off" | "syncing" | "synced" | "offline" | "error" | "choose";
+/** What to do with another account's data: merge it into this account, or remove it from the phone. */
+export type PhoneDataChoice = "add" | "replace";
 
 interface SyncCtx {
   active: boolean;
@@ -28,23 +39,41 @@ interface SyncCtx {
   lastSyncedAt: string | null;
   /** Starts a sync now; does nothing while sync is not active. */
   syncNow: () => void;
+  /** The question about another account's data is on screen. */
+  choiceOpen: boolean;
+  openChoice: () => void;
+  closeChoice: () => void;
+  /** Carries out the answer; resolves false when it failed and can be tried again. */
+  choosePhoneData: (choice: PhoneDataChoice) => Promise<boolean>;
 }
 
 /** Quiet time after the last local edit before it is synced. */
 const DEBOUNCE_MS = 5000;
 
-const Ctx = createContext<SyncCtx>({ active: false, status: "off", lastSyncedAt: null, syncNow: () => {} });
+const Ctx = createContext<SyncCtx>({
+  active: false,
+  status: "off",
+  lastSyncedAt: null,
+  syncNow: () => {},
+  choiceOpen: false,
+  openChoice: () => {},
+  closeChoice: () => {},
+  choosePhoneData: async () => false,
+});
 
 export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { enabled, user } = useAuth();
-  const { isPro, ready } = useSubscription();
   const userId = user?.id ?? null;
-  const active = enabled && !!userId && isPro && ready;
+  const active = enabled && !!userId;
 
   const [status, setStatus] = useState<SyncStatus>("off");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
+  const [choiceOpen, setChoiceOpen] = useState(false);
+
   const activeUserRef = useRef<string | null>(null);
+  /** The account already asked since it signed in: closing the question must not bring it back on every trigger. */
+  const askedRef = useRef<string | null>(null);
   const running = useRef(false);
   const again = useRef(false);
   // Starts a sync for the user active right now; null while inactive.
@@ -54,6 +83,8 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!active || !userId) {
       activeUserRef.current = null;
       startRef.current = null;
+      askedRef.current = null;
+      setChoiceOpen(false);
       setStatus("off");
       return;
     }
@@ -84,10 +115,14 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setLastSyncedAt(getLastSyncedAt(activeUserRef.current));
         }
         setStatus(result.status);
+        if (result.status === "choose" && askedRef.current !== activeUserRef.current) {
+          askedRef.current = activeUserRef.current;
+          setChoiceOpen(true);
+        }
       });
     };
     startRef.current = start;
-    // A run left over from before this effect (Pro lapsed, another account) was
+    // A run left over from before this effect (signed out, another account) was
     // not for this activation: run once more when it settles.
     start();
 
@@ -111,9 +146,50 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const syncNow = useCallback(() => startRef.current?.(), []);
 
+  const openChoice = useCallback(() => setChoiceOpen(true), []);
+  const closeChoice = useCallback(() => setChoiceOpen(false), []);
+
+  const choosePhoneData = useCallback(async (choice: PhoneDataChoice): Promise<boolean> => {
+    const id = activeUserRef.current;
+    if (!id) return false;
+    // Triggers that arrive meanwhile wait for one more run, as during a sync.
+    running.current = true;
+    setStatus("syncing");
+    const result = await (choice === "add" ? addPhoneDataToAccount(id) : replaceWithAccountData(id));
+    running.current = false;
+    // Signed out, or another account by now: its own run was held back above.
+    if (activeUserRef.current !== id) {
+      again.current = false;
+      startRef.current?.();
+      return false;
+    }
+    if (mustChoose(id)) {
+      again.current = false;
+      setStatus("choose");
+      return false;
+    }
+    setChoiceOpen(false);
+    setLastSyncedAt(getLastSyncedAt(id));
+    setStatus(result.status);
+    if (again.current) {
+      again.current = false;
+      startRef.current?.();
+    }
+    return true;
+  }, []);
+
   const value = useMemo<SyncCtx>(
-    () => ({ active, status: active ? status : "off", lastSyncedAt, syncNow }),
-    [active, status, lastSyncedAt, syncNow],
+    () => ({
+      active,
+      status: active ? status : "off",
+      lastSyncedAt,
+      syncNow,
+      choiceOpen,
+      openChoice,
+      closeChoice,
+      choosePhoneData,
+    }),
+    [active, status, lastSyncedAt, syncNow, choiceOpen, openChoice, closeChoice, choosePhoneData],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

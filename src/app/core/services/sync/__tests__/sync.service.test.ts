@@ -7,14 +7,23 @@ import { createRoot } from "react-dom/client";
 import { VerseVisibilityProvider } from "../../../context/VerseVisibilityContext";
 import { listPresets, savePreset } from "../../../../features/quiz/services/quiz-presets.service";
 import { brokenStores } from "../broken-stores";
-import { pullSince, push, SyncOfflineError } from "../sync-remote";
-import { getLastSyncedAt, resetSyncState, syncNow, SYNC_APPLIED_EVENT } from "../sync.service";
+import { assertSession, pullSince, push, SyncOfflineError } from "../sync-remote";
+import {
+  addPhoneDataToAccount,
+  getLastSyncedAt,
+  mustChoose,
+  replaceWithAccountData,
+  resetSyncState,
+  syncNow,
+  SYNC_APPLIED_EVENT,
+} from "../sync.service";
 import type { SyncRow } from "../types";
 
 jest.mock("../sync-remote", () => ({
   ...jest.requireActual("../sync-remote"),
   pullSince: jest.fn(),
   push: jest.fn(),
+  assertSession: jest.fn(),
 }));
 jest.mock("../../auth/supabase.client", () => ({ getSupabase: () => null }));
 jest.mock("@capacitor/preferences", () => ({
@@ -930,7 +939,7 @@ describe("first merge again", () => {
     expect(localNoteIds()).toEqual(["a", "b"]);
   });
 
-  it("a user switch merges into the new account without deleting anything", async () => {
+  it("adding the phone's data to a new account merges without deleting anything", async () => {
     setNotes(note("a"), note("b"));
     await syncNow("u1");
     setNotes(note("a"));
@@ -938,7 +947,7 @@ describe("first merge again", () => {
     cloud = new Map();
     seed("notes", "x", note("x"), "2026-10-01T00:00:00.000Z");
 
-    expect((await syncNow("u2")).status).toBe("synced");
+    expect((await addPhoneDataToAccount("u2")).status).toBe("synced");
 
     expect(localNoteIds()).toEqual(["a", "x"]);
     expect(cloudLive("notes")).toEqual(["a", "x"]);
@@ -975,7 +984,7 @@ describe("lastSyncedAt", () => {
     (pullSince as jest.Mock).mockRejectedValueOnce(new SyncOfflineError());
     await syncNow("u1");
     expect(getLastSyncedAt("u1")).not.toBeNull();
-    await syncNow("u2");
+    await addPhoneDataToAccount("u2");
     expect(getLastSyncedAt("u1")).toBeNull();
   });
 });
@@ -1224,5 +1233,135 @@ describe("concurrency", () => {
     expect(pullSince).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledTimes(1);
     expect(second).toBe(first);
+  });
+});
+
+describe("a different account signs in on the same phone", () => {
+  const OWNER = "rafiq_sync_owner_v1";
+  let u1Cloud: Map<string, SyncRow>;
+
+  /** u1 used and synced this phone, then left an unsynced note; u2 has a cloud of their own. */
+  async function handOver() {
+    setNotes(note("a"));
+    localStorage.setItem("rafiq_bookmarks_v1", JSON.stringify({ "2:255": "x" }));
+    localStorage.setItem("rafiq_theme_v1", "dark");
+    localStorage.setItem("rafiq_hifz_streak_restore_v1", "{}");
+    await savePlanStrict(plan(true));
+    await savePreset([], "mine");
+    await syncNow("u1");
+    setNotes(note("a"), note("late"));
+    u1Cloud = cloud;
+    cloud = new Map();
+    seed("notes", "x", note("x"), "2026-10-01T00:00:00.000Z");
+    (push as jest.Mock).mockClear();
+    (pullSince as jest.Mock).mockClear();
+  }
+
+  it("the first account to sync claims the phone without a question", async () => {
+    setNotes(note("a"));
+    expect(mustChoose("u1")).toBe(false);
+    expect((await syncNow("u1")).status).toBe("synced");
+    expect(mustChoose("u1")).toBe(false);
+    expect(mustChoose("u2")).toBe(true);
+  });
+
+  it("waits for a choice: nothing is pulled, pushed or changed", async () => {
+    await handOver();
+    expect(await syncNow("u2")).toEqual({ status: "choose" });
+    expect(pullSince).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(localNoteIds()).toEqual(["a", "late"]);
+  });
+
+  it("knows the owner from the sync state of builds that kept no owner", async () => {
+    await handOver();
+    localStorage.removeItem(OWNER);
+    expect(await syncNow("u2")).toEqual({ status: "choose" });
+  });
+
+  it("claims the phone even when the first account's run failed", async () => {
+    (pullSince as jest.Mock).mockRejectedValueOnce(new SyncOfflineError());
+    await syncNow("u1");
+    expect(await syncNow("u2")).toEqual({ status: "choose" });
+  });
+
+  it("the owner signing in again syncs without a question", async () => {
+    await handOver();
+    cloud = u1Cloud;
+    await syncNow("u2");
+    expect((await syncNow("u1")).status).toBe("synced");
+    expect(cloudLive("notes")).toEqual(["a", "late"]);
+  });
+
+  it("replace: the phone holds only the new account's data and none of the old reaches the cloud", async () => {
+    await handOver();
+    expect((await replaceWithAccountData("u2")).status).toBe("synced");
+
+    expect(localNoteIds()).toEqual(["x"]);
+    expect(await loadPlanStrict()).toBeNull();
+    expect(await listPresets()).toEqual([]);
+    expect(localStorage.getItem("rafiq_bookmarks_v1")).toBeNull();
+    expect(localStorage.getItem("rafiq_hifz_streak_restore_v1")).toBeNull();
+    expect(cloudLive("notes")).toEqual(["x"]);
+    expect(cloudRows("bookmarks")).toEqual([]);
+    expect(cloudRows("hifzPlan")).toEqual([]);
+    expect(cloudRows("notes").some((r) => r.deleted)).toBe(false);
+    expect(u1Cloud.get("notes/a")?.deleted).toBe(false);
+    expect((await syncNow("u2")).status).toBe("synced");
+    expect(localNoteIds()).toEqual(["x"]);
+  });
+
+  it("replace: keeps the phone's theme unless the account has its own", async () => {
+    await handOver();
+    await replaceWithAccountData("u2");
+    expect(localStorage.getItem("rafiq_theme_v1")).toBe("dark");
+  });
+
+  it("replace: the account's theme wins over a newer one on the phone", async () => {
+    await handOver();
+    localStorage.setItem("rafiq_theme_v1", "light");
+    seed("theme", "value", "dark", "2026-01-01T00:00:00.000Z");
+    await replaceWithAccountData("u2");
+    expect(localStorage.getItem("rafiq_theme_v1")).toBe("dark");
+    expect(cloud.get("theme/value")?.value).toBe("dark");
+  });
+
+  it("replace: tells the screens about stores that were emptied", async () => {
+    await handOver();
+    const heard: string[] = [];
+    const onApplied = (e: Event) => heard.push(...(e as CustomEvent).detail.collections);
+    window.addEventListener(SYNC_APPLIED_EVENT, onApplied);
+    await replaceWithAccountData("u2");
+    window.removeEventListener(SYNC_APPLIED_EVENT, onApplied);
+    expect(heard).toEqual(expect.arrayContaining(["bookmarks", "hifzPlan", "hiddenVerses"]));
+  });
+
+  it("replace: offline removes nothing and the choice stays open", async () => {
+    await handOver();
+    (pullSince as jest.Mock).mockRejectedValueOnce(new SyncOfflineError());
+    expect(await replaceWithAccountData("u2")).toEqual({ status: "offline" });
+    expect(localNoteIds()).toEqual(["a", "late"]);
+    expect(mustChoose("u2")).toBe(true);
+  });
+
+  it("replace: failing halfway never turns into deletes for the old owner", async () => {
+    await handOver();
+    (Preferences.set as jest.Mock).mockRejectedValueOnce(new Error("disk full"));
+    expect((await replaceWithAccountData("u2")).status).toBe("error");
+    expect(mustChoose("u2")).toBe(true);
+
+    cloud = u1Cloud;
+    await syncNow("u1");
+    expect([...cloud.values()].some((r) => r.deleted)).toBe(false);
+    expect(await loadPlanStrict()).not.toBeNull();
+  });
+
+  it("a run whose session changed after the pull writes and pushes nothing", async () => {
+    setNotes(note("a"));
+    seed("notes", "x", note("x"), "2026-10-01T00:00:00.000Z");
+    (assertSession as jest.Mock).mockRejectedValueOnce(new Error("The signed-in account changed during sync"));
+    expect((await syncNow("u1")).status).toBe("error");
+    expect(localNoteIds()).toEqual(["a"]);
+    expect(push).not.toHaveBeenCalled();
   });
 });

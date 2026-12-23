@@ -105,11 +105,24 @@
    claim the touch for panning, its own long-press, or the callout menu. */
 .toolbar-button.play-button {
   position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  /* Takes the same 40px of height as its neighbours, so the toolbar doesn't
+     grow and the page keeps its space. */
+  margin-block: -4px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
   color: var(--color-gold);
   touch-action: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+}
+
+.toolbar-button.play-button svg {
+  width: 27px;
+  height: 27px;
 }
 
 /* Hold progress — a gold ring traces round the button over the hold time,
@@ -119,12 +132,13 @@
   inherits: false;
   initial-value: 0deg;
 }
-.toolbar-button.play-button--holding::before {
+.toolbar-button.play-button--holding::before,
+.toolbar-button.play-button--switched::before {
   content: "";
   position: absolute;
-  inset: -3px;
-  border-radius: 11px;
-  padding: 2px;
+  inset: -6px;
+  border-radius: 18px;
+  padding: 4px;
   background: conic-gradient(
     var(--color-gold, #d4b48c) var(--hold-sweep),
     transparent 0
@@ -132,8 +146,31 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: play-hold-sweep var(--hold-ms, 500ms) linear forwards;
   pointer-events: none;
+}
+.toolbar-button.play-button--holding::before {
+  animation: play-hold-sweep var(--hold-ms, 500ms) linear forwards;
+}
+.toolbar-button.play-button--switched::before {
+  --hold-sweep: 360deg;
+  animation: play-switched-ring 0.9s ease-in forwards;
+}
+.toolbar-button.play-button--switched svg {
+  animation: play-switched-icon 0.3s ease-out;
+}
+@keyframes play-switched-ring {
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes play-switched-icon {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
 }
 @keyframes play-hold-sweep {
   to {
@@ -144,6 +181,13 @@
   .toolbar-button.play-button--holding::before {
     animation: none;
     --hold-sweep: 360deg;
+  }
+  .toolbar-button.play-button--switched::before,
+  .toolbar-button.play-button--switched svg {
+    animation: none;
+  }
+  .toolbar-button.play-button {
+    transition: none;
   }
 }
 .toolbar-button.play-button--recite {
@@ -156,16 +200,34 @@
   color: var(--color-gold, #d4b48c);
 }
 
+/* Held, and just after switching: the button grows past the fingertip so the
+   ring and the new icon can be seen. It also moves down, because
+   .mushaf-container clips anything above the toolbar. */
+.toolbar-button.play-button.play-button--holding,
+.toolbar-button.play-button.play-button--switched {
+  z-index: 2;
+  background: var(--color-mushaf-bg);
+  transform: translateY(14px) scale(1.35);
+}
+/* A quick tap ends before this delay, so it doesn't make the button jump. */
+.toolbar-button.play-button.play-button--holding {
+  transition-delay: 80ms;
+}
+
 /* Recite mode listening indicator — pulsing ring + dot so it's obvious
    the mic is actually capturing, not just that recite mode is toggled on. */
 .toolbar-button.play-button--recite.play-button--listening::after {
   content: "";
   position: absolute;
   inset: -3px;
-  border-radius: 10px;
+  border-radius: 15px;
   border: 2px solid #e53935;
   animation: recite-ring-pulse 1.4s ease-out infinite;
   pointer-events: none;
+}
+/* The hold ring takes over while the button is pressed. */
+.toolbar-button.play-button--listening.play-button--holding::after {
+  display: none;
 }
 
 .recite-listening-dot {
@@ -652,6 +714,16 @@
 .pill-sep {
   opacity: 0.5;
   flex-shrink: 0;
+}
+
+@media (max-width: 410px) {
+  /* Leaves room for the play/recite button without pushing the search icon
+     off the screen; the smaller side padding keeps the text width. */
+  .toolbar-center-pill {
+    min-width: 158px;
+    margin: 0 6px;
+    padding-inline: 5px;
+  }
 }
 
 /* On tight screens, shrink the meta text rather than let it overflow the

@@ -21,6 +21,18 @@ def qfEnv = { String key ->
     return ""
 }
 
+// The Quran Lab key of the TajweedFormer recite engine: `quranlabKey` in ~/.gradle/gradle.properties
+// or `QURANLAB_KEY` in android/local.properties (gitignored). Only debug builds get it. With no key
+// the engine is not offered.
+def quranlabKey = { ->
+    def fromGradle = project.findProperty("quranlabKey")
+    if (fromGradle) return fromGradle.toString().trim()
+    def local = new Properties()
+    def file = rootProject.file("local.properties")
+    if (file.exists()) file.withInputStream { local.load(it) }
+    return (local.getProperty("QURANLAB_KEY") ?: "").trim()
+}
+
 // Release signing. Credentials live in android/keystore.properties (gitignored) so the
 // upload key never enters version control. If that file is absent — a fresh clone, or CI
 // without the secret — release builds simply fall back to unsigned rather than failing the
@@ -55,6 +67,9 @@ android {
             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            // Tasmee's model (assets/tasmee/model.tsm) is memory-mapped straight from the APK,
+            // which needs it stored uncompressed.
+            noCompress 'tsm'
         }
         
         externalNativeBuild {
@@ -80,7 +95,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField "String", "QURANLAB_KEY", "\"${quranlabKey()}\""
+        }
         release {
+            buildConfigField "String", "QURANLAB_KEY", "\"\""
             // Only attach the signing config when credentials were actually loaded;
             // otherwise Gradle fails with a confusing "storeFile is null" error.
             // When they are absent the build is blocked outright — see the
@@ -89,8 +108,8 @@ android {
                 signingConfig signingConfigs.release
             }
             // R8 shrinks, optimises and obfuscates the release DEX. Play Console
-            // flags releases whose DEX obfuscation is under 25%. Capacitor, Media3,
-            // RevenueCat and social-login ship their own keep rules; Android
+            // flags releases whose DEX obfuscation is under 25%. Capacitor, Media3
+            // and social-login ship their own keep rules; Android
             // components are kept through the manifest. App-specific rules are in
             // proguard-rules.pro. The AAB carries mapping.txt, so Play
             // de-obfuscates crash stack traces on its own.
@@ -246,6 +265,25 @@ dependencies {
     implementation "com.google.android.gms:play-services-location:21.3.0"
     // Asks Play whether a newer version is offered (RafeeqUpdatePlugin).
     implementation "com.google.android.play:app-update:$rootProject.ext.playAppUpdateVersion"
+    // Tasmee (Golden Quran): on-device recitation engine for recite mode (RafeeqRecitePlugin),
+    // the one people get.
+    // The model (24.6 MB) and its span table ship inside the AAR. Code Unlicense, model CC BY-SA 4.0.
+    implementation "org.goldenquran:tasmee-engine:0.4.9"
+    // TasmeeAutoDetector takes a CoroutineScope, and Tasmee declares coroutines only as its
+    // runtime dependency, so it is not on this module's compile classpath. Same version as Tasmee's.
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
+    // Tilawa (yazinsai, MIT; on Maven Central): on-device recitation engine, offered
+    // only by the debug builds' engine switch. It downloads its lite model and Quran reference from tilawa.dev on first use, and brings
+    // ONNX Runtime 1.32.0 (~38 MB per ABI). TilawaBackend turns its telemetry off.
+    // Release builds compile against it but do not carry it; TilawaBackend is never made there
+    // (RafeeqRecitePlugin.HAS_TILAWA).
+    debugImplementation "dev.tilawa:tilawa-android:2.5.1"
+    releaseCompileOnly "dev.tilawa:tilawa-android:2.5.1"
+    // TajweedFormer (Quran Lab, NPL-1.3): on-device recitation engine, on trial in debug builds only.
+    // Release builds compile against it but do not carry it, nor the analytics, WorkManager and Play
+    // Integrity it brings. TajweedBackend is never made there (RafeeqRecitePlugin.HAS_TAJWEED_KEY).
+    debugImplementation "ai.quranlab:tajweedformer:4.1.2"
+    releaseCompileOnly "ai.quranlab:tajweedformer:4.1.2"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     // The real org.json for JVM unit tests. android.jar's copy is a stub, and
     // with returnDefaultValues every call on it quietly returns null/0, so the
@@ -254,6 +292,14 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$rootProject.ext.androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$rootProject.ext.androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+}
+
+// Tasmee 0.4.9 (org.goldenquran:tasmee-engine) declares minCompileSdk=37 in its AAR metadata
+// (every published version does: 0.4.5-0.4.9), while this app compiles against 36 (AGP 8.13
+// supports up to 36). Only the AAR-metadata check is turned off, nothing else; remove this once
+// compileSdk is 37.
+tasks.matching { it.name in ['checkDebugAarMetadata', 'checkReleaseAarMetadata'] }.configureEach {
+    enabled = false
 }
 
 apply from: 'capacitor.build.gradle'

@@ -1,4 +1,4 @@
-// Pure merge rules for Pro sync: given this device's copy and the cloud's copy
+// Pure merge rules for cloud sync: given this device's copy and the cloud's copy
 // of one item, decide which side wins. No I/O, no storage.
 
 import type { HifzPlan, PlanSession } from "../../../features/hifz/hifz.service";

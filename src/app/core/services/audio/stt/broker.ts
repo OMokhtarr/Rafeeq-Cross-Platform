@@ -7,13 +7,9 @@
  * short-lived credentials that are only needed for the handshake.
  */
 
-/** What the user sees when the broker answers 503 (the engine is not set up). */
+/** What the user sees when the broker won't serve speech: the engine is not set
+ *  up (503), or its account check refused this person (401, 402). */
 export const STT_UNAVAILABLE_MESSAGE = "Speech recognition is not available right now";
-
-/** The broker's 402: speech is a Rafeeq Pro feature and this user isn't
- *  subscribed. Recite surfaces match on this exact message to open the
- *  subscriber note instead of showing an error. */
-export const NOT_SUBSCRIBED_MESSAGE = "Subscription required";
 
 /** Where the signed-in account's access token comes from; null when accounts
  *  are off or nobody is signed in. Set by the AuthProvider. */
@@ -24,7 +20,7 @@ export function setBrokerTokenSource(source: (() => Promise<string | null>) | nu
 }
 
 /** Headers every broker speech request carries: the account's access token,
- *  which the broker checks the subscription against. Empty with no token; a
+ *  which the broker's own check needs. Empty with no token; a
  *  source that fails counts as no token, and the broker answers 401 itself. */
 export async function brokerHeaders(): Promise<Record<string, string>> {
   if (!tokenSource) return {};
@@ -55,11 +51,9 @@ export async function fetchBrokerKey(
   const res = await fetch(url, { method: "POST", headers: await brokerHeaders() });
   if (!res.ok) {
     throw new Error(
-      res.status === 503
+      [401, 402, 503].includes(res.status)
         ? STT_UNAVAILABLE_MESSAGE
-        : res.status === 402
-          ? NOT_SUBSCRIBED_MESSAGE
-          : `Could not start speech recognition (${res.status})`,
+        : `Could not start speech recognition (${res.status})`,
     );
   }
   const { access_token: accessToken } = (await res.json()) as {

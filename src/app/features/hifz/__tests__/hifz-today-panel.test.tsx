@@ -14,8 +14,6 @@ jest.mock("@ionic/react", () => {
   return { IonPage: Pass, IonContent: Pass, useIonViewDidEnter: () => {}, useIonViewWillEnter: () => {}, useIonViewWillLeave: () => {}, useIonToast: () => [() => {}] };
 });
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
-jest.mock("../../subscription/useProGate", () => ({ useProGate: () => ({ locked: false }) }));
-jest.mock("../../../core/context/SubscriptionContext", () => ({ useSubscription: () => ({ openNote: () => {} }) }));
 jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
 jest.mock("../../../core/hooks/useFreezeToast", () => ({
   useFreezeToast: () => ({ toastFrozen: () => {}, toastEarned: () => {} }),

@@ -18,6 +18,7 @@ import { isNetworkReachable } from "./app/core/services/api/network.service";
 import { useDoubleSwipeExit } from "./app/core/hooks/useDoubleSwipeExit";
 import { useContentSync } from "./app/core/hooks/useContentSync";
 import { closeTopOverlay } from "./app/core/utils/overlay-registry";
+import { warmReciteEngine } from "./app/core/services/audio/stt/recite-engine.setting";
 import { Capacitor } from "@capacitor/core";
 
 import "@ionic/react/css/core.css";
@@ -71,11 +72,10 @@ import {
   onReminderOpened,
   refreshReminders,
 } from "./app/core/services/prayer/prayer-times.service";
-import { SubscriptionProvider } from "./app/core/context/SubscriptionContext";
 import { SyncProvider } from "./app/core/context/SyncContext";
 import { installWriteHook } from "./app/core/services/sync/local-changes";
-import ProNote from "./app/features/subscription/ProNote";
 import SignInSheet from "./app/features/account/SignInSheet";
+import PhoneDataSheet from "./app/features/account/PhoneDataSheet";
 
 // `hardwareBackButton: false` is load-bearing, not cosmetic.
 //
@@ -93,7 +93,7 @@ import SignInSheet from "./app/features/account/SignInSheet";
 // through the overlay registry.
 setupIonicReact({ mode: "md", hardwareBackButton: false });
 
-// Records which synced store each write touches, so Pro sync knows what changed.
+// Records which synced store each write touches, so cloud sync knows what changed.
 installWriteHook();
 
 // Main tab destinations that never go back: Back there counts toward exiting
@@ -302,6 +302,9 @@ const App: React.FC = () => {
       initMetadata().catch(() => {});
       forgetRetiredFonts().catch(() => {});
 
+      // Android: load the on-device recite engine now, so the first recite session does not wait for it with the mic open.
+      void warmReciteEngine();
+
       // Only the *preloads* need the network. navigator.onLine can't be trusted
       // when true (WiFi with no internet, captive portals and dead mobile data
       // all report online), so verify with a short probe before committing to
@@ -330,32 +333,30 @@ const App: React.FC = () => {
         <VerseVisibilityProvider>
           <PlaybackProvider>
             <AuthProvider>
-              <SubscriptionProvider>
-                <SyncProvider>
-                  <IonApp>
-                    {preloading && preloadProgress.done < preloadProgress.total && (
-                      <div className="global-preload-bar">
-                        <div
-                          className="global-preload-fill"
-                          style={{
-                            width: `${
-                              (preloadProgress.done / preloadProgress.total) * 100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                    <IonReactRouter>
-                      <TourProvider initial={onboarding}>
-                        <MainRouterOutlet />
-                        <UpdateNote />
-                      </TourProvider>
-                      <ProNote />
-                      <SignInSheet />
-                    </IonReactRouter>
-                  </IonApp>
-                </SyncProvider>
-              </SubscriptionProvider>
+              <SyncProvider>
+                <IonApp>
+                  {preloading && preloadProgress.done < preloadProgress.total && (
+                    <div className="global-preload-bar">
+                      <div
+                        className="global-preload-fill"
+                        style={{
+                          width: `${
+                            (preloadProgress.done / preloadProgress.total) * 100
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                  <IonReactRouter>
+                    <TourProvider initial={onboarding}>
+                      <MainRouterOutlet />
+                      <UpdateNote />
+                    </TourProvider>
+                    <SignInSheet />
+                    <PhoneDataSheet />
+                  </IonReactRouter>
+                </IonApp>
+              </SyncProvider>
             </AuthProvider>
           </PlaybackProvider>
         </VerseVisibilityProvider>

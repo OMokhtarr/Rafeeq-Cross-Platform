@@ -4,10 +4,16 @@ import {
   type SttStreamHandle,
   type SttWord,
 } from "../../../core/services/audio/speech-to-text-stream.service";
-import { getPage } from "../../../core/services/data/quran.service";
-import { removeDiacritics } from "../../../core/utils/arabic.util";
+import { getCorpusAyahWords, getPage } from "../../../core/services/data/quran.service";
+import type { OpenStreamOptions } from "../../../core/services/audio/stt/types";
+import { cancelPendingOnDeviceStart } from "../../../core/services/audio/stt/ondevice.adapter";
+import {
+  activeReciteEngine,
+  isOnDeviceEngine,
+} from "../../../core/services/audio/stt/recite-engine.setting";
 import {
   firstWordPosition,
+  normalizeArabic,
   verseWordCount,
   type RecitePosition,
 } from "../../../core/services/quran/recite-matcher.service";
@@ -135,14 +141,40 @@ function recitableWordCount(verse: Verse): number {
  *  MushafContextViewer uses to align a hint snippet to word boundaries. */
 function snippetWordCount(verse: Verse, snippet: string): number {
   const words = (verse.words ?? []).filter((w) => w.charType === "end");
-  const target = removeDiacritics(snippet).replace(/\s+/g, "");
+  return wordsCoveringSnippet(
+    words.map((w) => w.text_uthmani || ""),
+    snippet,
+  );
+}
+
+/** How many of `words` the `snippet` text spans (0 when it cannot be placed). */
+function wordsCoveringSnippet(words: string[], snippet: string): number {
+  const target = normalizeArabic(snippet).replace(/\s+/g, "");
   if (!target) return 0;
   let acc = "";
   for (let i = 0; i < words.length; i++) {
-    acc += removeDiacritics(words[i].text_uthmani || "").replace(/\s+/g, "");
+    acc += normalizeArabic(words[i]).replace(/\s+/g, "");
     if (acc.length >= target.length) return i + 1;
   }
   return 0;
+}
+
+/** The on-device engines place the user by the bundled Tanzil words of the
+ *  ayah, which can be split differently from the page's words, so the hint
+ *  is counted over the Tanzil words. Undefined when the ayah is not there. */
+async function corpusHint(
+  question: { sura: number; aya: number; displayedPortion: string },
+): Promise<OpenStreamOptions | undefined> {
+  let words: string[];
+  try {
+    words = await getCorpusAyahWords(question.sura, question.aya);
+  } catch {
+    return undefined;
+  }
+  const word = wordsCoveringSnippet(words, question.displayedPortion);
+  // A snippet that cannot be placed must not be sent as "starts at word 0".
+  if (word === 0) return undefined;
+  return { hint: { surah: question.sura, ayah: question.aya, word } };
 }
 
 export function useQuizRecite(
@@ -189,6 +221,9 @@ export function useQuizRecite(
 
   const activeRef = useRef(false);
   const recordingRef = useRef(false);
+  /** Bumped by every stop (and so by every start, which stops the last session
+   *  first): whatever an older session was still waiting for is dropped. */
+  const sessionRef = useRef(0);
   const streamRef = useRef<SttStreamHandle | null>(null);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastSpeechAtRef = useRef(0);
@@ -232,10 +267,13 @@ export function useQuizRecite(
   }, []);
 
   const stop = useCallback(() => {
+    // Before the early return: a session still loading its page must end too.
+    sessionRef.current += 1;
     if (!activeRef.current) return;
     activeRef.current = false;
     recordingRef.current = false;
     streamRef.current?.stop();
+    cancelPendingOnDeviceStart();
     streamRef.current = null;
     clearDurationTimer();
     trackerRef.current = null;
@@ -267,13 +305,22 @@ export function useQuizRecite(
   }, [stop, clearGlow, clearCardGlow]);
 
   /** Shared session bring-up once the target verse is set: opens the
-   *  Deepgram stream and wires it to `handleEvent`. */
+   *  Deepgram stream and wires it to `handleEvent`. `isCurrent` turns false
+   *  once the session is stopped or replaced; no mic opens after that. */
   const beginSession = useCallback(
-    async (handleEvent: (text: string, isFinal: boolean, words?: SttWord[]) => void) => {
+    async (
+      isCurrent: () => boolean,
+      handleEvent: (text: string, isFinal: boolean, words?: SttWord[]) => void,
+      options?: OpenStreamOptions,
+    ) => {
       // Recite matching runs on a live streaming STT service. Check before
       // asking for the microphone, so an offline user gets a clear reason
-      // instead of a mic prompt followed by a socket failure.
-      if (!(await isNetworkReachable())) {
+      // instead of a mic prompt followed by a socket failure. On-device
+      // engines need no network.
+      const reachable =
+        isOnDeviceEngine(activeReciteEngine()) || (await isNetworkReachable());
+      if (!isCurrent()) return;
+      if (!reachable) {
         setMicError(t.offline.recite);
         setStatus("mic-error");
         activeRef.current = false;
@@ -289,7 +336,7 @@ export function useQuizRecite(
       try {
         const handle = await openSttStream(
           (event) => {
-            if (!activeRef.current || !recordingRef.current) return;
+            if (!isCurrent()) return;
             const text = event.text.trim();
             if (text) {
               setLastChunkText(text);
@@ -298,17 +345,19 @@ export function useQuizRecite(
             handleEvent(text, event.isFinal, event.words);
           },
           (message) => {
-            if (!recordingRef.current) return;
+            if (!isCurrent()) return;
             setMicError(message);
             stopRef.current();
           },
+          options,
         );
-        if (!activeRef.current) {
+        if (!isCurrent()) {
           handle.stop();
           return;
         }
         streamRef.current = handle;
       } catch (err) {
+        if (!isCurrent()) return;
         setMicError(err instanceof Error ? err.message : "Microphone access denied");
         setStatus("mic-error");
         activeRef.current = false;
@@ -329,11 +378,14 @@ export function useQuizRecite(
   const startVerseMode = useCallback(
     async (question: { sura: number; aya: number; page: number; displayedPortion: string }) => {
       reset();
+      const session = sessionRef.current;
+      const isCurrent = () => session === sessionRef.current;
       noMatchStreakRef.current = 0;
       setNoMatchHint(false);
       setMicError(null);
 
       const pageVerses = await getPage(question.page);
+      if (!isCurrent()) return;
       const target = pageVerses.find(
         (v) => v.sura === question.sura && v.aya === question.aya,
       );
@@ -363,7 +415,12 @@ export function useQuizRecite(
       setLivePosition(verseStart);
       setStatus("armed");
 
-      await beginSession((text, isFinal, words) => {
+      const options = isOnDeviceEngine(activeReciteEngine())
+        ? await corpusHint(question)
+        : undefined;
+      if (!isCurrent()) return;
+
+      await beginSession(isCurrent, (text, isFinal, words) => {
         const tracker = trackerRef.current;
         if (!tracker || (!text && !isFinal)) return;
         const spoken = spokenWordsFrom(text, words);
@@ -379,7 +436,7 @@ export function useQuizRecite(
         if (!text || !isFinal) return;
         noMatchStreakRef.current += 1;
         if (noMatchStreakRef.current >= NO_MATCH_HINT_STREAK) setNoMatchHint(true);
-      });
+      }, options);
     },
     [beginSession, reset, showState],
   );

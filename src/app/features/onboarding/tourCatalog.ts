@@ -137,7 +137,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   // Added with the "sessions today" sheet. Its own id so users who have seen
   // the dashboard tour above still get this step.
   "hifzDashboard.today": [{ key: "chip" }],
-  // The streak reminder and Pro restore. The restore card only shows after a
+  // The streak reminder and streak restore. The restore card only shows after a
   // long streak is lost; its step is skipped until then.
   "hifzDashboard.streakCare": [{ key: "streak" }, { key: "restore" }],
   hifzSessions: [{ key: "done" }, { key: "open" }],
@@ -186,9 +186,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   mushafType: [{ key: "cards" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],
   account: [{ key: "notes" }, { key: "backup" }, { key: "streak" }],
-  // Sign-in and Rafeeq Pro, which came after the tour above. The Pro card
-  // only shows once signed in; its step is skipped until then.
-  "account.sync": [{ key: "identity" }, { key: "pro" }],
+  // Sign-in and sync, which came after the tour above.
+  "account.sync": [{ key: "identity" }],
 };
 
 function toursForPlatform(tours: Record<TourId, TourStep[]>, platform: string): Record<TourId, TourStep[]> {

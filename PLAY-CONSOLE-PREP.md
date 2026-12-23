@@ -15,13 +15,12 @@ App: **Rafeeq** · package `com.rafeeq.quranquiz` · **live on Google Play
 
 ## 0. Still open
 
-- **Rafeeq Pro launch** — the gate is still off (`REACT_APP_PRO_GATE` unset,
-  broker `REQUIRE_PRO = "false"`). Device tests first, then the release order
-  in §6. Also in `TODO.md`.
-- **Supabase Free → Pro plan** before subscribers' synced data builds up
+- **The app is going free.** The next build has no subscriptions and recite
+  runs on the phone (Android). The Pro and RevenueCat parts of this file
+  describe the builds that are live now; what to change is in `TODO.md`,
+  "Free release".
+- **Supabase Free → Pro plan** before people's synced data builds up
   (Free has no backups).
-- **RevenueCat transfer behaviour** — confirm a purchase stays with the
-  account that bought it (§6, Accounts).
 - **iPhone** — §6 and `APPLE-TODO.md`.
 
 ### Keep an eye on with every release

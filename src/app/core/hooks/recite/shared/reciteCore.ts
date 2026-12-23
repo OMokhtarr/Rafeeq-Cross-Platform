@@ -60,6 +60,11 @@ export interface ReciteDriver {
   start: () => void;
   /** Ends the session (called from stopRecording/disarm/unmount). */
   stop: () => void;
+  /** Closes the microphone but keeps the session: the place reached, the red
+   *  words and the page. Nothing is heard until `resume`. */
+  pause: () => void;
+  /** Opens the microphone again and carries on from where `pause` left off. */
+  resume: () => void;
   /** The reveal position jumped without speech (manual reveal buttons, a
    *  page landing under the session) — continue matching from `pos` so the
    *  words passed over are not treated as skipped. */

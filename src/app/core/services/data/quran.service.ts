@@ -44,6 +44,7 @@ import { shouldRefetchPage } from "./page-refresh";
 import { isLikelyOffline } from "../api/quran-api.client";
 import { isNetworkReachable } from "../api/network.service";
 import { removeDiacritics } from "../../utils/arabic.util";
+import { stripCorpusBasmala } from "../audio/stt/ondevice-words";
 import {
   buildIdentifyCorpus,
   buildIdentifyIndex,
@@ -598,6 +599,21 @@ export function seedTextCorpus(): Promise<void> {
   })();
   return seedPromise;
 }
+
+/** The recitable words of one ayah in the bundled corpus, split on
+ *  whitespace, with the basmala the corpus prefixes to ayah 1 removed. Empty
+ *  when the ayah is not in the corpus. */
+export async function getCorpusAyahWords(
+  sura: number,
+  aya: number,
+): Promise<string[]> {
+  await seedTextCorpus();
+  const row = await idb.get<VerseRow>("verses", `${sura}:${aya}`);
+  if (!row?.text) return [];
+  const words = row.text.split(/\s+/).filter(Boolean);
+  return stripCorpusBasmala(sura, aya, words);
+}
+
 
 // ─── Search ─────────────────────────────────────────────────────────────────
 export interface SearchResult {
