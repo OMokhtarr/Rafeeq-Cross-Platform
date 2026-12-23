@@ -45,8 +45,37 @@ App: **Rafeeq** · package `com.rafeeq.quranquiz` · **live on Google Play
 ### Each new release
 
 Bump `versionCode`, add the "What's new" text to `RELEASE-NOTES.md`, build and
-sign the AAB with `rafeeq-upload`, and upload it to production (or a testing
-track first).
+sign the AAB with `rafeeq-upload` (`npm run android:build`), and upload it to
+production (or a testing track first).
+
+### Releasing from the command line
+
+Once the bundle is built, `npm run play:release` uploads it to closed testing
+with the name and notes from `RELEASE-NOTES.md`. It shows the release and asks
+before publishing. Promote it to production in Play Console.
+
+- `npm run play:release -- --check` only checks the version, bundle and notes;
+  nothing is sent.
+- `npm run play:release -- --draft` leaves a draft to finish in Play Console.
+- `npm run play:release -- --track NAME` uses another track. The default,
+  `alpha`, is Play's first closed testing track; a closed track you made
+  yourself goes by its own name. A wrong name lists the ones there are.
+
+Set it up once:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), pick a project
+   and enable the **Google Play Android Developer API**.
+2. Under **IAM & Admin → Service accounts**, create an account (it needs no
+   Google Cloud role). On its **Keys** tab, add a JSON key and save the file as
+   `android/play-service-account.json`. It's git-ignored; treat it like the
+   keystore.
+3. In Play Console, under **Users and permissions**, invite the service
+   account's email address. Give it access to Rafeeq, with **View app
+   information** and **Release apps to testing tracks**. Without the production
+   permission, the key can't publish to production.
+
+If Budgy's service account already exists, reuse it: skip steps 1 and 2, copy
+its JSON file here, and add Rafeeq to its app permissions in step 3.
 
 ---
 

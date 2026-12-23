@@ -108,6 +108,9 @@ keystore.properties
 *.jks
 *.keystore
 
+# Google Play service account key (npm run play:release): never commit.
+play-service-account*.json
+
 # Kotlin compiler session markers. Gradle writes and deletes these on every
 # build, so a tracked one shows up as a spurious working-tree change after
 # each run and sneaks into unrelated commits.
