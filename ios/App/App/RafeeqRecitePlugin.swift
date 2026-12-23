@@ -1,0 +1,120 @@
+import AVFoundation
+import Capacitor
+import RafeeqRecite
+import UIKit
+
+/// The iPhone's side of ondevice.plugin.ts: recite mode heard by Tasmee, on
+/// the phone. The same calls and events as Android's RafeeqRecitePlugin.kt.
+/// Tasmee is the only engine here.
+@objc(RafeeqRecitePlugin)
+class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "RafeeqRecitePlugin"
+    let jsName = "RafeeqRecite"
+    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop"]
+        .map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    // Main queue only from here down.
+    private lazy var reciter = TasmeeReciter(
+        quranText: Bundle.main.url(forResource: "quran-text", withExtension: "json", subdirectory: "public/data"))
+    /// The latest start. A stop or a newer start changes it, so the answer to
+    /// an older microphone prompt no longer opens the microphone.
+    private var latestStart = 0
+    private var observers: [NSObjectProtocol] = []
+
+    /// The app may play sound in the background, so iOS would leave the
+    /// microphone open there. Leaving the app or a call ends the run instead.
+    override func load() {
+        observe(UIScene.didEnterBackgroundNotification) { $0.object is UIWindowScene } // Not the car's screen.
+        observe(AVAudioSession.interruptionNotification) { note in
+            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            return type == AVAudioSession.InterruptionType.began.rawValue
+        }
+    }
+
+    private func observe(_ name: Notification.Name, when ends: @escaping (Notification) -> Bool) {
+        observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+            guard let self, ends(note) else { return }
+            self.latestStart += 1
+            self.reciter.interrupt()
+        })
+    }
+
+    deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+    @objc func isAvailable(_ call: CAPPluginCall) {
+        call.resolve(["available": isTasmee(call)])
+    }
+
+    @objc func prepare(_ call: CAPPluginCall) {
+        guard isTasmee(call) else { return reject(call, "model-missing") }
+        DispatchQueue.main.async {
+            self.reciter.prepare { failure in
+                if let failure { self.reject(call, failure.rawValue) } else { call.resolve() }
+            }
+        }
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        guard isTasmee(call) else { return reject(call, "model-missing") }
+        let place = call.getObject("hint")
+        let hint = ReciteHint(
+            surah: place?["surah"] as? Int ?? 0, ayah: place?["ayah"] as? Int ?? 0, word: place?["word"] as? Int ?? -1)
+        DispatchQueue.main.async {
+            self.latestStart += 1
+            let id = self.latestStart
+            AVAudioSession.sharedInstance().requestRecordPermission { allowed in
+                DispatchQueue.main.async {
+                    guard id == self.latestStart else { return self.reject(call, "cancelled") }
+                    guard allowed else { return self.reject(call, "mic-denied") }
+                    self.listen(from: hint)
+                    call.resolve()
+                }
+            }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.latestStart += 1
+            self.reciter.stop()
+            call.resolve()
+        }
+    }
+
+    private func listen(from hint: ReciteHint?) {
+        reciter.start(
+            hint: hint,
+            onWords: { [weak self] words, isFinal in
+                let list = words.map { word -> [String: Any] in
+                    var item: [String: Any] = [
+                        "surah": word.surah, "ayah": word.ayah, "word": word.word, "ok": word.ok,
+                    ]
+                    item["heard"] = word.heard
+                    return item
+                }
+                self?.notifyListeners("reciteEvent", data: ["isFinal": isFinal, "words": list])
+            },
+            onFailure: { [weak self] failure in
+                guard let self else { return }
+                self.notifyListeners(
+                    "reciteError", data: ["code": failure.rawValue, "message": self.message(failure.rawValue)])
+            })
+    }
+
+    private func isTasmee(_ call: CAPPluginCall) -> Bool { call.getString("engine") == "tasmee" }
+
+    private func reject(_ call: CAPPluginCall, _ code: String) { call.reject(message(code), code) }
+
+    /// The same words as Android's reciteErrorMessage.
+    private func message(_ code: String) -> String {
+        switch code {
+        case "mic-denied": return "Microphone permission was denied."
+        case "mic-unavailable": return "The microphone could not be opened."
+        case "model-missing": return "The recitation engine is not available."
+        case "model-load-failed": return "The recitation engine could not be loaded."
+        case "cancelled": return "Recitation was stopped before it began."
+        case "interrupted": return "Recitation was interrupted."
+        default: return "The recitation engine stopped unexpectedly."
+        }
+    }
+}

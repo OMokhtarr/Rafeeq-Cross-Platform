@@ -31,7 +31,7 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
       audio no longer leaves the phone on Android), app access for reviewers,
       store listing, privacy policy, terms.
 - [ ] **Keep the servers as they are for now.** Leave the broker's
-      `REQUIRE_PRO = "true"`: older app versions and iOS still use Soniox, and
+      `REQUIRE_PRO = "true"`: older app versions still use Soniox, and
       turning it off would let anyone run up its cost. Keep the RevenueCat
       project and its secret key too: the `delete-account` function stops with
       an error without them. Take that step out of the function first.
@@ -39,9 +39,8 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
       note and wait for "Synced", sign out, then sign in with another. The app
       must ask what to do with the phone's data before anything syncs. Try
       both answers, and check the first account still has its note.
-- [ ] **iPhone recite.** iOS has no on-device engine, so recite says speech
-      recognition is not available there. Port Tasmee, or hide recite on iOS,
-      before the first iPhone release.
+- [ ] **iPhone recite.** Tasmee is ported to iOS but has never run on an
+      iPhone: do the recite checks in `APPLE-TODO.md` §5.
 
 ### On-device recite engines: device test (Android)
 

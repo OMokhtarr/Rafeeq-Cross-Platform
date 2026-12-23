@@ -7,6 +7,7 @@ class MainViewController: CAPBridgeViewController {
         guard let bridge else { return }
         bridge.registerPluginInstance(RafeeqPrayerPlugin())
         bridge.registerPluginInstance(RafeeqAutoPlugin())
+        bridge.registerPluginInstance(RafeeqRecitePlugin())
         AlarmNotifications.shared.passOn(to: bridge.notificationRouter)
     }
 }

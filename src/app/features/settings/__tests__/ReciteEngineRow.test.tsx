@@ -149,11 +149,19 @@ describe("ReciteEngineRow", () => {
     expect(host.textContent).toContain("25%");
   });
 
-  it("lists only Soniox off Android, with a note", async () => {
+  it("lists only Tasmee on iOS, without a note", async () => {
+    localStorage.setItem("rafiq_recite_engine_v1", "soniox");
+    platform.mockReturnValue("ios");
+    await render();
+    expect(buttons().map((b) => b.textContent)).toEqual(["Tasmee"]);
+    expect(host.textContent).not.toContain(ts.reciteEnginePhoneOnly);
+  });
+
+  it("lists only Soniox on the web, with a note", async () => {
     platform.mockReturnValue("web");
     await render();
     expect(buttons().map((b) => b.textContent)).toEqual(["Soniox"]);
-    expect(host.textContent).toContain(ts.reciteEngineAndroidOnly);
+    expect(host.textContent).toContain(ts.reciteEnginePhoneOnly);
     expect(plugin.isAvailable).not.toHaveBeenCalled();
   });
 });

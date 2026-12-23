@@ -85,7 +85,11 @@ final class RecitationPlayer: RecitationOutput {
         player.replaceCurrentItem(with: nil)
         isPlaying = false
         // Lets a podcast or music that this interrupted come back.
-        if hasSound { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        // Unless recite mode has taken the sound over: that would close its microphone.
+        let audio = AVAudioSession.sharedInstance()
+        if hasSound, audio.category == .playback {
+            try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+        }
         hasSound = false
     }
 

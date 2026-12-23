@@ -208,9 +208,18 @@ describe("quiz recite with Soniox", () => {
 });
 
 describe("quiz recite with a saved on-device engine it cannot use", () => {
-  it("still refuses when offline, off Android", async () => {
-    writeReciteEngine("tasmee");
+  it("runs on Tasmee on iOS: works offline, with the hint", async () => {
+    writeReciteEngine("soniox");
     platform.mockReturnValue("ios");
+    await act(async () => latest.startVerseMode(question));
+    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
+      hint: { surah: 2, ayah: 255, word: 3 },
+    });
+  });
+
+  it("still refuses when offline, on the web", async () => {
+    writeReciteEngine("tasmee");
+    platform.mockReturnValue("web");
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).not.toHaveBeenCalled();
     expect(latest.micError).toBe("OFFLINE");

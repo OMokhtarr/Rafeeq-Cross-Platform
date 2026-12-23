@@ -28,7 +28,7 @@ A cross-platform Quran quiz and viewer app built with React, Ionic, and Capacito
 | Quran Data | [`@quranjs/api`](https://github.com/quranjs/api) SDK + bundled JSON seed |
 | Build Tool | Create React App (react-scripts 5) |
 | Testing | Jest (unit) + Playwright (E2E) |
-| Speech-to-text (recite mode) | Android: [Tasmee](https://github.com/Golden-Quran/tasmee-engine), on the phone. iOS and web: Soniox, keys issued by the token broker |
+| Speech-to-text (recite mode) | Android and iOS: [Tasmee](https://github.com/Golden-Quran/tasmee-engine), on the phone. Web: Soniox, keys issued by the token broker |
 | Token broker | Cloudflare Worker in `token-broker/` |
 
 ---
@@ -62,7 +62,6 @@ rafeeq/
 │       │   ├── tracker/        # Worship tracker
 │       │   ├── prayer-times/   # Prayer times, Qibla, alarms
 │       │   ├── more/           # "More" tab hub
-│       │   ├── subscription/   # PRO badge, subscriber note, paywall hook
 │       │   ├── onboarding/     # Welcome slides, page tours, What's new
 │       │   ├── tafsir/         # Tafsir settings
 │       │   ├── playback/       # Reciter & playback settings
@@ -132,13 +131,15 @@ Main routes:
 Recite mode listens through the microphone and follows the recitation word by
 word, marking mistakes. It is free, like the rest of the app.
 
-- **Android:** Tasmee, an on-device engine whose model ships in the app. No
-  audio leaves the phone. Two more engines, Tilawa and TajweedFormer, can be
-  picked in debug builds (Settings → "Recite engine (testing)").
-- **iOS and web:** still Soniox. The token broker in `token-broker/` hands out
+- **Android and iOS:** Tasmee, an on-device engine whose model ships in the
+  app. No audio leaves the phone. Kotlin: `android/…/recite/TasmeeBackend.kt`;
+  Swift: `ios/App/RafeeqCore/Sources/RafeeqRecite`. The two follow the same
+  rules, so change them together. On Android two more engines, Tilawa and
+  TajweedFormer, can be picked in debug builds (Settings → "Recite engine
+  (testing)").
+- **Web:** still Soniox. The token broker in `token-broker/` hands out
   short-lived tokens and refuses anyone without the old Pro entitlement
-  (`REQUIRE_PRO = "true"`), so recite does not work there for normal users
-  until an on-device engine is ported.
+  (`REQUIRE_PRO = "true"`), so recite does not work there for normal users.
 
 ### Audio Playback
 

@@ -37,7 +37,7 @@ describe("recite engine setting", () => {
 
   it.each([
     ["android", "tasmee"],
-    ["ios", "soniox"],
+    ["ios", "tasmee"],
     ["web", "soniox"],
   ])("defaults on %s to %s", (p, engine) => {
     platform.mockReturnValue(p);
@@ -98,8 +98,17 @@ describe("activeReciteEngine", () => {
     },
   );
 
-  it.each(["ios", "web"])("is soniox on %s", (p) => {
-    platform.mockReturnValue(p);
+  it.each<ReciteEngine>(["soniox", "tilawa", "tajweedformer"])(
+    "is tasmee on iOS, even with %s saved",
+    (saved) => {
+      platform.mockReturnValue("ios");
+      writeReciteEngine(saved);
+      expect(activeReciteEngine()).toBe("tasmee");
+    },
+  );
+
+  it("is soniox on the web", () => {
+    platform.mockReturnValue("web");
     writeReciteEngine("tasmee");
     expect(activeReciteEngine()).toBe("soniox");
   });
@@ -138,8 +147,14 @@ describe("warmReciteEngine", () => {
     expect(plugin.prepare).toHaveBeenCalledWith({ engine: "tasmee" });
   });
 
-  it("does nothing off Android", async () => {
+  it("prepares tasmee on iOS", async () => {
     platform.mockReturnValue("ios");
+    await warmReciteEngine();
+    expect(plugin.prepare).toHaveBeenCalledWith({ engine: "tasmee" });
+  });
+
+  it("does nothing on the web", async () => {
+    platform.mockReturnValue("web");
     writeReciteEngine("tilawa");
     await warmReciteEngine();
     expect(plugin.prepare).not.toHaveBeenCalled();
