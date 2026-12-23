@@ -38,7 +38,7 @@ const AccountIdentityRow: React.FC<AccountIdentityRowProps> = ({ onDelete }) => 
   const { t, lang } = useLang();
   const ta = t.account;
   const { enabled, user, requestSignIn, signOut } = useAuth();
-  const { active: syncActive, status: syncStatus, lastSyncedAt, syncNow, openChoice } = useSync();
+  const { active: syncActive, status: syncStatus, lastSyncedAt, syncNow, openChoice, openConsent } = useSync();
 
   if (!enabled) return null;
 
@@ -69,7 +69,7 @@ const AccountIdentityRow: React.FC<AccountIdentityRowProps> = ({ onDelete }) => 
   const displayName = user.name || user.email || PROVIDER_LABEL[user.provider];
   // Before the first run of a session the status can still read "off" while active.
   const syncState =
-    syncStatus === "offline" || syncStatus === "error" || syncStatus === "choose"
+    syncStatus === "offline" || syncStatus === "error" || syncStatus === "choose" || syncStatus === "consent"
       ? syncStatus
       : syncStatus !== "syncing" && lastSyncedAt
         ? "synced"
@@ -81,6 +81,8 @@ const AccountIdentityRow: React.FC<AccountIdentityRowProps> = ({ onDelete }) => 
         ? ta.syncError
         : syncState === "choose"
         ? ta.syncChoose
+        : syncState === "consent"
+        ? ta.syncConsent
         : syncState === "synced"
           ? ta.syncSynced(relativeTime(lastSyncedAt!, lang, ta.syncJustNow))
           : ta.syncSyncing;
@@ -103,7 +105,7 @@ const AccountIdentityRow: React.FC<AccountIdentityRowProps> = ({ onDelete }) => 
         {syncActive && (
           <button
             className={`ac-acct-sync ac-acct-sync--${syncState}`}
-            onClick={syncState === "choose" ? openChoice : syncNow}
+            onClick={syncState === "choose" ? openChoice : syncState === "consent" ? openConsent : syncNow}
             disabled={syncState === "syncing"}
           >
             <span className="ac-acct-sync-dot" aria-hidden="true" />

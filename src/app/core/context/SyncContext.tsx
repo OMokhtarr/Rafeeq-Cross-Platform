@@ -15,6 +15,10 @@
  * When the phone holds another account's data, sync waits (status "choose")
  * and the person is asked what to do with it, once per sign-in or launch; the
  * Account page can ask again (PhoneDataSheet).
+ *
+ * Before an account's first sync on this phone the person is asked to agree
+ * (status "consent", SyncConsentSheet). "Not now" is remembered: only the
+ * Account page asks again.
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -28,8 +32,9 @@ import {
   replaceWithAccountData,
   syncNow as runSync,
 } from "../services/sync/sync.service";
+import { getSyncConsent, setSyncConsent, type SyncConsent } from "../services/sync/sync-consent";
 
-export type SyncStatus = "off" | "syncing" | "synced" | "offline" | "error" | "choose";
+export type SyncStatus = "off" | "syncing" | "synced" | "offline" | "error" | "choose" | "consent";
 /** What to do with another account's data: merge it into this account, or remove it from the phone. */
 export type PhoneDataChoice = "add" | "replace";
 
@@ -45,6 +50,11 @@ interface SyncCtx {
   closeChoice: () => void;
   /** Carries out the answer; resolves false when it failed and can be tried again. */
   choosePhoneData: (choice: PhoneDataChoice) => Promise<boolean>;
+  /** The question whether to sync at all is on screen. */
+  consentOpen: boolean;
+  openConsent: () => void;
+  /** Saves the answer and closes the question; "yes" starts the first sync. */
+  answerConsent: (answer: SyncConsent) => void;
 }
 
 /** Quiet time after the last local edit before it is synced. */
@@ -59,6 +69,9 @@ const Ctx = createContext<SyncCtx>({
   openChoice: () => {},
   closeChoice: () => {},
   choosePhoneData: async () => false,
+  consentOpen: false,
+  openConsent: () => {},
+  answerConsent: () => {},
 });
 
 export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -70,6 +83,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [choiceOpen, setChoiceOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
 
   const activeUserRef = useRef<string | null>(null);
   /** The account already asked since it signed in: closing the question must not bring it back on every trigger. */
@@ -85,6 +99,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
       startRef.current = null;
       askedRef.current = null;
       setChoiceOpen(false);
+      setConsentOpen(false);
       setStatus("off");
       return;
     }
@@ -119,6 +134,9 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
           askedRef.current = activeUserRef.current;
           setChoiceOpen(true);
         }
+        if (result.status === "consent" && getSyncConsent(activeUserRef.current) === null) {
+          setConsentOpen(true);
+        }
       });
     };
     startRef.current = start;
@@ -148,6 +166,21 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const openChoice = useCallback(() => setChoiceOpen(true), []);
   const closeChoice = useCallback(() => setChoiceOpen(false), []);
+
+  const openConsent = useCallback(() => setConsentOpen(true), []);
+  const answerConsent = useCallback((answer: SyncConsent) => {
+    setConsentOpen(false);
+    const id = activeUserRef.current;
+    if (!id) return;
+    try {
+      setSyncConsent(id, answer);
+    } catch (err) {
+      // Not saved: sync stays off, and they are asked again.
+      console.error("[sync] could not save the sync answer", err);
+      return;
+    }
+    if (answer === "yes") startRef.current?.();
+  }, []);
 
   const choosePhoneData = useCallback(async (choice: PhoneDataChoice): Promise<boolean> => {
     const id = activeUserRef.current;
@@ -188,8 +221,11 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
       openChoice,
       closeChoice,
       choosePhoneData,
+      consentOpen,
+      openConsent,
+      answerConsent,
     }),
-    [active, status, lastSyncedAt, syncNow, choiceOpen, openChoice, closeChoice, choosePhoneData],
+    [active, status, lastSyncedAt, syncNow, choiceOpen, openChoice, closeChoice, choosePhoneData, consentOpen, openConsent, answerConsent],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

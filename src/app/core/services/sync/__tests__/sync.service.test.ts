@@ -12,11 +12,13 @@ import {
   addPhoneDataToAccount,
   getLastSyncedAt,
   mustChoose,
+  mustConsent,
   replaceWithAccountData,
   resetSyncState,
   syncNow,
   SYNC_APPLIED_EVENT,
 } from "../sync.service";
+import { setSyncConsent } from "../sync-consent";
 import type { SyncRow } from "../types";
 
 jest.mock("../sync-remote", () => ({
@@ -67,6 +69,7 @@ async function useDevice(name: string): Promise<void> {
   await suppressHook(async () => {
     localStorage.clear();
     for (const [k, v] of Object.entries(devices[name].ls)) localStorage.setItem(k, v);
+    agreeToSync();
   });
 }
 
@@ -118,6 +121,11 @@ const note = (id: string, body = `b${id}`, updatedAt = "2026-10-01T00:00:00.000Z
   createdAt: "2026-10-01T00:00:00.000Z",
   updatedAt,
 });
+/** Sync only runs for someone who agreed; the tests outside "consent" start there. */
+function agreeToSync() {
+  setSyncConsent("u1", "yes");
+  setSyncConsent("u2", "yes");
+}
 const setNotes = (...notes: unknown[]) => localStorage.setItem(NOTES, JSON.stringify(notes));
 const localNotes = (): { id: string; body: string }[] => JSON.parse(localStorage.getItem(NOTES) ?? "[]");
 const localNoteIds = () => localNotes().map((n) => n.id).sort();
@@ -137,6 +145,7 @@ const plan = (done: boolean): HifzPlan =>
 beforeEach(() => {
   installWriteHook();
   localStorage.clear();
+  agreeToSync();
   devices = { A: newDevice() };
   current = "A";
   cloud = new Map();
@@ -1363,5 +1372,39 @@ describe("a different account signs in on the same phone", () => {
     expect((await syncNow("u1")).status).toBe("error");
     expect(localNoteIds()).toEqual(["a"]);
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("consent", () => {
+  beforeEach(() => localStorage.removeItem("rafiq_sync_consent_v1"));
+
+  it.each([null, "no"] as const)("answer %s: nothing is pulled, pushed or claimed", async (answer) => {
+    setNotes(note("a"));
+    if (answer) setSyncConsent("u1", answer);
+    expect(await syncNow("u1")).toEqual({ status: "consent" });
+    expect(pullSince).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(localStorage.getItem("rafiq_sync_owner_v1")).toBeNull();
+  });
+
+  it("one account's yes does not count for another", async () => {
+    setSyncConsent("u2", "yes");
+    expect(await syncNow("u1")).toEqual({ status: "consent" });
+  });
+
+  it("someone who already synced here in an earlier build is not asked, unless they said no", async () => {
+    setSyncConsent("u1", "yes");
+    await syncNow("u1");
+    localStorage.removeItem("rafiq_sync_consent_v1");
+    expect((await syncNow("u1")).status).toBe("synced");
+    setSyncConsent("u1", "no");
+    expect(await syncNow("u1")).toEqual({ status: "consent" });
+  });
+
+  it.each([addPhoneDataToAccount, replaceWithAccountData])("choosing what happens to the phone's data also agrees", async (choose) => {
+    setSyncConsent("u1", "yes");
+    await syncNow("u1");
+    expect((await choose("u2")).status).toBe("synced");
+    expect(mustConsent("u2")).toBe(false);
   });
 });

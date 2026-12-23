@@ -783,6 +783,15 @@ export interface AppStrings {
     syncError: string;
     syncKeepNote: string;
     syncChoose: string;
+    /** The sync line while they have not agreed to sync. */
+    syncConsent: string;
+    /** Asked before the first sync. */
+    consentTitle: string;
+    consentLede: string;
+    consentWhat: string[];
+    consentNote: string;
+    consentYes: string;
+    consentNo: string;
     phoneDataTitle: string;
     phoneDataLede: string;
     phoneDataAdd: string;
@@ -1681,6 +1690,19 @@ const ar: AppStrings = {
     syncError: "تعذّرت المزامنة، اضغط للمحاولة مرة أخرى",
     syncKeepNote: "البيانات المتزامنة مع حسابك تبقى كما هي، والملف يُضاف إليها.",
     syncChoose: "المزامنة متوقفة، اضغط لاختيار ما يحدث لبيانات هذا الهاتف",
+    syncConsent: "المزامنة متوقفة، اضغط لتشغيلها",
+    consentTitle: "تشغيل المزامنة؟",
+    consentLede: "سيحفظ رفيق نسخة من بياناتك في حسابك لتبقى أجهزتك متطابقة:",
+    consentWhat: [
+      "الملاحظات والمواضع المحفوظة والآيات المخفية",
+      "خطط الحفظ وتقدّمه وسلسلة المواظبة",
+      "متابعة العبادات، ومنها الصلوات والصيام التي تسجّلها",
+      "الأذكار المفضّلة ونطاقات الاختبار وسجلّ الاستماع",
+      "الإعدادات وآخر صفحة وعمليات البحث الأخيرة",
+    ],
+    consentNote: "لا تُستخدم إلا للمزامنة. يمكنك إيقافها بتسجيل الخروج، وحذف النسخة بحذف حسابك.",
+    consentYes: "تشغيل المزامنة",
+    consentNo: "ليس الآن",
     phoneDataTitle: "على هذا الهاتف بيانات حساب آخر",
     phoneDataLede: "ملاحظات ومواضع محفوظة وحفظ ومتابعة عبادات من حساب سابق. لن تبدأ المزامنة حتى تختار.",
     phoneDataAdd: "إضافتها إلى حسابي",
@@ -2583,6 +2605,19 @@ const en: AppStrings = {
     syncError: "Couldn't sync — tap to retry",
     syncKeepNote: "Synced data on your account is kept; the file adds to it.",
     syncChoose: "Sync is paused. Tap to choose what happens to this phone's data",
+    syncConsent: "Sync is off. Tap to turn it on",
+    consentTitle: "Turn on sync?",
+    consentLede: "Rafeeq will keep a copy of your data in your account, so your devices stay in step:",
+    consentWhat: [
+      "Notes, bookmarks and hidden verses",
+      "Hifz plans, progress and streak",
+      "Worship tracker, including the prayers and fasts you record",
+      "Favourite azkar, quiz range sets and listening history",
+      "Settings, last page and recent searches",
+    ],
+    consentNote: "It is used only for sync. Sign out to stop it, or delete your account to delete the copy.",
+    consentYes: "Turn on sync",
+    consentNo: "Not now",
     phoneDataTitle: "This phone has another account's data",
     phoneDataLede: "It holds notes, bookmarks, Hifz progress and worship tracking from an earlier account. Sync waits until you choose.",
     phoneDataAdd: "Add it to my account",

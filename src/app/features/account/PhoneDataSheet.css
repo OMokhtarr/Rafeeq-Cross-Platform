@@ -1,4 +1,4 @@
-/* Phone data sheet: same family as SignInSheet and DeleteAccountSheet (gold
+/* Phone data sheet, shared with SyncConsentSheet: same family as SignInSheet and DeleteAccountSheet (gold
    border and title on the card). The two answers are full-width radio rows;
    the button turns error red only for the one that removes data. */
 .phonedata-layer {
@@ -46,6 +46,14 @@
   font-size: var(--text-base);
   line-height: 1.6;
   color: var(--color-text-secondary);
+}
+
+.phonedata-list {
+  margin: 0 0 var(--space-4);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+  font-size: var(--text-base);
+  line-height: 1.7;
 }
 
 .phonedata-options {

@@ -7,6 +7,7 @@ import { idb } from "../../storage/idb.service";
 import { dirtyTime, installWriteHook } from "../local-changes";
 import { pullSince, push } from "../sync-remote";
 import { syncNow } from "../sync.service";
+import { setSyncConsent } from "../sync-consent";
 import type { SyncRow } from "../types";
 
 jest.mock("../sync-remote", () => ({
@@ -62,6 +63,7 @@ const row = (collection: string, value: string): SyncRow => ({
 beforeEach(() => {
   installWriteHook();
   localStorage.clear();
+  setSyncConsent("u1", "yes");
   (idb.get as jest.Mock).mockResolvedValue(undefined);
   (Preferences.get as jest.Mock).mockResolvedValue({ value: null });
   (push as jest.Mock).mockImplementation(async (rows: SyncRow[]) => rows);

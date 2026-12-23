@@ -7,6 +7,7 @@ import { idb } from "../../../core/services/storage/idb.service";
 import { installWriteHook } from "../../../core/services/sync/local-changes";
 import { pullSince, push } from "../../../core/services/sync/sync-remote";
 import { syncNow } from "../../../core/services/sync/sync.service";
+import { setSyncConsent } from "../../../core/services/sync/sync-consent";
 import type { SyncRow } from "../../../core/services/sync/types";
 import { loadPlanStrict, savePlanStrict, type HifzPlan } from "../hifz.service";
 
@@ -102,6 +103,7 @@ const doneIds = async () => ((await loadPlanStrict()) as HifzPlan).sessions.filt
 beforeEach(() => {
   installWriteHook();
   localStorage.clear();
+  setSyncConsent("u1", "yes");
   localStorage.setItem("rafiq_lang_v1", "en");
   idbStore = new Map();
   cloud = new Map();
