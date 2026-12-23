@@ -114,6 +114,9 @@ const ar: OnboardingCopy = {
     "viewer.listen": {
       play: { title: "التكرار والمهلة", body: "اضغط زر التشغيل لتكرار الآية أو النطاق حتى ٢٠ مرة، ولإضافة مهلة بين الآيات." },
     },
+    "viewer.recite": {
+      play: { title: "سمّع من حفظك", body: "اضغط مطوّلًا على هذا الزر للتبديل إلى وضع التسميع. مجاني ويعمل دون اتصال." },
+    },
     "viewer.listenSheet": {
       gap: { title: "مهلة بين الآيات", body: "توقّف قصير بعد كل آية لتردّد خلف القارئ." },
       downloads: { title: "إدارة التحميلات", body: "اعرض التلاوات المحفوظة، واحذف سورة أو امسح الكل." },
@@ -324,6 +327,14 @@ const ar: OnboardingCopy = {
       title: "آيات الأذكار كاملة",
       body: "آية الكرسي والإخلاص والمعوّذتان وخواتيم البقرة وغيرها تظهر الآن كاملة في الأذكار، لا أوائلها فقط.",
     },
+    freeRecite: {
+      title: "وضع التسميع مجاني",
+      body: "لم يعد يحتاج إلى اشتراك. يتعرّف رفيق على تلاوتك داخل هاتفك، فلا يغادره صوتك، ويعمل دون اتصال.",
+    },
+    freeSync: {
+      title: "المزامنة مجانية",
+      body: "سجّل الدخول واختر المزامنة، لتنتقل ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك إلى أجهزتك الأخرى.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -405,6 +416,9 @@ const en: OnboardingCopy = {
     },
     "viewer.listen": {
       play: { title: "Repeat and pause", body: "Tap play to repeat a verse or the range up to 20 times, and to add a pause between verses." },
+    },
+    "viewer.recite": {
+      play: { title: "Recite from memory", body: "Long-press this button to switch to recite mode. It's free and works offline." },
     },
     "viewer.listenSheet": {
       gap: { title: "Pause between verses", body: "A short pause after each verse, so you can repeat after the reciter." },
@@ -615,6 +629,14 @@ const en: OnboardingCopy = {
     azkarFullPassages: {
       title: "Qur'an passages in full",
       body: "Ayat al-Kursi, Al-Ikhlas, Al-Falaq, An-Nas, the end of Al-Baqarah and more now show in full in the azkar, not just their opening words.",
+    },
+    freeRecite: {
+      title: "Recite mode is free",
+      body: "No subscription any more. Your recitation is recognised on your phone, so your voice never leaves it, and it works offline.",
+    },
+    freeSync: {
+      title: "Sync is free",
+      body: "Sign in and choose to sync: your notes, Hifz progress, worship tracker and settings follow you to your other phones.",
     },
   },
   settings: {

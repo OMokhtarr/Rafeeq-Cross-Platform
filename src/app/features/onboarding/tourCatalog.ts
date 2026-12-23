@@ -60,6 +60,7 @@ export type TourId =
   | "viewer.reveal"
   | "viewer.listen"
   | "viewer.listenSheet"
+  | "viewer.recite"
   | "viewer.landscape"
   | "viewer.similar"
   | "viewer.similarSheet"
@@ -119,6 +120,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   // id so users who have seen the viewer and sheet tours still get them.
   "viewer.listen": [{ key: "play" }],
   "viewer.listenSheet": [{ key: "gap" }, { key: "downloads" }],
+  "viewer.recite": [{ key: "play", gesture: "longPress" }],
   "viewer.landscape": [{ key: "page" }],
   "viewer.similar": [{ key: "verse", gesture: "longPress" }],
   "viewer.similarSheet": [{ key: "button" }],
@@ -283,6 +285,13 @@ export const ALL_RELEASES: Release[] = [
       { key: "homeWidgets", art: "brand", route: "/settings", tourId: "settings.widgets", platforms: ["android", "ios"] },
       { key: "feelingsLonelyGuilty", art: "worship", route: "/feelings", tourId: "feelings.new" },
       { key: "azkarFullPassages", art: "worship", route: "/azkar", tourId: "azkar.passages" },
+    ],
+  },
+  {
+    features: [
+      // The on-device engine exists only in the native apps.
+      { key: "freeRecite", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] },
+      { key: "freeSync", art: "brand", route: "/account", tourId: "account.sync" },
     ],
   },
 ];
