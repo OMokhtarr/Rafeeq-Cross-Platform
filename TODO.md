@@ -1,6 +1,6 @@
 # TODO
 
-Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
+Rafeeq is live on Google Play (production), versionCode 29 (1.1.0); 30 is on closed testing.
 
 ## Next up
 
@@ -17,19 +17,29 @@ The app has no paid part any more: no paywall, no RevenueCat, and recite, Hifz
 streak restore and sync are free. On Android recite uses Tasmee, on the phone.
 RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 
-- [ ] **Sync native projects.** `npx cap sync android` before the next build:
-      the RevenueCat plugins are gone.
-- [ ] **Test a release build.** Tasmee has only run in debug builds; check
-      recite in the viewer and both quizzes from a signed release build, in
-      airplane mode too.
+- [x] **Build 30**: signed, and on closed testing since 24 Dec 2026.
+- [ ] **Test version 30 from closed testing.** Check recite in the viewer and both quizzes in airplane
+      mode too.
 - [ ] **Stop sales in Play Console** once the free build is live on production:
       deactivate the `monthly` and `yearly` base plans of `rafeeq_pro`, then
       check again that nobody is subscribed. Not earlier: the live build still
       has the paywall, and with no plans nobody new could unlock recite.
-- [ ] **Store forms and texts** with the release: in-app purchases, content
-      rating (digital purchases), Data safety (purchase history; microphone
-      audio no longer leaves the phone on Android), app access for reviewers,
-      store listing, privacy policy, terms.
+- [ ] **Store forms and texts.** Written, not submitted: the listing is in
+      `PLAY-LISTING-COPY.md`, the form answers and their order in
+      `PLAY-CONSOLE-PREP.md` §0 and §2. The voice and purchase answers come off
+      only after version 30 has replaced every older one.
+- [x] **Privacy policy and terms**: updated online 24 Dec 2026; they say the
+      app asks before it syncs.
+- [ ] **Check the Data safety additions** before submitting: religious beliefs
+      (synced prayers and fasts), search history (synced recent searches) and
+      approximate location (used to look up the town name). It's your
+      declaration, so read the reasons in `PLAY-CONSOLE-PREP.md` §2 first.
+- [ ] **Families policy label.** The live Play page says "Committed to follow
+      the Play Families Policy", but the app is meant for ages 13 and over.
+      Check App content → Target audience in Play Console.
+- [ ] **New Play screenshots** (doesn't block the release). The ones in
+      `play-assets/` are from August 2026 and don't show prayer times, widgets
+      or the worship tracker.
 - [ ] **Keep the servers as they are for now.** Leave the broker's
       `REQUIRE_PRO = "true"`: older app versions still use Soniox, and
       turning it off would let anyone run up its cost. Keep the RevenueCat

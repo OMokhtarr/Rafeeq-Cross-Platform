@@ -5,7 +5,8 @@ declares and does, plus what is still open. Answers here match what was
 submitted; keep them in step with the app.
 
 App: **Rafeeq** · package `com.rafeeq.quranquiz` · **live on Google Play
-(production)** · current release versionCode 25 / versionName 1.1.0
+(production)** · versionCode 30 (1.1.0, the free release) is on closed testing
+since 24 Dec 2026
 
 > ⚠️ **The package name is `com.rafeeq.quranquiz` — 20 characters, ending in
 > `z`.** A console entry's package name can never be changed or reused, so
@@ -15,10 +16,16 @@ App: **Rafeeq** · package `com.rafeeq.quranquiz` · **live on Google Play
 
 ## 0. Still open
 
-- **The app is going free.** The next build has no subscriptions and recite
-  runs on the phone (Android). The Pro and RevenueCat parts of this file
-  describe the builds that are live now; what to change is in `TODO.md`,
-  "Free release".
+- **The app is going free with version 30.** Do these in order:
+  1. Test version 30 from closed testing.
+  2. Send to production: version 30, the new listing (`PLAY-LISTING-COPY.md`),
+     the stage 1 Data safety answers (§2) and the app access text (§2). Turning
+     on Managed publishing first lets them all go live together.
+  3. When version 30 is at 100% in production and no other track still offers
+     an older version: turn off the `monthly` and `yearly` base plans of
+     `rafeeq_pro`, send the stage 2 Data safety answers, and run the content
+     rating again.
+  Section 6 describes only the older builds that had Rafeeq Pro.
 - **Supabase Free → Pro plan** before people's synced data builds up
   (Free has no backups).
 - **iPhone** — §6 and `APPLE-TODO.md`.
@@ -29,11 +36,8 @@ App: **Rafeeq** · package `com.rafeeq.quranquiz` · **live on Google Play
   sends (a new SDK, a new outbound host, analytics) means updating the Data
   safety form (§2) and the hosted privacy policy (§5) *before* that build is
   released. Same for the content rating if purchases or user interaction change.
-- **Speech provider retention.** The Data safety form says recite audio is
-  "processed ephemerally". That holds for Soniox (its policy: real-time
-  requests "are processed transiently and are not stored"). Recite mode is
-  Soniox-only now; if Deepgram is ever brought back, check its retention
-  setting in the Deepgram dashboard first, or the declaration is wrong.
+- **Recite audio stays on the phone** from version 30 (Tasmee). If an online
+  speech service ever comes back to the phone apps, declare the audio again first.
 - **Android Auto is declared** in the listing, so every update also goes
   through Google's car-app quality review. If that review ever rejects, the
   whole release is held; the fallback is to pull the Auto declaration and
@@ -90,8 +94,13 @@ Google or Apple API scopes beyond that.
 |---|---|
 | `INTERNET` | Quran content, audio, translations |
 | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | background/Android Auto recitation playback |
-| `RECORD_AUDIO` | recite mode — live recitation matching |
+| `RECORD_AUDIO` | recite mode, processed on the phone |
 | `MODIFY_AUDIO_SETTINGS` | audio focus handling during playback |
+| `ACCESS_COARSE_LOCATION` | prayer times and Qibla |
+| `POST_NOTIFICATIONS` | prayer times, reminders, alarms, playback |
+| `SCHEDULE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED`, `WAKE_LOCK`, `VIBRATE` | prayer alarms that ring on time |
+| `RECEIVE_BOOT_COMPLETED` | restores reminders and alarms after a restart |
+| `ACCESS_NETWORK_STATE`, `USE_CREDENTIALS`, `USE_BIOMETRIC`, `USE_FINGERPRINT` | added by libraries |
 
 **Outbound hosts:**
 
@@ -99,19 +108,21 @@ Google or Apple API scopes beyond that.
 |---|---|---|
 | `apis.quran.foundation` | Quran text, translations, tafsir, audio timestamps | none personal (via token broker) |
 | `verses.quran.foundation` | recitation audio files | none |
-| `api.deepgram.com` (wss) | recite mode speech-to-text | **live microphone audio** |
-| `stt-rt.soniox.com` (wss) | recite mode speech-to-text (if selected in Settings) | **live microphone audio** |
-| `api.revenuecat.com` | Rafeeq Pro subscription status (builds with a RevenueCat key) | app-user id (the account id once signed in, else anonymous), purchase history |
-| `<project>.supabase.co` | accounts: sign-in, `delete-account` and `apple-token` edge functions (builds with sign-in) | account id, email, name, sign-in provider; on iOS the Sign in with Apple authorization code |
+| `stt-rt.soniox.com` (wss) | **builds up to 29 only:** recite mode | live microphone audio |
+| `api.revenuecat.com` | **builds up to 29 only:** Rafeeq Pro | app-user id, purchase history |
+| `mirrors.quranicaudio.com` | recitation audio for some reciters | none |
+| Android's geocoder (usually Google) | the name of the user's town | **approximate coordinates** |
+| `fonts.googleapis.com`, `unpkg.com` | interface fonts and components | none |
+| `<project>.supabase.co` | accounts: sign-in, `delete-account` and `apple-token` edge functions (builds with sign-in) | account id, email, name, sign-in provider; the synced data once the user agrees to sync; on iOS the Sign in with Apple authorization code |
 | Google / Apple sign-in | proving identity when the user signs in | handled by the Google / Apple sign-in UI; we receive name + email |
 | `cdn.jsdelivr.net` | QPC mushaf fonts | none |
 
-**User sign-in:** optional, and needed only for Rafeeq Pro. Google (Android) or Apple (iOS; Android when
+**User sign-in:** optional, and needed only for sync. Google (Android) or Apple (iOS; Android when
 `REACT_APP_APPLE_SIGNIN=on`) through Supabase Auth. The account holds an id,
 email, name and provider; on iOS Apple's refresh token is kept server-side
 (`apple_tokens`) only so deletion can revoke it. Signed out, the token broker
 only fetches machine-to-machine tokens for the content API. Notes, bookmarks, and the Hifz streak are local-only
-unless the user is a signed-in Rafeeq Pro subscriber: Pro sync copies the backup categories to Supabase `sync_items`
+unless the user signs in and says yes to "Turn on sync?": sync then copies the backup categories to Supabase `sync_items`
 (notes, bookmarks, hidden verses, Hifz plans/progress/streak days/freezes,
 recitation history, worship tracker, favourite azkar, quiz range sets, and
 settings such as theme, language, last page and recent searches). Never synced:
@@ -123,46 +134,61 @@ the Pro/account/onboarding state, downloaded tafsirs, content caches. See §2.
 
 **Does your app collect or share any of the required user data types?** → **Yes**
 
-### Audio → Voice or sound recordings
-- Collected: **Yes** · Shared: **Yes** (with the transcription provider selected in Settings: Deepgram or Soniox)
-- Processed ephemerally: **Yes** — audio streams live over a WebSocket to Deepgram or
-  Soniox for real-time transcription. It is never written to disk or retained by the app.
-  (See the retention note in §0.)
-- Required or optional: **Optional** — only recite mode uses the mic.
-- Purpose: **App functionality**
+[Google's rule](https://support.google.com/googleplay/android-developer/answer/10787469):
+one form covers every version still distributed on Google Play. So the changes
+come in two stages.
 
-### Personal info → Name, Email address, User IDs
-- **Name** and **Email address**: Collected **Yes** · Shared **No** (held by
-  Supabase as our service provider, which Play does not count as sharing) ·
-  Processed ephemerally **No** · **Optional** (sign-in is only needed for
-  Rafeeq Pro) · Purpose **Account management**.
-- **User IDs** (the Supabase account id, also used as the RevenueCat app-user
-  id): same answers, Purpose **Account management** (add **App
-  functionality** — it links the Pro subscription to the account).
+### Stage 1: with version 30's production release
 
-### Financial info → Purchase history
-- Collected **Yes** (subscription purchases, via Google Play billing and
-  RevenueCat) · Shared **No** if RevenueCat is treated as a service provider
-  (confirm against Play's current rule when filling the form; answer Yes if in
-  doubt) · **Optional** · Purpose **App functionality** (subscription status).
+Keep everything declared now, including the voice and purchase answers below,
+because older builds are still out. Add or check:
 
-### App activity → Other user-generated content, App interactions
-- Only for signed-in **Rafeeq Pro subscribers** (Pro sync).
-- **Other user-generated content** (notes) and **App interactions** (Hifz
-  progress and streaks, recitation history, worship tracker, bookmarks, quiz
-  range sets, settings): Collected **Yes** · Shared **No** (held by Supabase as
-  our service provider) · Processed ephemerally **No** · **Optional** (Pro
-  sync only) · Purpose **App functionality**.
-- Encrypted in transit **Yes**. Deletable **Yes**: removed with Account →
-  Delete account (kept after Pro ends, until then).
-- Without a Pro subscription nothing is transmitted.
+| Data type | Collected | Shared | Ephemeral | Optional | Purpose |
+|---|---|---|---|---|---|
+| Name; Email address | Yes | No | No | Yes | Account management |
+| User IDs | Yes | No | No | Yes | Account management, App functionality |
+| **Political or religious beliefs** (new) | Yes | No | No | Yes | App functionality |
+| **Approximate location** (new) | Yes | No | No | Yes | App functionality |
+| App interactions | Yes | No | No | Yes | App functionality |
+| **In-app search history** (new) | Yes | No | No | Yes | App functionality |
+| Other user-generated content (notes) | Yes | No | No | Yes | App functionality |
+
+Why the new ones:
+
+- **Religious beliefs:** sync copies the prayers and fasts people record. The
+  privacy policy already treats that as sensitive religious data.
+- **Search history:** recent searches are part of the synced settings.
+- **Approximate location:** to show the town's name, the coordinates go to
+  Android's geocoder, which on most phones is Google's. Rafeeq's servers never
+  get them. "Not ephemeral" is the careful answer, since we can't vouch for how
+  long Google keeps a lookup. "Not shared" rests on it being the phone's own
+  service answering something the user asked for; answer Yes if in doubt.
+
+"Not shared" for the rest holds because Supabase stores the data for us, as a
+service provider. Synced data is collected only after the user signs in and
+agrees.
+
+**Older builds (up to 29), keep until stage 2:**
+
+- Voice or sound recordings: collected Yes, shared Yes (Soniox), ephemeral Yes,
+  optional, App functionality. On 24 Dec 2026 the live page said "No data shared
+  with third parties", so check what was really submitted.
+- Purchase history: collected Yes, shared No (RevenueCat as service provider),
+  optional, App functionality.
+
+### Stage 2: once no older version is distributed
+
+Version 30 is at 100% in production, and no testing track offers an older one.
+
+- Remove **Voice or sound recordings**: audio handled only on the phone isn't
+  "collected".
+- Remove **Purchase history**.
+- Leave the rest as in stage 1.
 
 ### Not collected
-No location, contacts, photos, files, health data, or advertising
-identifiers. No analytics or ad SDKs are present. Reading progress, bookmarks
-and notes stay on-device (IndexedDB + Capacitor Preferences) unless the user
-is a signed-in Pro subscriber, whose synced data is declared under App
-activity above. Cached audio and other content caches are never synced.
+No precise location, contacts, photos, files, health data or advertising
+identifiers. No analytics or ad SDKs. Downloads and content caches are never
+synced.
 
 ### Security practices
 - Data encrypted in transit: **Yes** (all endpoints HTTPS/WSS)
@@ -175,19 +201,20 @@ activity above. Cached audio and other content caches are never synced.
   `<LEGAL_BASE_URL>/delete-account.html`.
 
 ### App access (App content → App access)
-Part of the app is behind a login (Rafeeq Pro), so Play's reviewers need
-credentials. "All or some functionality is restricted", with a **reviewer
-test Google account** that has **promotional Pro** in RevenueCat (Customers →
-the account's id → Grant promotional entitlement), plus instructions:
-*Account → Sign in with Google → use the account above; Recite Mode is
-unlocked.* Keep that Google account's password out of the repo, and renew its
-promotional Pro if it lapses before a review.
+Everything except sync works without signing in, but keep "All or some
+functionality is restricted" with the reviewer's Google account, so sync and
+account deletion can be reviewed. Instructions to paste:
+
+```
+Rafeeq is free and works without an account. Signing in is optional and only turns on sync. To review it: More → Account → Sign in with Google, use the account above, then choose "Turn on sync". To delete an account: More → Account → Delete account. Recite Mode: open the Quran tab, press and hold the play button to switch to recite mode, then recite. It needs the microphone, and no audio leaves the phone.
+```
+
+Keep that account's password out of the repo. Keep its promotional Pro in
+RevenueCat until version 30 is live, in case an older build is reviewed.
 
 ### Content rating
-Digital purchases must stay **Yes** (Rafeeq Pro; every production build
-carries the RevenueCat key). Re-run the questionnaire if purchases or user
-interaction change. All other answers are in
-`PLAY-LISTING-COPY.md`.
+Digital purchases stays **Yes** until stage 2, then becomes **No**. All other
+answers are in `PLAY-LISTING-COPY.md`.
 
 ---
 
@@ -219,7 +246,6 @@ requires the same on iOS, including revoking the Sign in with Apple grant.
 **In-app path:** Account page → Account section (shows name + email) →
 **Delete account** → "Delete your account?" sheet listing what is removed →
 **Delete account** to confirm (**Keep account** cancels) → "Account deleted".
-The sheet's note tells the user the store subscription is not cancelled.
 
 **Public URL (in the Data safety form):**
 `<LEGAL_BASE_URL>/delete-account.html`, Arabic at `delete-account-ar.html`.
@@ -273,7 +299,7 @@ Supabase → Authentication → Users if you only have the email and want the id
 
 **Data deletion (as distinct from account deletion):** on-device data
 (notes, bookmarks, streaks, settings) is removed by uninstalling or clearing
-storage, which the privacy policy states in section 13. A Pro subscriber's
+storage, which the privacy policy states in section 13. The
 synced copy is not removed by uninstalling; only Delete account removes it.
 
 Design: `docs/superpowers/specs/2026-10-29-accounts-and-pro-sync-design.md`.
@@ -343,9 +369,11 @@ exported constant (`SURAH_BANNER_PATH`) in one file. Reasoning:
 
 ---
 
-## 6. Rafeeq Pro subscription
+## 6. Rafeeq Pro subscription (builds 26 to 29 only)
 
-Recite mode becomes a paid "Rafeeq Pro" feature (spec
+> Dropped in version 30. Kept while those builds are still in use.
+
+Recite mode was a paid "Rafeeq Pro" feature (spec
 `docs/superpowers/specs/2026-10-20-subscription-pro-design.md`). The paywall
 only appears when the app is built with `REACT_APP_PRO_GATE=on`, and the broker
 only refuses non-subscribers when `REQUIRE_PRO = "true"` in
