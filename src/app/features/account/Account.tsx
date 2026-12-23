@@ -62,7 +62,9 @@ const Account: React.FC = () => {
   usePageTour(["account", "account.sync"]);
   const history = useHistory();
   const { lang, isRTL, t: strings } = useLang();
-  const { active: syncActive } = useSync();
+  const { active, status: syncStatus } = useSync();
+  // Signed in without agreeing to sync, the phone's data is on its own, as signed out.
+  const syncActive = active && syncStatus !== "consent";
 
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState<ModalType>(null);

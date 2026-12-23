@@ -33,6 +33,9 @@
  * The phone's data belongs to the first account that syncs it. For any other
  * account a run does nothing and reports "choose" until that person picks
  * `addPhoneDataToAccount` or `replaceWithAccountData`.
+ *
+ * Nothing is read or sent for an account whose person has not agreed to sync
+ * on this phone: a run reports "consent" until they do (sync-consent.ts).
  */
 
 import type { HifzPlan } from "../../../features/hifz/hifz.service";
@@ -47,6 +50,7 @@ import {
   type SyncCollection,
 } from "./collections";
 import { getDataOwner, setDataOwner } from "./data-owner";
+import { getSyncConsent, setSyncConsent } from "./sync-consent";
 import { SYNC_APPLIED_EVENT } from "./sync-events";
 import { brokenStores, clearBroken, markSequence, markStoreBroken } from "./broken-stores";
 import { clearDirty, dirtyTime, suppressHook } from "./local-changes";
@@ -59,6 +63,8 @@ export type SyncResult =
   | { status: "offline" }
   /** This phone holds another account's data; nothing was read or sent. */
   | { status: "choose" }
+  /** They have not agreed to sync on this phone; nothing was read or sent. */
+  | { status: "consent" }
   | { status: "error"; message: string };
 
 export { SYNC_APPLIED_EVENT };
@@ -571,10 +577,8 @@ function leaveUnsettled(r: CollectionRun, key: string): void {
   else r.snapshot[key] = r.base[key];
 }
 
-/** The account this phone's data belongs to; builds before the owner key only kept it in the sync state. */
-function dataOwner(): string | null {
-  const owner = getDataOwner();
-  if (owner) return owner;
+/** The account whose sync last finished on this phone. */
+function lastSyncedUser(): string | null {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STATE_KEY) ?? "null");
     return isRecord(saved) && typeof saved.userId === "string" ? saved.userId : null;
@@ -583,8 +587,12 @@ function dataOwner(): string | null {
   }
 }
 
+/** The account this phone's data belongs to; builds before the owner key only kept it in the sync state. */
+const dataOwner = (): string | null => getDataOwner() || lastSyncedUser();
+
 async function run(userId: string): Promise<SyncResult> {
   if (mustChoose(userId)) return { status: "choose" };
+  if (mustConsent(userId)) return { status: "consent" };
   // Claimed before anything is applied, so a run that dies halfway still leaves its mark.
   setDataOwner(userId);
 
@@ -702,6 +710,8 @@ async function syncAfterOthers(userId: string): Promise<SyncResult> {
 export async function addPhoneDataToAccount(userId: string): Promise<SyncResult> {
   try {
     await assertSession(userId);
+    // Choosing to add the data to their account is agreeing to sync it.
+    setSyncConsent(userId, "yes");
     setDataOwner(userId);
   } catch (err) {
     return failure(err);
@@ -732,6 +742,7 @@ export async function replaceWithAccountData(userId: string): Promise<SyncResult
       clearDirty(c.id, new Date().toISOString());
       markStoreBroken(c.id);
     }
+    setSyncConsent(userId, "yes");
     setDataOwner(userId);
   } catch (err) {
     return failure(err);
@@ -746,4 +757,13 @@ export async function replaceWithAccountData(userId: string): Promise<SyncResult
 export function mustChoose(userId: string): boolean {
   const owner = dataOwner();
   return owner !== null && owner !== userId;
+}
+
+/**
+ * Whether `userId` still has to agree before anything syncs. Someone who
+ * already synced on this phone, in a build that did not ask, is not asked.
+ */
+export function mustConsent(userId: string): boolean {
+  const answer = getSyncConsent(userId);
+  return answer === null ? lastSyncedUser() !== userId : answer === "no";
 }

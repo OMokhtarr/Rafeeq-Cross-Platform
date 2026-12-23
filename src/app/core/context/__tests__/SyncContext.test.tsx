@@ -11,6 +11,7 @@ import {
   syncNow,
 } from "../../services/sync/sync.service";
 import { onLocalChange } from "../../services/sync/local-changes";
+import { getSyncConsent } from "../../services/sync/sync-consent";
 
 jest.mock("@capacitor/app", () => ({ App: { addListener: jest.fn() } }));
 jest.mock("../../services/sync/sync.service", () => ({
@@ -287,5 +288,47 @@ describe("another account's data on the phone", () => {
     expect(ok).toBe(false);
     expect(latest.choiceOpen).toBe(true);
     expect(latest.status).toBe("choose");
+  });
+});
+
+describe("consent before the first sync", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sync.mockResolvedValue({ status: "consent" });
+  });
+
+  it("asks, and yes saves the answer and syncs", async () => {
+    await render();
+    await flush();
+    expect(latest.consentOpen).toBe(true);
+    sync.mockClear();
+    sync.mockResolvedValue({ status: "synced", appliedCollections: [] });
+    await act(async () => latest.answerConsent("yes"));
+    expect(getSyncConsent("u1")).toBe("yes");
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(latest.consentOpen).toBe(false);
+    expect(latest.status).toBe("synced");
+  });
+
+  it("not now is remembered: later triggers stay quiet, the Account page can reopen it", async () => {
+    await render();
+    await flush();
+    sync.mockClear();
+    await act(async () => latest.answerConsent("no"));
+    expect(sync).not.toHaveBeenCalled();
+    await act(async () => resume());
+    await flush();
+    expect(latest.consentOpen).toBe(false);
+    expect(latest.status).toBe("consent");
+    await act(async () => latest.openConsent());
+    expect(latest.consentOpen).toBe(true);
+  });
+
+  it("closes on sign-out", async () => {
+    await render();
+    await flush();
+    mockAuth.current = { enabled: true, user: null };
+    await render();
+    expect(latest.consentOpen).toBe(false);
   });
 });
