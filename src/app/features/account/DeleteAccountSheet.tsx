@@ -2,9 +2,7 @@
  * DELETE ACCOUNT SHEET
  *
  * The confirm step behind Account → Delete account (store rules require a
- * full in-app deletion). Says exactly what goes, and that the store
- * subscription is not cancelled by it; a Pro subscriber gets Manage
- * subscription right there, before the Delete button.
+ * full in-app deletion). Says exactly what goes.
  *
  * A failed deletion leaves the person signed in (the server deletes the
  * auth user last and stops at the first failing step), so the sheet stays
@@ -21,7 +19,6 @@ import { useIonToast } from "@ionic/react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../core/context/AuthContext";
 import { useLang } from "../../core/context/LanguageContext";
-import { useSubscription } from "../../core/context/SubscriptionContext";
 import { registerOverlay } from "../../core/utils/overlay-registry";
 import "./DeleteAccountSheet.css";
 
@@ -32,7 +29,6 @@ interface DeleteAccountSheetProps {
 
 const DeleteAccountSheet: React.FC<DeleteAccountSheetProps> = ({ open, onClose }) => {
   const { deleteAccount } = useAuth();
-  const { isPro, showCustomerCenter } = useSubscription();
   const { t } = useLang();
   const [presentToast] = useIonToast();
   const { pathname } = useLocation();
@@ -53,15 +49,6 @@ const DeleteAccountSheet: React.FC<DeleteAccountSheetProps> = ({ open, onClose }
 
   if (!open) return null;
   const ta = t.account;
-
-  const onManage = async () => {
-    try {
-      await showCustomerCenter();
-    } catch (err) {
-      console.error("[pro] customer center failed", err);
-      presentToast({ message: t.subscription.manageFailed, duration: 2500, position: "bottom" });
-    }
-  };
 
   const onDelete = async () => {
     if (busy) return;
@@ -98,18 +85,12 @@ const DeleteAccountSheet: React.FC<DeleteAccountSheetProps> = ({ open, onClose }
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="delacct-store">{ta.deleteStoreNote}</p>
         {failed && (
           <p className="delacct-error" role="alert">
             {ta.deleteFailed}
           </p>
         )}
         <div className="delacct-actions">
-          {isPro && (
-            <button type="button" className="rf-btn rf-btn--secondary rf-btn--block" onClick={() => void onManage()}>
-              {t.subscription.manage}
-            </button>
-          )}
           <button type="button" className="rf-btn rf-btn--block delacct-delete" disabled={busy} onClick={() => void onDelete()}>
             {busy ? ta.deleting : ta.deleteAccount}
           </button>

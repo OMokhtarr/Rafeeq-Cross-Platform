@@ -3,7 +3,7 @@
  *
  * Who is signed in, and the ways to act on it. Signed out, the card says what
  * an account is for and opens the shared sign-in sheet; signed in, it shows the
- * identity (initial, name, email, provider), the sync status for Pro accounts,
+ * identity (initial, name, email, provider), the sync status,
  * then Sign out and, when the page supplies a handler, Delete account.
  * Renders nothing in a build without sign-in configured.
  *

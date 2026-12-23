@@ -89,17 +89,6 @@
   border-top: 1.5px solid var(--color-gold);
 }
 
-.delacct-store {
-  margin: 0 0 var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 2px solid var(--color-gold);
-  border-radius: var(--radius-md);
-  background: var(--color-gold-faint);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: var(--color-text-primary);
-}
-
 .delacct-error {
   margin: 0 0 var(--space-4);
   font-size: var(--text-sm);

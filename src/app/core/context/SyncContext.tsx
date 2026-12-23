@@ -1,12 +1,12 @@
 /**
  * SYNC CONTEXT
  *
- * Runs Rafeeq Pro cloud sync while it is allowed (accounts on, signed in, Pro)
- * and tells the UI how it is going. Triggers: becoming active, the app coming
+ * Runs cloud sync while someone is signed in (and sign-in is configured) and
+ * tells the UI how it is going. Triggers: becoming active, the app coming
  * back to the foreground, the network coming back, and local edits (debounced).
  *
- * When Pro lapses or the person signs out the provider simply stops; the sync
- * state and the cloud data are left alone, so resubscribing merges normally.
+ * When the person signs out the provider simply stops; the sync state and the
+ * cloud data are left alone, so signing in again merges normally.
  *
  * One sync runs at a time. A trigger that arrives while one is running (a
  * local edit, or a different account becoming active) schedules one more run
@@ -16,7 +16,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { useAuth } from "./AuthContext";
-import { useSubscription } from "./SubscriptionContext";
 import { onLocalChange } from "../services/sync/local-changes";
 import { getLastSyncedAt, syncNow as runSync } from "../services/sync/sync.service";
 
@@ -37,9 +36,8 @@ const Ctx = createContext<SyncCtx>({ active: false, status: "off", lastSyncedAt:
 
 export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { enabled, user } = useAuth();
-  const { isPro, ready } = useSubscription();
   const userId = user?.id ?? null;
-  const active = enabled && !!userId && isPro && ready;
+  const active = enabled && !!userId;
 
   const [status, setStatus] = useState<SyncStatus>("off");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -87,7 +85,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     };
     startRef.current = start;
-    // A run left over from before this effect (Pro lapsed, another account) was
+    // A run left over from before this effect (signed out, another account) was
     // not for this activation: run once more when it settles.
     start();
 

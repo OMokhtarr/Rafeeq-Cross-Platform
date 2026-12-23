@@ -153,6 +153,7 @@ describe("quiz recite stopped while the stream is opening", () => {
 
 describe("quiz recite stopped before the stream opens", () => {
   it("does not open the mic when stopped during the network check", async () => {
+    writeReciteEngine("soniox");
     let reachable: (v: boolean) => void = () => undefined;
     (isNetworkReachable as jest.Mock).mockReturnValue(
       new Promise((r) => (reachable = r)),
@@ -175,6 +176,7 @@ describe("quiz recite stopped before the stream opens", () => {
   });
 
   it("opens one stream, for the newer question, when an older check ends late", async () => {
+    writeReciteEngine("soniox");
     const checks: Array<(v: boolean) => void> = [];
     (isNetworkReachable as jest.Mock).mockImplementation(
       () => new Promise((r) => checks.push(r)),
@@ -189,6 +191,8 @@ describe("quiz recite stopped before the stream opens", () => {
 });
 
 describe("quiz recite with Soniox", () => {
+  beforeEach(() => writeReciteEngine("soniox"));
+
   it("still refuses when offline", async () => {
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).not.toHaveBeenCalled();
@@ -212,19 +216,17 @@ describe("quiz recite with a saved on-device engine it cannot use", () => {
     expect(latest.micError).toBe("OFFLINE");
   });
 
-  it("checks the network and sends no hint in a release build", async () => {
+  it("runs on Tasmee in a release build: works offline, with the hint", async () => {
     const env = process.env as Record<string, string | undefined>;
     const testEnv = env.NODE_ENV;
     env.NODE_ENV = "production";
     try {
       writeReciteEngine("tilawa");
       await act(async () => latest.startVerseMode(question));
-      expect(openSttStream).not.toHaveBeenCalled();
-      expect(latest.micError).toBe("OFFLINE");
-      (isNetworkReachable as jest.Mock).mockResolvedValue(true);
-      await act(async () => latest.startVerseMode(question));
       expect(openSttStream).toHaveBeenCalledTimes(1);
-      expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+      expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
+        hint: { surah: 2, ayah: 255, word: 3 },
+      });
     } finally {
       env.NODE_ENV = testEnv;
     }

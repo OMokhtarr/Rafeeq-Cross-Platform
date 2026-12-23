@@ -36,8 +36,10 @@ import org.json.JSONObject
  *    from the place on is graded at once.
  *  - With a hint (the quiz), the session starts at the hinted word.
  *  - Once tracking, every hypothesis is graded on a copy of the committed session; only a
- *    final moves the baseline on, a partial unchanged for 350 ms has its tail judged, and
- *    each new ayah gets a fresh recognizer stream (as [TasmeeChecker] does).
+ *    final moves the baseline on, and a partial unchanged for 350 ms has its tail judged.
+ *    A take runs on from one ayah into the next until the reciter pauses. [TasmeeChecker]
+ *    asks for a fresh stream at each ayah; on a device the first words of an ayah read on
+ *    without a pause were lost at that cut, and the lane follows a joined ayah by itself.
  *  - [TasmeeWindow] turns each grade into the window JS gets. Three WRONG words in a row
  *    (a repeated ayah, a jump) drop the session and go back to the detector.
  *  - At the end of a surah the next one opens from ayah 1; after surah 114 it stays done.
@@ -80,7 +82,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sura = 0
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
-    private var lastResetAyah = 0
     private var pendingPartial = ""
     /** Leading characters of this take's text that came before the recitation (detector hand-off). */
     private var dropPrefix = 0
@@ -358,7 +359,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         main.removeCallbacks(finishWait)
         committed = null
         window = null
-        lastResetAyah = 0
         pendingPartial = ""
         dropPrefix = 0
         finishing = null
@@ -375,7 +375,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             return
         }
         val now = session.snapshot()
-        val current = session.currentAyahIndex()
         if (isFinal) committed = now
         if (!send(now, isFinal)) return
         if (session.allComplete && !isFinal) {
@@ -388,12 +387,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             finishing = now
             return
         }
-        if (session.allComplete) return nextSurah()
-        // A fresh stream per ayah, once, for an ayah the reciter is about to begin.
-        if (current > lastResetAyah && now[current].firstUnjudgedIndex <= 0) {
-            lastResetAyah = current
-            engine?.resetStream()
-        }
+        if (session.allComplete) nextSurah()
     }
 
     private fun complete(ayahs: List<TrackedAyah>) {

@@ -1156,7 +1156,7 @@ export function tryRecoverStreak(sessions: PlanSession[]): boolean {
   return false;
 }
 
-// ─── Streak restore (Pro) ─────────────────────────────────────────────────────
+// ─── Streak restore ─────────────────────────────────────────────────────
 // Rules in streak-restore.ts. The record is per device: it only says which
 // break is on offer and how it ended, so a second device can at worst offer
 // the same break again — the repaired days it writes do sync.
@@ -1174,19 +1174,17 @@ function loadRestoreRecord(): RestoreRecord | null {
 
 /**
  * The restore offer for today, saving any change to it. When a restore is
- * finished and `allowed` (Pro), the missed days are marked repaired and
- * `restoredTo` is the streak it brought back.
+ * finished, the missed days are marked repaired and `restoredTo` is the streak
+ * it brought back.
  */
 export function checkStreakRestore(
   sessions: PlanSession[],
-  allowed: boolean,
 ): { state: RestoreState; restoredTo: number | null } {
   const saved = loadRestoreRecord();
   const { record, state, fill } = evaluateRestore(
     allStreakDates(sessions),
     saved,
     todayStr(),
-    allowed,
   );
   if (record && JSON.stringify(record) !== JSON.stringify(saved)) {
     try {

@@ -22,7 +22,8 @@ import com.getcapacitor.annotation.PermissionCallback
  *   isAvailable({ engine }) — { available, reason? }; reason needs-download for Tilawa and
  *                             TajweedFormer until the engine is made in this process; no-key
  *                             (and not available) for TajweedFormer in a build with no Quran
- *                             Lab key, which every release build is
+ *                             Lab key, which every release build is; Tilawa is not available
+ *                             in a release build either, with no reason
  *   prepare({ engine })     — load the engine ahead of start; rejects with an error code
  *   start({ engine, hint? }) — asks for the microphone if needed (denied → mic-denied), then
  *                             listens; hint { surah, ayah, word } uses the engine's word index.
@@ -66,9 +67,11 @@ class RafeeqRecitePlugin : Plugin() {
     fun isAvailable(call: PluginCall) {
         val engine = call.getString("engine")
         val hasKey = engine != "tajweedformer" || HAS_TAJWEED_KEY
-        val result = JSObject().put("available", engine in ENGINES && hasKey)
+        val available = engine in ENGINES && hasKey && (engine != "tilawa" || HAS_TILAWA)
+        val result = JSObject().put("available", available)
         when {
             !hasKey -> result.put("reason", "no-key")
+            !available -> Unit
             // Tilawa runs once made; until then its first prepare or start may download the model.
             engine == "tilawa" && !TilawaBackend.isLoaded -> result.put("reason", "needs-download")
             engine == "tajweedformer" && !TajweedBackend.isLoaded -> result.put("reason", "needs-download")
@@ -175,7 +178,8 @@ class RafeeqRecitePlugin : Plugin() {
 
     private fun backendFor(engine: String?): ReciteBackend? = when (engine) {
         "tasmee" -> backends.getOrPut(engine) { TasmeeBackend(context) }
-        "tilawa" -> backends.getOrPut(engine) { TilawaBackend(context) }
+        // Never in a release build, which does not carry the SDK this backend uses.
+        "tilawa" -> if (HAS_TILAWA) backends.getOrPut(engine) { TilawaBackend(context) } else null
         // Never without a key: release builds do not carry the SDK this backend uses.
         "tajweedformer" -> if (HAS_TAJWEED_KEY) backends.getOrPut(engine) { TajweedBackend(context) } else null
         else -> null
@@ -239,6 +243,9 @@ class RafeeqRecitePlugin : Plugin() {
 
         /** Engines this app has a backend for. */
         val ENGINES = setOf("tasmee", "tilawa", "tajweedformer")
+
+        /** The Tilawa SDK is in debug builds only (build.gradle). */
+        val HAS_TILAWA = BuildConfig.DEBUG
 
         val HAS_TAJWEED_KEY = BuildConfig.DEBUG && BuildConfig.QURANLAB_KEY.isNotBlank()
     }

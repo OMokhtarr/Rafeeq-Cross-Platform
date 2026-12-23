@@ -324,6 +324,7 @@ describe("openSttStream", () => {
   });
 
   it("uses Soniox when the setting is soniox", async () => {
+    writeReciteEngine("soniox");
     await openSttStream(jest.fn(), jest.fn());
     expect(soniox).toHaveBeenCalled();
     expect(plugin.start).not.toHaveBeenCalled();
@@ -337,7 +338,7 @@ describe("openSttStream", () => {
     expect(plugin.start).not.toHaveBeenCalled();
   });
 
-  it("uses Soniox in a release build, whatever is saved", async () => {
+  it("uses Tasmee in a release build, whatever is saved", async () => {
     const env = process.env as Record<string, string | undefined>;
     const testEnv = env.NODE_ENV;
     env.NODE_ENV = "production";
@@ -347,8 +348,11 @@ describe("openSttStream", () => {
       const onError = jest.fn();
       const options = { hint: { surah: 1, ayah: 2, word: 0 } };
       await openSttStream(onEvent, onError, options);
-      expect(soniox).toHaveBeenCalledWith(onEvent, onError, options);
-      expect(plugin.start).not.toHaveBeenCalled();
+      expect(plugin.start).toHaveBeenCalledWith({
+        engine: "tasmee",
+        hint: { surah: 1, ayah: 2, word: 0 },
+      });
+      expect(soniox).not.toHaveBeenCalled();
     } finally {
       env.NODE_ENV = testEnv;
     }

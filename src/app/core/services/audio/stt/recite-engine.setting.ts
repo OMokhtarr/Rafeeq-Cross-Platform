@@ -12,13 +12,19 @@ const ENGINES: readonly ReciteEngine[] = [
   "tajweedformer",
 ];
 
-/** Device-local choice of recite engine. Never synced. */
+/** What people get: Tasmee on Android, and Soniox elsewhere until an on-device
+ *  engine is ported. Tilawa and TajweedFormer are only offered in debug builds. */
+function defaultEngine(): ReciteEngine {
+  return Capacitor.getPlatform() === "android" ? "tasmee" : "soniox";
+}
+
+/** Device-local choice of recite engine (debug builds). Never synced. */
 export function readReciteEngine(): ReciteEngine {
   try {
     const v = localStorage.getItem(KEY);
-    return ENGINES.find((e) => e === v) ?? "soniox";
+    return ENGINES.find((e) => e === v) ?? defaultEngine();
   } catch {
-    return "soniox";
+    return defaultEngine();
   }
 }
 
@@ -26,7 +32,7 @@ export function writeReciteEngine(e: ReciteEngine): void {
   try {
     localStorage.setItem(KEY, e);
   } catch {
-    // Storage unavailable: the engine stays Soniox.
+    // Storage unavailable: the engine stays the default.
   }
 }
 
@@ -40,10 +46,10 @@ function isDebugBuild(): boolean {
   return Capacitor.DEBUG === true || process.env.NODE_ENV !== "production";
 }
 
-/** The engine a recite session uses: the saved one only on Android in a debug
- *  build, else Soniox, so a leftover setting never reaches a release build. */
+/** The engine a recite session uses: the default, or the saved one on Android
+ *  in a debug build, so a leftover setting never reaches a release build. */
 export function activeReciteEngine(): ReciteEngine {
-  if (Capacitor.getPlatform() !== "android" || !isDebugBuild()) return "soniox";
+  if (Capacitor.getPlatform() !== "android" || !isDebugBuild()) return defaultEngine();
   return readReciteEngine();
 }
 

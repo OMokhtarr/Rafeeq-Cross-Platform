@@ -89,7 +89,7 @@ describe("ReciteEngineRow", () => {
     expect(button("TajweedFormer").disabled).toBe(true);
     expect(host.textContent).toContain(ts.reciteEngineNoKey);
     await act(async () => button("TajweedFormer").click());
-    expect(readReciteEngine()).toBe("soniox");
+    expect(readReciteEngine()).toBe("tasmee");
   });
 
   it("disables an engine that is unavailable for no stated reason", async () => {
@@ -101,7 +101,7 @@ describe("ReciteEngineRow", () => {
     expect(host.textContent).toContain(ts.reciteEngineUnavailable);
     expect(host.textContent).not.toContain(ts.reciteEngineNoKey);
     await act(async () => button("TajweedFormer").click());
-    expect(readReciteEngine()).toBe("soniox");
+    expect(readReciteEngine()).toBe("tasmee");
   });
 
   it("keeps an engine that needs a download enabled", async () => {

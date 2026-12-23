@@ -523,6 +523,12 @@ export interface AppStrings {
     noMatch: string;
     identifying: string;
     rateLimited: string;
+    listeningPaused: string;
+    mistakeWrong: string;
+    mistakeMissed: string;
+    mistakeAyah: (n: string) => string;
+    hearAyah: string;
+    stopAyah: string;
   };
 
   playback: {
@@ -721,39 +727,6 @@ export interface AppStrings {
     languageGroup: (lang: string) => string;
   };
 
-  subscription: {
-    noteTitle: string;
-    noteLine: string;
-    noteCta: string;
-    noteDismiss: string;
-    /** The same card opened from the Hifz streak-restore section. */
-    streakNoteTitle: string;
-    streakNoteLine: string;
-    restore: string;
-    restoreNone: string;
-    restoreFailed: string;
-    purchaseFailed: string;
-    noPlans: string;
-    accountTitle: string;
-    planPro: string;
-    proLine: string;
-    proActive: string;
-    proActiveLine: string;
-    planMonthly: string;
-    planYearly: string;
-    planLifetime: string;
-    planRenews: (plan: string | null, date: string) => string;
-    planEnds: (plan: string | null, date: string) => string;
-    trialRenews: (date: string) => string;
-    trialEnds: (date: string) => string;
-    planBillingIssue: string;
-    manage: string;
-    manageFailed: string;
-    view: string;
-    supportId: string;
-    copied: string;
-  };
-
   update: {
     noteTitle: string;
     noteLine: string;
@@ -799,7 +772,6 @@ export interface AppStrings {
     deleteTitle: string;
     deleteLede: string;
     deleteWhat: string[];
-    deleteStoreNote: string;
     deleteKeep: string;
     deleting: string;
     deleteFailed: string;
@@ -873,9 +845,6 @@ export interface AppStrings {
     streakRestoreStart: (needed: number, lastDay: boolean) => string;
     streakRestoreProgress: (done: number, needed: number) => string;
     streakRestoreOneChance: string;
-    streakRestoreComplete: string;
-    streakRestorePro: string;
-    streakRestoreSeePro: string;
     streakRestored: (days: number) => string;
     streakRecoverNeeded: (n: number) => string;
     openInQuran: string;
@@ -1435,6 +1404,12 @@ const ar: AppStrings = {
     noMatch: "لم يتم التعرف على الآية — تأكد من أنك في الصفحة الصحيحة",
     identifying: "جاري تحديد الآية…",
     rateLimited: "تم إبطاء الاستماع مؤقتًا (الحد الأقصى للطلبات)…",
+    listeningPaused: "المايكروفون متوقف حتى تنتهي الآية",
+    mistakeWrong: "كلمة خاطئة",
+    mistakeMissed: "كلمة ناقصة",
+    mistakeAyah: (n) => `في الآية ${n}`,
+    hearAyah: "استمع للآية",
+    stopAyah: "إيقاف",
   },
   playback: {
     title: "إعدادات التشغيل",
@@ -1642,38 +1617,6 @@ const ar: AppStrings = {
     languageGroup: (lang: string) => lang,
   },
 
-  subscription: {
-    noteTitle: "التسميع متاح للمشتركين",
-    noteLine: "سمّع وسيتابعك رفيق ويُظهر أخطاءك",
-    noteCta: "عرض الخطط",
-    noteDismiss: "ليس الآن",
-    streakNoteTitle: "استعادة السلسلة متاحة للمشتركين",
-    streakNoteLine: "انقطعت سلسلة طويلة؟ واظب بضعة أيام متتالية لتستعيدها",
-    restore: "استعادة المشتريات",
-    restoreNone: "لم يُعثر على اشتراك سابق",
-    restoreFailed: "تعذّر الاتصال بالمتجر، تحقّق من الاتصال وحاول مرة أخرى",
-    purchaseFailed: "تعذّر إتمام الاشتراك، حاول مرة أخرى",
-    noPlans: "خطط الاشتراك غير متاحة الآن",
-    accountTitle: "الاشتراك",
-    planPro: "رفيق برو",
-    proLine: "سمّع وسيتابعك رفيق ويُظهر أخطاءك، وتتزامن بياناتك بين أجهزتك",
-    proActive: "مفعّل",
-    proActiveLine: "التسميع والمزامنة مفعّلان لهذا الحساب",
-    planMonthly: "الخطة الشهرية",
-    planYearly: "الخطة السنوية",
-    planLifetime: "اشتراك دائم",
-    planRenews: (plan, date) => (plan ? `${plan}، تتجدد في ${date}` : `يتجدد الاشتراك في ${date}`),
-    planEnds: (plan, date) => (plan ? `${plan}، تنتهي في ${date}` : `ينتهي الاشتراك في ${date}`),
-    trialRenews: (date) => `فترة تجريبية مجانية، أول دفعة في ${date}`,
-    trialEnds: (date) => `فترة تجريبية مجانية، تنتهي في ${date}`,
-    planBillingIssue: "تعذّر تحصيل الدفعة، افتح إدارة الاشتراك لتحديث طريقة الدفع",
-    manage: "إدارة الاشتراك",
-    manageFailed: "تعذّر فتح إدارة الاشتراك، تحقّق من الاتصال",
-    view: "عرض الخطط",
-    supportId: "معرّف الدعم",
-    copied: "تم النسخ",
-  },
-
   update: {
     noteTitle: "يتوفر إصدار جديد من رفيق",
     noteLine: "حدّث التطبيق لتحصل على أحدث الإصلاحات والميزات",
@@ -1699,8 +1642,8 @@ const ar: AppStrings = {
   },
 
   account: {
-    signInTitle: "سجّل الدخول للاشتراك",
-    signInWhy: "يبقى اشتراكك مع حسابك",
+    signInTitle: "سجّل الدخول للمزامنة",
+    signInWhy: "لتتزامن بياناتك بين أجهزتك",
     continueGoogle: "المتابعة عبر Google",
     continueApple: "الاستمرار باستخدام Apple",
     close: "إغلاق",
@@ -1708,14 +1651,12 @@ const ar: AppStrings = {
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
     signedOutTitle: "سجّل الدخول إلى رفيق",
-    signedOutLine: "يرتبط اشتراك رفيق برو بحسابك، ومعه تتزامن ملاحظاتك وحفظك وإعداداتك بين أجهزتك.",
+    signedOutLine: "تتزامن ملاحظاتك وحفظك وإعداداتك بين أجهزتك.",
     deleteAccount: "حذف الحساب",
     sectionTitle: "الحساب",
     deleteTitle: "حذف حسابك؟",
     deleteLede: "لا يمكن التراجع عن الحذف. سيُحذف نهائياً:",
-    deleteWhat: ["حسابك في رفيق", "البيانات المتزامنة المخزّنة مع حسابك", "سجل اشتراكك"],
-    deleteStoreNote:
-      "حذف الحساب لا يُلغي اشتراكك في Google Play أو App Store. ألغِه من هناك حتى لا يستمر التجديد.",
+    deleteWhat: ["حسابك في رفيق", "البيانات المتزامنة المخزّنة مع حسابك"],
     deleteKeep: "الإبقاء على الحساب",
     deleting: "جارٍ الحذف…",
     deleteFailed: "تعذّر حذف حسابك. تحقّق من الاتصال وحاول مرة أخرى.",
@@ -1794,9 +1735,6 @@ const ar: AppStrings = {
         : `ابدأ اليوم أو غداً: أكمل جلسة كل يوم ${needed} أيام متتالية، فتعود سلسلتك ومعها هذه الأيام.`,
     streakRestoreProgress: (done, needed) => `أكملت ${done} من ${needed} أيام. أكمل جلسة كل يوم حتى تعود سلسلتك.`,
     streakRestoreOneChance: "إن فاتك يوم، تضيع هذه الفرصة.",
-    streakRestoreComplete: "أحسنت! اشترك في رفيق برو لتعود سلسلتك.",
-    streakRestorePro: "استعادة السلسلة من مزايا رفيق برو.",
-    streakRestoreSeePro: "اعرف المزيد عن رفيق برو",
     streakRestored: (days) => `عادت سلسلتك: ${days} يوماً.`,
     streakRecoverNeeded: (n) =>
       n === 1 ? "بقيت جلسة واحدة لاستعادة السلسلة." : `بقيت ${n} جلسات لاستعادة السلسلة.`,
@@ -2354,6 +2292,12 @@ const en: AppStrings = {
     noMatch: "Not matching this page — make sure you're on the right page",
     identifying: "Identifying the verse…",
     rateLimited: "Slowing down temporarily (rate limit)…",
+    listeningPaused: "Microphone off until the ayah ends",
+    mistakeWrong: "Wrong word",
+    mistakeMissed: "Missed word",
+    mistakeAyah: (n) => `in ayah ${n}`,
+    hearAyah: "Hear the ayah",
+    stopAyah: "Stop",
   },
   playback: {
     title: "Playback Settings",
@@ -2562,38 +2506,6 @@ const en: AppStrings = {
     languageGroup: (lang: string) => lang,
   },
 
-  subscription: {
-    noteTitle: "Recite is for subscribers",
-    noteLine: "Recite aloud and Rafeeq follows along, marking your mistakes",
-    noteCta: "See plans",
-    noteDismiss: "Not now",
-    streakNoteTitle: "Streak restore is for subscribers",
-    streakNoteLine: "Lost a long streak? Keep going a few days in a row to get it back",
-    restore: "Restore purchases",
-    restoreNone: "No previous subscription found",
-    restoreFailed: "Couldn't reach the store. Check your connection and try again.",
-    purchaseFailed: "The subscription couldn't be completed. Please try again.",
-    noPlans: "Subscription plans aren't available right now",
-    accountTitle: "Subscription",
-    planPro: "Rafeeq Pro",
-    proLine: "Recite aloud while Rafeeq follows along and marks your mistakes. Your data also syncs across your phones.",
-    proActive: "Active",
-    proActiveLine: "Recite and sync are on for this account",
-    planMonthly: "Monthly plan",
-    planYearly: "Yearly plan",
-    planLifetime: "Lifetime access",
-    planRenews: (plan, date) => (plan ? `${plan}, renews on ${date}` : `Renews on ${date}`),
-    planEnds: (plan, date) => (plan ? `${plan}, ends on ${date}` : `Ends on ${date}`),
-    trialRenews: (date) => `Free trial, first payment on ${date}`,
-    trialEnds: (date) => `Free trial, ends on ${date}`,
-    planBillingIssue: "Your last payment didn't go through. Open Manage subscription to update it.",
-    manage: "Manage subscription",
-    manageFailed: "Couldn't open subscription settings. Check your connection.",
-    view: "See plans",
-    supportId: "Support ID",
-    copied: "Copied",
-  },
-
   update: {
     noteTitle: "A new version of Rafeeq is ready",
     noteLine: "Update for the latest fixes and features.",
@@ -2619,8 +2531,8 @@ const en: AppStrings = {
   },
 
   account: {
-    signInTitle: "Sign in to subscribe",
-    signInWhy: "Your subscription stays with your account",
+    signInTitle: "Sign in to sync",
+    signInWhy: "Your data syncs across your phones",
     continueGoogle: "Continue with Google",
     continueApple: "Continue with Apple",
     close: "Close",
@@ -2628,14 +2540,12 @@ const en: AppStrings = {
     signIn: "Sign in",
     signOut: "Sign out",
     signedOutTitle: "Sign in to Rafeeq",
-    signedOutLine: "Rafeeq Pro stays with your account, and with it your notes, Hifz progress and settings sync across your phones.",
+    signedOutLine: "Your notes, Hifz progress and settings sync across your phones.",
     deleteAccount: "Delete account",
     sectionTitle: "Account",
     deleteTitle: "Delete your account?",
     deleteLede: "This can't be undone. It permanently deletes:",
-    deleteWhat: ["Your Rafeeq account", "Synced data stored with your account", "Your subscription record"],
-    deleteStoreNote:
-      "Deleting your account doesn't cancel your Google Play or App Store subscription. Cancel it there so it stops renewing.",
+    deleteWhat: ["Your Rafeeq account", "Synced data stored with your account"],
     deleteKeep: "Keep account",
     deleting: "Deleting…",
     deleteFailed: "Couldn't delete your account. Check your connection and try again.",
@@ -2714,9 +2624,6 @@ const en: AppStrings = {
         : `Start today or tomorrow: do a session every day for ${needed} days in a row, and your streak comes back with those days added.`,
     streakRestoreProgress: (done, needed) => `${done} of ${needed} days done. Do a session every day until your streak is back.`,
     streakRestoreOneChance: "Miss a day and this chance is gone.",
-    streakRestoreComplete: "You did it. Get Rafeeq Pro to bring your streak back.",
-    streakRestorePro: "Restoring a streak is part of Rafeeq Pro.",
-    streakRestoreSeePro: "See Rafeeq Pro",
     streakRestored: (days) => `Your streak is back: ${days} days.`,
     streakRecoverNeeded: (n) =>
       n === 1 ? "1 more session to recover your streak." : `${n} more sessions to recover your streak.`,

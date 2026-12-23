@@ -76,8 +76,6 @@ import { tourAttr } from "../onboarding/tourCatalog";
 import { addMemorized, editMemorizedRange, pagesUnitSurah, SurahBounds } from "./memorized";
 import { NO_RESTORE } from "./streak-restore";
 import type { RestoreState } from "./streak-restore";
-import { useProGate } from "../subscription/useProGate";
-import { useSubscription } from "../../core/context/SubscriptionContext";
 import "./Hifz.css";
 
 const surahBounds: SurahBounds = (s) => ({ from: getSurahStartPage(s), to: getSurahEndPage(s) });
@@ -1161,8 +1159,6 @@ const DashboardView: React.FC<DashboardViewProps> = ({
   // Streak restore: re-checked whenever sessions change (a completion is
   // recorded before the plan updates). A finished restore applies here, and
   // the re-render it causes picks up the reconnected streak.
-  const { locked: proLocked } = useProGate();
-  const { openNote } = useSubscription();
   const [presentToast] = useIonToast();
   const [restore, setRestore] = useState<RestoreState>(NO_RESTORE);
   // Through a ref: neither the toast function nor the strings are promised to
@@ -1176,10 +1172,10 @@ const DashboardView: React.FC<DashboardViewProps> = ({
       cssClass: "rfq-toast-top",
     });
   useEffect(() => {
-    const { state, restoredTo } = checkStreakRestore(plan.sessions, !proLocked);
+    const { state, restoredTo } = checkStreakRestore(plan.sessions);
     setRestore(state);
     if (restoredTo !== null) toastRestored.current(restoredTo);
-  }, [plan.sessions, proLocked]);
+  }, [plan.sessions]);
 
   // Put these dialogs on the back ladder so an edge swipe dismisses the dialog
   // instead of counting toward leaving the page.
@@ -1445,7 +1441,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* ── Streak restore (Pro): bring back a lost long streak ── */}
+      {/* ── Streak restore: bring back a lost long streak ── */}
       {restore.kind !== "none" && (
         <section
           className="hifz-restore-card"
@@ -1456,9 +1452,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
           <p className="hifz-restore-body">
             {restore.kind === "available"
               ? h.streakRestoreStart(restore.needed, restore.startBy === todayStr())
-              : restore.kind === "inProgress"
-                ? h.streakRestoreProgress(restore.progress, restore.needed)
-                : h.streakRestoreComplete}
+              : h.streakRestoreProgress(restore.progress, restore.needed)}
           </p>
           <div
             className="hifz-restore-days"
@@ -1469,17 +1463,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
               <span key={i} className={"hifz-restore-day" + (i < restore.progress ? " done" : "")} />
             ))}
           </div>
-          {restore.kind !== "complete" && (
-            <p className="hifz-restore-note">{h.streakRestoreOneChance}</p>
-          )}
-          {proLocked && (
-            <div className="hifz-restore-pro">
-              {restore.kind !== "complete" && <span>{h.streakRestorePro}</span>}
-              <button className="rf-btn rf-btn--secondary rf-btn--sm" onClick={() => openNote("streakRestore")}>
-                {h.streakRestoreSeePro}
-              </button>
-            </div>
-          )}
+          <p className="hifz-restore-note">{h.streakRestoreOneChance}</p>
         </section>
       )}
 

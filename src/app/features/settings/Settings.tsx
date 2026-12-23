@@ -1007,28 +1007,30 @@ const Settings: React.FC = () => {
                     </svg>
                   </span>
                 </a>
-                <a
-                  className="settings-row settings-row--nav settings-row--link"
-                  href="https://tilawa.dev"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <div className="settings-row-info">
-                    <span className="settings-row-icon">{ICONS.book}</span>
-                    <div className="settings-row-text">
-                      <p className="settings-row-label">{ts.attributionTilawa}</p>
-                      <p className="settings-row-desc">{ts.attributionTilawaDesc}</p>
-                      <p className="settings-row-value" dir="ltr">tilawa.dev</p>
+                {engineAvailability.tilawa?.available && (
+                  <a
+                    className="settings-row settings-row--nav settings-row--link"
+                    href="https://tilawa.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div className="settings-row-info">
+                      <span className="settings-row-icon">{ICONS.book}</span>
+                      <div className="settings-row-text">
+                        <p className="settings-row-label">{ts.attributionTilawa}</p>
+                        <p className="settings-row-desc">{ts.attributionTilawaDesc}</p>
+                        <p className="settings-row-value" dir="ltr">tilawa.dev</p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="settings-row-chevron" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M14 4h6v6" />
-                      <path d="M20 4l-9 9" />
-                      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-                    </svg>
-                  </span>
-                </a>
+                    <span className="settings-row-chevron" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 4h6v6" />
+                        <path d="M20 4l-9 9" />
+                        <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                      </svg>
+                    </span>
+                  </a>
+                )}
                 {isAndroid() && engineAvailability.tajweedformer?.available && (
                   <>
                   <a

@@ -7,7 +7,7 @@
 #   manifest names them.
 # - The bridge's @JavascriptInterface methods are kept by the default
 #   proguard-android-optimize.txt.
-# - Media3, RevenueCat and @capgo/capacitor-social-login ship their own rules.
+# - Media3, Tasmee and @capgo/capacitor-social-login ship their own rules.
 
 # Keep line numbers so crash reports point at real lines, and hide the
 # original source file names. Play maps the obfuscated names back using the
@@ -15,6 +15,8 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Release builds compile against the TajweedFormer SDK but do not carry it
-# (releaseCompileOnly in build.gradle). TajweedBackend is never made there.
+# Release builds compile against the Tilawa and TajweedFormer SDKs but do not
+# carry them (releaseCompileOnly in build.gradle). Their backends are never
+# made there.
+-dontwarn dev.tilawa.**
 -dontwarn ai.quranlab.tajweedformer.**

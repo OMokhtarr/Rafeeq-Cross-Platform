@@ -30,7 +30,6 @@ import { reconcileMushafSelection } from "../../core/services/data/quran.service
 import AccountModal from "./AccountModal";
 import AccountIdentityRow from "./AccountIdentityRow";
 import DeleteAccountSheet from "./DeleteAccountSheet";
-import SubscriptionRow from "./SubscriptionRow";
 import { usePageTour } from "../onboarding/usePageTour";
 import { tourAttr } from "../onboarding/tourCatalog";
 import { useAppInfo, versionLabel } from "../../core/hooks/useAppInfo";
@@ -376,9 +375,6 @@ const Account: React.FC = () => {
 
             {/* ── Sign-in / signed-in identity ── */}
             <AccountIdentityRow onDelete={openDelete} />
-
-            {/* ── Rafeeq Pro subscription ── */}
-            <SubscriptionRow />
 
             {/* ── Info group ── */}
             <p className="ac-section-label">{lang === "ar" ? "معلومات" : "Info"}</p>

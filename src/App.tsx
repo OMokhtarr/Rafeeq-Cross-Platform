@@ -72,10 +72,8 @@ import {
   onReminderOpened,
   refreshReminders,
 } from "./app/core/services/prayer/prayer-times.service";
-import { SubscriptionProvider } from "./app/core/context/SubscriptionContext";
 import { SyncProvider } from "./app/core/context/SyncContext";
 import { installWriteHook } from "./app/core/services/sync/local-changes";
-import ProNote from "./app/features/subscription/ProNote";
 import SignInSheet from "./app/features/account/SignInSheet";
 
 // `hardwareBackButton: false` is load-bearing, not cosmetic.
@@ -94,7 +92,7 @@ import SignInSheet from "./app/features/account/SignInSheet";
 // through the overlay registry.
 setupIonicReact({ mode: "md", hardwareBackButton: false });
 
-// Records which synced store each write touches, so Pro sync knows what changed.
+// Records which synced store each write touches, so cloud sync knows what changed.
 installWriteHook();
 
 // Main tab destinations that never go back: Back there counts toward exiting
@@ -303,8 +301,7 @@ const App: React.FC = () => {
       initMetadata().catch(() => {});
       forgetRetiredFonts().catch(() => {});
 
-      // Debug builds on Android: load the saved on-device recite engine now,
-      // so the first recite session does not wait for it with the mic open.
+      // Android: load the on-device recite engine now, so the first recite session does not wait for it with the mic open.
       void warmReciteEngine();
 
       // Only the *preloads* need the network. navigator.onLine can't be trusted
@@ -335,32 +332,29 @@ const App: React.FC = () => {
         <VerseVisibilityProvider>
           <PlaybackProvider>
             <AuthProvider>
-              <SubscriptionProvider>
-                <SyncProvider>
-                  <IonApp>
-                    {preloading && preloadProgress.done < preloadProgress.total && (
-                      <div className="global-preload-bar">
-                        <div
-                          className="global-preload-fill"
-                          style={{
-                            width: `${
-                              (preloadProgress.done / preloadProgress.total) * 100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                    <IonReactRouter>
-                      <TourProvider initial={onboarding}>
-                        <MainRouterOutlet />
-                        <UpdateNote />
-                      </TourProvider>
-                      <ProNote />
-                      <SignInSheet />
-                    </IonReactRouter>
-                  </IonApp>
-                </SyncProvider>
-              </SubscriptionProvider>
+              <SyncProvider>
+                <IonApp>
+                  {preloading && preloadProgress.done < preloadProgress.total && (
+                    <div className="global-preload-bar">
+                      <div
+                        className="global-preload-fill"
+                        style={{
+                          width: `${
+                            (preloadProgress.done / preloadProgress.total) * 100
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                  <IonReactRouter>
+                    <TourProvider initial={onboarding}>
+                      <MainRouterOutlet />
+                      <UpdateNote />
+                    </TourProvider>
+                    <SignInSheet />
+                  </IonReactRouter>
+                </IonApp>
+              </SyncProvider>
             </AuthProvider>
           </PlaybackProvider>
         </VerseVisibilityProvider>

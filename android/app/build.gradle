@@ -108,8 +108,8 @@ android {
                 signingConfig signingConfigs.release
             }
             // R8 shrinks, optimises and obfuscates the release DEX. Play Console
-            // flags releases whose DEX obfuscation is under 25%. Capacitor, Media3,
-            // RevenueCat and social-login ship their own keep rules; Android
+            // flags releases whose DEX obfuscation is under 25%. Capacitor, Media3
+            // and social-login ship their own keep rules; Android
             // components are kept through the manifest. App-specific rules are in
             // proguard-rules.pro. The AAB carries mapping.txt, so Play
             // de-obfuscates crash stack traces on its own.
@@ -265,16 +265,20 @@ dependencies {
     implementation "com.google.android.gms:play-services-location:21.3.0"
     // Asks Play whether a newer version is offered (RafeeqUpdatePlugin).
     implementation "com.google.android.play:app-update:$rootProject.ext.playAppUpdateVersion"
-    // Tasmee (Golden Quran): on-device recitation engine for recite mode (RafeeqRecitePlugin).
+    // Tasmee (Golden Quran): on-device recitation engine for recite mode (RafeeqRecitePlugin),
+    // the one people get.
     // The model (24.6 MB) and its span table ship inside the AAR. Code Unlicense, model CC BY-SA 4.0.
     implementation "org.goldenquran:tasmee-engine:0.4.9"
     // TasmeeAutoDetector takes a CoroutineScope, and Tasmee declares coroutines only as its
     // runtime dependency, so it is not on this module's compile classpath. Same version as Tasmee's.
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
-    // Tilawa (yazinsai, MIT; on Maven Central): on-device recitation engine for recite mode.
-    // It downloads its lite model and Quran reference from tilawa.dev on first use, and brings
+    // Tilawa (yazinsai, MIT; on Maven Central): on-device recitation engine, offered
+    // only by the debug builds' engine switch. It downloads its lite model and Quran reference from tilawa.dev on first use, and brings
     // ONNX Runtime 1.32.0 (~38 MB per ABI). TilawaBackend turns its telemetry off.
-    implementation "dev.tilawa:tilawa-android:2.5.1"
+    // Release builds compile against it but do not carry it; TilawaBackend is never made there
+    // (RafeeqRecitePlugin.HAS_TILAWA).
+    debugImplementation "dev.tilawa:tilawa-android:2.5.1"
+    releaseCompileOnly "dev.tilawa:tilawa-android:2.5.1"
     // TajweedFormer (Quran Lab, NPL-1.3): on-device recitation engine, on trial in debug builds only.
     // Release builds compile against it but do not carry it, nor the analytics, WorkManager and Play
     // Integrity it brings. TajweedBackend is never made there (RafeeqRecitePlugin.HAS_TAJWEED_KEY).

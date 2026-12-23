@@ -47,9 +47,10 @@ import { isPageBookmarked } from "../../core/services/storage/notes.service";
 import { markPageRead, isPageMarkedRead } from "../hifz/hifz.service";
 import PlaybackSettings from "../playback/PlaybackSettings";
 import type { Verse } from "../../shared/models/verse.model";
-import { useProGate } from "../subscription/useProGate";
-import { useReciteMicError } from "../subscription/useReciteMicError";
-import ProBadge from "../subscription/ProBadge";
+import { useReciteMicError } from "../../core/hooks/useReciteMicError";
+import ReciteMistakeBar from "./ReciteMistakeBar";
+import { useHearAyah } from "./useHearAyah";
+import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
 import "./PageViewer.css";
 import { loadLastPage, saveLastPage } from "./lastPage";
 
@@ -222,11 +223,7 @@ const PageViewer: React.FC = () => {
     return () => clearTimeout(timer);
   }, [modeSwitches]);
 
-  // Starting to listen is Rafeeq Pro; arming recite mode and stopping are free.
-  const { locked: reciteLocked, requirePro } = useProGate();
-
-  // Surface mic permission / capture failures once, when they occur. A
-  // not-subscribed refusal from the broker opens the subscriber note instead.
+  // Surface mic permission / capture failures once, when they occur.
   useReciteMicError(
     recite.status === "mic-error" ? recite.micError : null,
     (message) => presentToast({ message, duration: 2500, position: "bottom" }),
@@ -252,7 +249,7 @@ const PageViewer: React.FC = () => {
       if (recite.status === "recording") {
         recite.stopRecording();
       } else {
-        requirePro(() => recite.startRecording());
+        recite.startRecording();
       }
     } else {
       sheetOpenTimeRef.current = Date.now();
@@ -299,6 +296,26 @@ const PageViewer: React.FC = () => {
   }, [queue.state.currentVerse, queue.state.isPlaying, queue.state.isLoading]);
 
   const [settings, setSettings] = useState<ReadSettings>(readSettings);
+
+  // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
+  const { pauseListening, resumeListening } = recite;
+  const resumeWithChime = useCallback(() => {
+    if (readSettings().soundEffects) beep("start");
+    resumeListening();
+  }, [beep, resumeListening]);
+  const hearAyah = useHearAyah({
+    recording: recite.status === "recording",
+    reciter: settings.reciter,
+    pauseListening,
+    resumeListening: resumeWithChime,
+    onError: () =>
+      presentToast({ message: t.mushaf.audioError, duration: 2500, position: "bottom" }),
+  });
+
+  // While its ayah plays the bar stays on that mistake, with its Stop button,
+  // even if the phrase settled by the pause cleared or replaced it.
+  const [heardMistake, setHeardMistake] = useState<ReciteMistake | null>(null);
+  const shownMistake = hearAyah.active ? heardMistake : recite.latestMistake;
 
   const audio = useAudioPlayer();
   const [sheetVerseKey, setSheetVerseKey] = useState<string | null>(null);
@@ -898,7 +915,9 @@ const PageViewer: React.FC = () => {
                     recite.noMatchHint ? " recite-recording-transcript--warn" : ""
                   }`}
                 >
-                  {recite.identifying
+                  {recite.listeningPaused
+                    ? t.mushaf.listeningPaused
+                    : recite.identifying
                     ? recite.lastChunkText || t.mushaf.identifying
                     : recite.noMatchHint
                       ? t.mushaf.noMatch
@@ -1067,7 +1086,6 @@ const PageViewer: React.FC = () => {
                       <polygon points="5 3 19 12 5 21 5 3" />
                     </svg>
                   )}
-                  {reciteMode && reciteLocked && <ProBadge />}
                 </button>
               )}
               <div
@@ -1512,6 +1530,22 @@ const PageViewer: React.FC = () => {
           </div>
 
           <BottomNavBar active="quran" />
+          {isRecording && shownMistake && (
+            <ReciteMistakeBar
+              mistake={shownMistake}
+              active={hearAyah.active}
+              loading={hearAyah.loading}
+              onHear={() => {
+                setHeardMistake(shownMistake);
+                void hearAyah.hear(shownMistake.sura, shownMistake.aya);
+              }}
+              onStop={hearAyah.stop}
+              onClose={() => {
+                hearAyah.stop();
+                recite.dismissMistake();
+              }}
+            />
+          )}
 
           {/* ── Verse action sheet (long‑press) ── */}
           <VerseActionSheet

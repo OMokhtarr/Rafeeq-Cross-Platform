@@ -1,5 +1,5 @@
 /**
- * Pro sync engine.
+ * Cloud sync engine.
  *
  * One run reads the local stores, pulls the cloud's changes since the cursor,
  * reconciles every key of every collection against the snapshot of the last

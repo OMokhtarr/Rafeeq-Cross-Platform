@@ -14,10 +14,8 @@ jest.mock("../../services/sync/sync.service", () => ({
 const mockAuth: { current: { enabled: boolean; user: { id: string } | null } } = {
   current: { enabled: true, user: { id: "u1" } },
 };
-const mockSub: { current: { isPro: boolean; ready: boolean } } = { current: { isPro: true, ready: true } };
 jest.mock("../../services/sync/local-changes", () => ({ onLocalChange: jest.fn() }));
 jest.mock("../AuthContext", () => ({ useAuth: () => mockAuth.current }));
-jest.mock("../SubscriptionContext", () => ({ useSubscription: () => mockSub.current }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -58,7 +56,6 @@ const fire = (event: string) =>
 beforeEach(() => {
   jest.useFakeTimers();
   mockAuth.current = { enabled: true, user: { id: "u1" } };
-  mockSub.current = { isPro: true, ready: true };
   sync.mockResolvedValue({ status: "synced", appliedCollections: [] });
   (getLastSyncedAt as jest.Mock).mockReturnValue("2026-11-01T00:00:00.000Z");
   changeListeners = new Set();
@@ -82,8 +79,8 @@ afterEach(() => {
 });
 
 describe("SyncProvider", () => {
-  it("does nothing and reports off when the user is not Pro", async () => {
-    mockSub.current = { isPro: false, ready: true };
+  it("does nothing and reports off when nobody is signed in", async () => {
+    mockAuth.current = { enabled: true, user: null };
     await render();
     await edit();
     await advance(6000);
@@ -92,16 +89,13 @@ describe("SyncProvider", () => {
     expect(latest.status).toBe("off");
   });
 
-  it("syncs once when Pro starts while signed in, and exposes the result", async () => {
-    mockSub.current = { isPro: false, ready: true };
+  it("stays off in a build without sign-in configured", async () => {
+    mockAuth.current = { enabled: false, user: { id: "u1" } };
     await render();
-    mockSub.current = { isPro: true, ready: true };
-    await render();
-    await flush();
-    expect(sync).toHaveBeenCalledTimes(1);
-    expect(sync).toHaveBeenCalledWith("u1");
-    expect(latest.status).toBe("synced");
-    expect(latest.lastSyncedAt).toBe("2026-11-01T00:00:00.000Z");
+    await edit();
+    await advance(6000);
+    expect(sync).not.toHaveBeenCalled();
+    expect(latest.status).toBe("off");
   });
 
   it("syncs once on sign-in, once the user appears", async () => {
@@ -118,9 +112,10 @@ describe("SyncProvider", () => {
     expect(sync).toHaveBeenCalledWith("u1");
     expect(latest.active).toBe(true);
     expect(latest.status).toBe("synced");
+    expect(latest.lastSyncedAt).toBe("2026-11-01T00:00:00.000Z");
   });
 
-  it("syncs once on a launch that is already signed in and Pro", async () => {
+  it("syncs once on a launch that is already signed in", async () => {
     await render();
     await flush();
     expect(sync).toHaveBeenCalledTimes(1);
@@ -155,10 +150,10 @@ describe("SyncProvider", () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
-  it("stops when Pro lapses without resetting the state, and merges again on resubscribe", async () => {
+  it("stops on sign-out without resetting the state, and merges again on the next sign-in", async () => {
     await render();
     await flush();
-    mockSub.current = { isPro: false, ready: true };
+    mockAuth.current = { enabled: true, user: null };
     await render();
     sync.mockClear();
     await edit();
@@ -168,7 +163,7 @@ describe("SyncProvider", () => {
     expect(latest.status).toBe("off");
     expect(resetSyncState).not.toHaveBeenCalled();
 
-    mockSub.current = { isPro: true, ready: true };
+    mockAuth.current = { enabled: true, user: { id: "u1" } };
     await render();
     await flush();
     expect(sync).toHaveBeenCalledTimes(1);

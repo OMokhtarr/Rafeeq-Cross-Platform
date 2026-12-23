@@ -30,10 +30,18 @@ const releaseBuild = () => {
 };
 
 describe("recite engine setting", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    platform.mockReturnValue("android");
+  });
 
-  it("defaults to soniox", () => {
-    expect(readReciteEngine()).toBe("soniox");
+  it.each([
+    ["android", "tasmee"],
+    ["ios", "soniox"],
+    ["web", "soniox"],
+  ])("defaults on %s to %s", (p, engine) => {
+    platform.mockReturnValue(p);
+    expect(readReciteEngine()).toBe(engine);
   });
 
   it.each<ReciteEngine>(["soniox", "tasmee", "tilawa", "tajweedformer"])(
@@ -45,9 +53,9 @@ describe("recite engine setting", () => {
     },
   );
 
-  it("falls back to soniox for a garbage stored value", () => {
+  it("falls back to the default for a garbage stored value", () => {
     localStorage.setItem(KEY, "whisper");
-    expect(readReciteEngine()).toBe("soniox");
+    expect(readReciteEngine()).toBe("tasmee");
   });
 
   it("tells on-device engines from the cloud one", () => {
@@ -81,11 +89,14 @@ describe("activeReciteEngine", () => {
     expect(activeReciteEngine()).toBe("tasmee");
   });
 
-  it("is soniox in a release build, whatever is saved", () => {
-    releaseBuild();
-    writeReciteEngine("tilawa");
-    expect(activeReciteEngine()).toBe("soniox");
-  });
+  it.each<ReciteEngine>(["soniox", "tilawa", "tajweedformer"])(
+    "is tasmee in a release build on Android, even with %s saved",
+    (saved) => {
+      releaseBuild();
+      writeReciteEngine(saved);
+      expect(activeReciteEngine()).toBe("tasmee");
+    },
+  );
 
   it.each(["ios", "web"])("is soniox on %s", (p) => {
     platform.mockReturnValue(p);
@@ -114,15 +125,17 @@ describe("warmReciteEngine", () => {
   });
 
   it("does nothing for soniox", async () => {
+    writeReciteEngine("soniox");
     await warmReciteEngine();
     expect(plugin.prepare).not.toHaveBeenCalled();
   });
 
-  it("does nothing in a release build", async () => {
+  it("prepares tasmee in a release build", async () => {
     releaseBuild();
     writeReciteEngine("tilawa");
     await warmReciteEngine();
-    expect(plugin.prepare).not.toHaveBeenCalled();
+    expect(plugin.prepare).toHaveBeenCalledTimes(1);
+    expect(plugin.prepare).toHaveBeenCalledWith({ engine: "tasmee" });
   });
 
   it("does nothing off Android", async () => {

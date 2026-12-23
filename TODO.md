@@ -4,23 +4,51 @@ Rafeeq is live on Google Play (production), versionCode 25 (1.1.0).
 
 ## Next up
 
-1. [ ] **Supabase Free to Pro** before subscribers' synced data builds up
-       (Free has no backups; `sync_items` holds subscribers' notes,
-       bookmarks, progress and settings). Deferred by the owner on 7 Nov 2026.
-2. [ ] **Later**: turn on the Pro gate (below). Apple sign-in and the rest
-       of the iPhone work are in `APPLE-TODO.md`.
+1. [ ] **Supabase Free to Pro** before synced data builds up (Free has
+       no backups; `sync_items` holds the notes, bookmarks, progress and
+       settings of everyone signed in, now that sync is free). Deferred by the owner on 7 Nov 2026.
+2. [ ] **Free release** (below).
+3. [ ] **Later**: Apple sign-in and the rest of the iPhone work are in
+       `APPLE-TODO.md`.
+
+### Free release
+
+The app has no paid part any more: no paywall, no RevenueCat, and recite, Hifz
+streak restore and sync are free. On Android recite uses Tasmee, on the phone.
+RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
+
+- [ ] **Sync native projects.** `npx cap sync android` before the next build:
+      the RevenueCat plugins are gone.
+- [ ] **Test a release build.** Tasmee has only run in debug builds; check
+      recite in the viewer and both quizzes from a signed release build, in
+      airplane mode too.
+- [ ] **Stop sales in Play Console** before the free build goes live: turn off
+      the `monthly_499` and `yearly_4999` subscriptions, then check again that
+      nobody is subscribed.
+- [ ] **Store forms and texts** with the release: in-app purchases, content
+      rating (digital purchases), Data safety (purchase history; microphone
+      audio no longer leaves the phone on Android), app access for reviewers,
+      store listing, privacy policy, terms.
+- [ ] **Keep the servers as they are for now.** Leave the broker's
+      `REQUIRE_PRO = "true"`: older app versions and iOS still use Soniox, and
+      turning it off would let anyone run up its cost. Keep the RevenueCat
+      project and its secret key too: the `delete-account` function stops with
+      an error without them. Take that step out of the function first.
+- [ ] **iPhone recite.** iOS has no on-device engine, so recite says speech
+      recognition is not available there. Port Tasmee, or hide recite on iOS,
+      before the first iPhone release.
 
 ### On-device recite engines: device test (Android)
 
-Tasmee, Tilawa and TajweedFormer are built behind the debug-only "Recite engine (testing)"
-switch in Settings. None of the Android code has run on a device yet.
+Tasmee is the engine people get. Tilawa and TajweedFormer stay in the code and
+can be picked with the debug-only "Recite engine (testing)" switch in Settings.
 TajweedFormer stays greyed out until your Quran Lab key is in place. In debug builds the
 app now warms the saved engine at launch, so the first session after a
 restart does not wait for it.
 
 - [ ] **Build.** `npx cap sync android`, then a debug build. If it reports
       duplicate classes or a kotlinx-coroutines clash between the engine
-      AARs, Media3 and RevenueCat, tell Claude before testing anything.
+      AARs and Media3, tell Claude before testing anything.
 - [ ] **Tasmee compileSdk workaround.** The Tasmee library says it needs
       compileSdk 37; the app stays on 36, so `android/app/build.gradle`
       switches off only Gradle's AAR-metadata check
@@ -71,34 +99,11 @@ restart does not wait for it.
       page; repeat an ayah; cross into a new surah with the basmala; recite
       ayahs that repeat (Ar-Rahman). Its place finding and word marking are
       our own code, tested only with simulated recitation so far.
-- [ ] **Release build without TajweedFormer.** Its SDK is left out of release
-      builds. Confirm a release build succeeds (no "Missing class" from R8).
-- [ ] **TajweedFormer before it could ship.** Its licence (NPL-1.3) forbids a
-      paywall on what it powers, and Recite is a Pro feature. Its analytics
-      are always on, and it may ask reciters to share recordings with Quran
+- [ ] **Release build without Tilawa and TajweedFormer.** Their SDKs are left
+      out of release builds. Confirm a release build succeeds (no "Missing class" from R8).
+- [ ] **TajweedFormer before it could ship.** Its licence (NPL-1.3) forbids
+      charging for what it powers. Its analytics are always on, and it may ask reciters to share recordings with Quran
       Lab. Settle these first if it wins the test.
-
-## Rafeeq Pro launch (RevenueCat)
-
-In this order. Full detail in `PLAY-CONSOLE-PREP.md` §6.
-
-- [ ] **Real-purchase test.** A Play build (testing track or production)
-      with the `goog_` key and the license-tester account: buy, renew, expire, reinstall + Restore,
-      Customer Center.
-- [ ] **Retention device test.** On a device: a new buyer's paywall shows the
-      full price and the free trial on Yearly and Monthly (no save offer
-      leaking), and Cancel → "Too expensive" shows the save offer and
-      accepting it completes. The offer's eligibility is first seen > 20 days
-      AND first purchase > 30 days — set both to 0 for the test, then restore.
-      Refund runbook: `PLAY-CONSOLE-PREP.md` §6 "Retention offers".
-- [ ] **RevenueCat transfer behaviour.** Confirm a purchase stays with the
-      account that bought it (`PLAY-CONSOLE-PREP.md` §6, Accounts).
-- [ ] **Launch.** Set `REACT_APP_PRO_GATE=on` in `.env.production` (leave it
-      out of `.env.local`) and release; then set `REQUIRE_PRO = "true"` in
-      `token-broker/wrangler.toml` and deploy; then run
-      `PRO_TOKEN=<access token of a signed-in Pro account> bash token-broker/verify-deploy.sh`
-      — every check must pass. (`PRO_TOKEN` is a fresh Supabase access
-      token, not a user id.)
 
 ## Later
 

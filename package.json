@@ -39,8 +39,6 @@
     "@ionic/react": "^8.8.19",
     "@ionic/react-router": "^8.8.19",
     "@quranjs/api": "^2.2.0",
-    "@revenuecat/purchases-capacitor": "^13.7.4",
-    "@revenuecat/purchases-capacitor-ui": "^13.7.4",
     "@supabase/supabase-js": "^2.118.0",
     "adhan": "^4.4.6",
     "ajv": "^8.18.0",

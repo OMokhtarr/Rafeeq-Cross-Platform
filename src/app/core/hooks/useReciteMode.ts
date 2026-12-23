@@ -11,6 +11,7 @@ import { SILENCE_TIMEOUT_MS, type ReciteDriverDeps } from "./recite/shared/recit
 import { createGlowQueue } from "./recite/shared/glowQueue";
 import { useRevealAnimator } from "./recite/shared/useRevealAnimator";
 import { useWordGlow } from "./recite/shared/useWordGlow";
+import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestMistake";
 import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
 
 /**
@@ -61,6 +62,11 @@ export interface UseReciteModeResult {
    *  keys — shown red. Kept after recording stops (for review); cleared when
    *  a new recording starts or recite mode is exited. */
   reciteMistakes: Set<string>;
+  /** The mistake to offer help with: the newest red word, null once it is
+   *  corrected or dismissed. */
+  latestMistake: ReciteMistake | null;
+  /** Put the latest mistake aside; its word stays red. */
+  dismissMistake: () => void;
   /** Words just recited correctly, as `sura:aya:position` → generation —
    *  each glows once as the reveal shows it, then fades. Cleared when a
    *  recording starts or stops and when recite mode is exited. */
@@ -90,6 +96,13 @@ export interface UseReciteModeResult {
   startRecording: () => void;
   /** Stop mic capture without leaving recite mode. */
   stopRecording: () => void;
+  /** True while the session is on but its microphone is off (pauseListening). */
+  listeningPaused: boolean;
+  /** Turn the microphone off without ending the session: the place reached and
+   *  the red words are kept, and the silence auto-stop waits. */
+  pauseListening: () => void;
+  /** Turn the microphone back on and carry on from the same place. */
+  resumeListening: () => void;
   /**
    * Suspends the silence auto-stop while true (e.g. an onboarding card is on
    * screen and the user is reading, not reciting). Releasing restarts the
@@ -140,6 +153,13 @@ export function useReciteMode(
     RecitePartialTarget | undefined
   >(undefined);
   const [reciteMistakes, setReciteMistakes] = useState<Set<string>>(new Set());
+  const {
+    latest: latestMistake,
+    observe: observeMistakes,
+    dismiss: dismissMistake,
+    clear: clearLatestMistake,
+  } = useLatestMistake();
+  const [listeningPaused, setListeningPaused] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [lastChunkText, setLastChunkText] = useState("");
   const [showingAll, setShowingAll] = useState(false);
@@ -162,6 +182,8 @@ export function useReciteMode(
   const lastSpeechAtRef = useRef(0);
   // While true the silence auto-stop is suspended — see holdSilence.
   const silenceHeldRef = useRef(false);
+  // True between pauseListening and resumeListening.
+  const pausedRef = useRef(false);
   // Holds the latest stopRecording — lets the silence timer and driver
   // error callbacks auto-stop without a forward reference to a function
   // declared later.
@@ -348,6 +370,9 @@ export function useReciteMode(
   const stopRecording = useCallback(() => {
     if (!recordingRef.current) return;
     recordingRef.current = false;
+    pausedRef.current = false;
+    setListeningPaused(false);
+    clearLatestMistake();
     driverStopRef.current();
     if (durationTimerRef.current !== null) {
       clearInterval(durationTimerRef.current);
@@ -372,7 +397,7 @@ export function useReciteMode(
     setShowingAll(false);
     clearGlow();
     if (activeRef.current) setStatus("armed");
-  }, [clearGlow, reveal]);
+  }, [clearGlow, clearLatestMistake, reveal]);
   stopRecordingRef.current = stopRecording;
 
   const driverDeps: ReciteDriverDeps = {
@@ -400,7 +425,10 @@ export function useReciteMode(
     setNoMatchHint,
     touchLastSpeechAt,
     stopRecording: () => stopRecordingRef.current(),
-    setMarks: (marks) => setReciteMistakes(markPositionKeys(marks)),
+    setMarks: (marks) => {
+      setReciteMistakes(markPositionKeys(marks));
+      observeMistakes(marks);
+    },
     glowWords: (words, isFinal) => {
       glowQueue.phraseAccepted(words, isFinal);
       // Words already on screen (a restart over revealed text) glow now;
@@ -449,6 +477,7 @@ export function useReciteMode(
     setNoMatchHint(false);
     setIdentifying(true);
     setReciteMistakes(new Set());
+    clearLatestMistake();
     clearGlow();
     // Starting to recite: hide the page and reveal word-by-word as matched.
     reveal.reset(versesRef.current.length ? firstWordPosition(versesRef.current[0]) : null);
@@ -460,6 +489,7 @@ export function useReciteMode(
     deepgramDriver.start();
 
     durationTimerRef.current = setInterval(() => {
+      if (pausedRef.current) return;
       setRecordingSeconds((s) => s + 1);
       // Auto-stop if the user has gone quiet — no recognized speech for a
       // while means they've stopped reciting.
@@ -467,7 +497,23 @@ export function useReciteMode(
         stopRecordingRef.current();
       }
     }, 1000);
-  }, [clearGlow, deepgramDriver, hideWholePage, reveal]);
+  }, [clearGlow, clearLatestMistake, deepgramDriver, hideWholePage, reveal]);
+
+  const pauseListening = useCallback(() => {
+    if (!recordingRef.current || pausedRef.current) return;
+    pausedRef.current = true;
+    setListeningPaused(true);
+    deepgramDriver.pause();
+  }, [deepgramDriver]);
+
+  const resumeListening = useCallback(() => {
+    if (!recordingRef.current || !pausedRef.current) return;
+    pausedRef.current = false;
+    setListeningPaused(false);
+    setLastChunkText("");
+    lastSpeechAtRef.current = Date.now();
+    deepgramDriver.resume();
+  }, [deepgramDriver]);
 
   const syncPage = useCallback(
     (page: number, verses: Verse[]) => {
@@ -506,6 +552,9 @@ export function useReciteMode(
   const disarm = useCallback(() => {
     activeRef.current = false;
     recordingRef.current = false;
+    pausedRef.current = false;
+    setListeningPaused(false);
+    clearLatestMistake();
     deepgramDriver.stop();
     clearDurationTimer();
     reveal.reset(null);
@@ -519,7 +568,7 @@ export function useReciteMode(
     setShowingAll(false);
     setIdentifying(false);
     setStatus("idle");
-  }, [clearDurationTimer, clearGlow, deepgramDriver, reveal]);
+  }, [clearDurationTimer, clearGlow, clearLatestMistake, deepgramDriver, reveal]);
 
   const micError = deepgramDriver.micError;
   useEffect(() => {
@@ -543,6 +592,8 @@ export function useReciteMode(
     reciteHidden,
     recitePartialTarget,
     reciteMistakes,
+    latestMistake,
+    dismissMistake,
     reciteGlow,
     micError,
     recordingSeconds,
@@ -557,6 +608,9 @@ export function useReciteMode(
     disarm,
     startRecording,
     stopRecording,
+    listeningPaused,
+    pauseListening,
+    resumeListening,
     holdSilence,
     syncPage,
   };

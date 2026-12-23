@@ -2,9 +2,10 @@
  * STREAMING SPEECH-TO-TEXT SERVICE
  *
  * The one entry point the recite drivers open a speech session through.
- * Soniox is the only engine; its adapter lives under ./stt/ and emits the
- * shared `SttStreamEvent` contract. The Deepgram adapter and the Settings
- * engine picker are archived in archive/deepgram/ at the repo root.
+ * On Android that is Tasmee, which runs on the phone; iOS and web still use
+ * Soniox. Every adapter lives under ./stt/ and emits the shared
+ * `SttStreamEvent` contract. Tilawa and TajweedFormer can be picked in debug
+ * builds only. The Deepgram adapter is archived in archive/deepgram/.
  */
 
 import { openOnDeviceStream } from "./stt/ondevice.adapter";
@@ -20,9 +21,8 @@ export type {
   OpenStreamOptions,
 } from "./stt/types";
 
-/** Soniox unless the device-local setting picks an on-device engine on an
- *  Android debug build (see activeReciteEngine). Read on every call so a
- *  Settings change applies to the next session. */
+/** Opens a session on the active engine (see activeReciteEngine). Read on every
+ *  call so a debug-build Settings change applies to the next session. */
 export const openSttStream: OpenStream = (onEvent, onError, options) => {
   const engine = activeReciteEngine();
   if (engine !== "soniox") {

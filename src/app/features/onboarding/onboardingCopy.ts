@@ -176,7 +176,7 @@ const ar: OnboardingCopy = {
     },
     "hifzDashboard.streakCare": {
       streak: { title: "تذكير سلسلة المواظبة", body: "اضغط على سلسلتك لتختار وقت تذكير يومي بالحفظ." },
-      restore: { title: "استعد سلسلتك", body: "مع رفيق برو تستعيد سلسلة طويلة فقدتها، بجلسات في أيام متتالية." },
+      restore: { title: "استعد سلسلتك", body: "استعد سلسلة طويلة فقدتها، بجلسات في أيام متتالية." },
     },
     hifzSessions: {
       done: { title: "أنجزتها", body: "علّم الجلسة عند الانتهاء منها." },
@@ -261,7 +261,6 @@ const ar: OnboardingCopy = {
         title: "حسابك",
         body: "من هنا تسجّل الدخول أو الخروج، وبعد تسجيل الدخول ترى هنا متى تزامنت بياناتك آخر مرة.",
       },
-      pro: { title: "رفيق برو", body: "اشترك أو أدِر اشتراكك من هنا، ويبقى معك على أي هاتف تسجّل الدخول عليه." },
     },
   },
   releases: {
@@ -274,8 +273,8 @@ const ar: OnboardingCopy = {
       body: "اختر ما تشعر به، واقرأ له آيات وأدعية.",
     },
     accountSync: {
-      title: "الحساب ورفيق برو",
-      body: "سجّل الدخول ليرتبط بك اشتراك رفيق برو، ومعه تتزامن ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك.",
+      title: "الحساب والمزامنة",
+      body: "سجّل الدخول لتتزامن ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك.",
     },
     hijriCalendar: {
       title: "التقويم الهجري",
@@ -299,7 +298,7 @@ const ar: OnboardingCopy = {
     },
     hifzStreakCare: {
       title: "سلسلة المواظبة",
-      body: "اختر وقت تذكير يومي بالحفظ، واستعد سلسلة طويلة فقدتها مع رفيق برو. ويمكنك الآن تعديل نطاقات الصفحات في محفوظك.",
+      body: "اختر وقت تذكير يومي بالحفظ، واستعد سلسلة طويلة فقدتها. ويمكنك الآن تعديل نطاقات الصفحات في محفوظك.",
     },
     fastingReminders: {
       title: "تذكير صيام السنة",
@@ -469,7 +468,7 @@ const en: OnboardingCopy = {
     },
     "hifzDashboard.streakCare": {
       streak: { title: "Streak reminder", body: "Tap your streak to pick a time for a daily Hifz reminder." },
-      restore: { title: "Restore your streak", body: "With Rafeeq Pro, win back a long streak you lost with sessions on days in a row." },
+      restore: { title: "Restore your streak", body: "Win back a long streak you lost with sessions on days in a row." },
     },
     hifzSessions: {
       done: { title: "Mark it done", body: "Tick a session off when you finish it." },
@@ -554,7 +553,6 @@ const en: OnboardingCopy = {
         title: "Your account",
         body: "Sign in or out here. Once you're signed in, this card shows when your data last synced.",
       },
-      pro: { title: "Rafeeq Pro", body: "Subscribe or manage your subscription here. It follows you to any phone you sign in on." },
     },
   },
   releases: {
@@ -567,8 +565,8 @@ const en: OnboardingCopy = {
       body: "Pick how you feel and read verses and duas for it.",
     },
     accountSync: {
-      title: "Account and Rafeeq Pro",
-      body: "Sign in and Rafeeq Pro stays with your account, and with it your notes, Hifz progress, worship tracker and settings sync across your phones.",
+      title: "Account and sync",
+      body: "Sign in and your notes, Hifz progress, worship tracker and settings sync across your phones.",
     },
     hijriCalendar: {
       title: "Hijri calendar",
@@ -592,7 +590,7 @@ const en: OnboardingCopy = {
     },
     hifzStreakCare: {
       title: "Your Hifz streak",
-      body: "Pick a time for a daily Hifz reminder, and win back a long streak you lost with Rafeeq Pro. You can now edit page ranges in your memorized list too.",
+      body: "Pick a time for a daily Hifz reminder, and win back a long streak you lost. You can now edit page ranges in your memorized list too.",
     },
     fastingReminders: {
       title: "Sunnah fasting reminders",

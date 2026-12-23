@@ -24,7 +24,6 @@ jest.mock("react-router-dom", () => ({ useHistory: () => ({ push: jest.fn() }) }
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
 jest.mock("../StreakPanel", () => () => null);
 jest.mock("../AccountIdentityRow", () => () => null);
-jest.mock("../SubscriptionRow", () => () => null);
 jest.mock("../DeleteAccountSheet", () => () => null);
 jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
 jest.mock("../../onboarding/tourCatalog", () => ({ tourAttr: () => ({}) }));

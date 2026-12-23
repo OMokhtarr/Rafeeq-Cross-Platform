@@ -28,8 +28,7 @@ A cross-platform Quran quiz and viewer app built with React, Ionic, and Capacito
 | Quran Data | [`@quranjs/api`](https://github.com/quranjs/api) SDK + bundled JSON seed |
 | Build Tool | Create React App (react-scripts 5) |
 | Testing | Jest (unit) + Playwright (E2E) |
-| Speech-to-text (recite mode) | Soniox, streamed live; keys issued by the token broker |
-| Subscriptions (Rafeeq Pro) | [RevenueCat](https://www.revenuecat.com/) Capacitor SDK + Paywall / Customer Center UI |
+| Speech-to-text (recite mode) | Android: [Tasmee](https://github.com/Golden-Quran/tasmee-engine), on the phone. iOS and web: Soniox, keys issued by the token broker |
 | Token broker | Cloudflare Worker in `token-broker/` |
 
 ---
@@ -41,15 +40,14 @@ rafeeq/
 ├── src/
 │   └── app/
 │       ├── core/               # Shared business logic
-│       │   ├── context/        # Global state providers (Theme, Language, Playback, VerseVisibility, Subscription)
+│       │   ├── context/        # Global state providers (Theme, Language, Playback, VerseVisibility, Auth, Sync)
 │       │   ├── hooks/          # Reusable hooks (usePlaybackQueue, useReciteMode, recite/ engines, …)
 │       │   ├── services/
 │       │   │   ├── api/        # Quran SDK client + font loader
 │       │   │   ├── data/       # Quran service, metadata service
-│       │   │   ├── audio/      # Audio caches, speech-to-text (stt/: Soniox, token broker client)
+│       │   │   ├── audio/      # Audio caches, speech-to-text (stt/: on-device engines, Soniox, token broker client)
 │       │   │   ├── quran/      # Recite matching: identify, align, spelling, muqatta'at
 │       │   │   ├── prayer/     # On-device prayer times and alarms
-│       │   │   ├── subscription/ # RevenueCat wrapper (Rafeeq Pro)
 │       │   │   ├── sync/       # Quran Foundation content sync
 │       │   │   ├── native/     # Bridges to the Android-native code
 │       │   │   └── storage/    # IndexedDB wrapper, notes, streaks, backup
@@ -68,7 +66,7 @@ rafeeq/
 │       │   ├── onboarding/     # Welcome slides, page tours, What's new
 │       │   ├── tafsir/         # Tafsir settings
 │       │   ├── playback/       # Reciter & playback settings
-│       │   ├── account/        # Streaks, notes, subscription & app info
+│       │   ├── account/        # Streaks, notes, sign-in & app info
 │       │   ├── bookmarks/      # Saved verses
 │       │   └── settings/       # App-wide settings
 │       └── shared/
@@ -99,7 +97,8 @@ Five providers wrap the entire app in `App.tsx`:
 | `LanguageContext` | Arabic/English UI language + RTL/LTR direction |
 | `VerseVisibilityContext` | Which verse texts are hidden (used by quiz modes) |
 | `PlaybackContext` | Audio queue, current reciter, playback controls |
-| `SubscriptionContext` | Rafeeq Pro state from RevenueCat, Paywall, Customer Center |
+| `AuthContext` | Optional sign-in (Supabase), needed only for sync |
+| `SyncContext` | Cloud sync, on for anyone signed in |
 
 ### Navigation
 
@@ -121,24 +120,25 @@ Main routes:
 /more                                        → More tab
 /prayer-times                                → Prayer times, Qibla, alarms
 /tracker                                     → Worship tracker
-/account                                     → Streaks, notes, subscription & app info
+/account                                     → Streaks, notes, sign-in & app info
 /bookmarks                                   → Saved verses
 /settings                                    → App-wide settings
 /playback                                    → Reciter & playback settings
 /tafsir-settings                             → Tafsir sources
 ```
 
-### Recite Mode and Rafeeq Pro
+### Recite Mode
 
-Recite mode listens through the microphone, streams the audio live to
-Soniox for speech recognition, and follows the recitation word by word,
-marking mistakes. The Soniox key never ships in the app: the token broker in `token-broker/` hands out short-lived tokens.
+Recite mode listens through the microphone and follows the recitation word by
+word, marking mistakes. It is free, like the rest of the app.
 
-Recite mode is the paid **Rafeeq Pro** feature. RevenueCat holds the
-subscription (anonymous app-user id, no login); the app shows RevenueCat's
-Paywall and Customer Center. It ships behind two switches: the app build
-flag `REACT_APP_PRO_GATE=on` and the Worker's `REQUIRE_PRO = "true"`.
-Setup and launch order are in `PLAY-CONSOLE-PREP.md` §6.
+- **Android:** Tasmee, an on-device engine whose model ships in the app. No
+  audio leaves the phone. Two more engines, Tilawa and TajweedFormer, can be
+  picked in debug builds (Settings → "Recite engine (testing)").
+- **iOS and web:** still Soniox. The token broker in `token-broker/` hands out
+  short-lived tokens and refuses anyone without the old Pro entitlement
+  (`REQUIRE_PRO = "true"`), so recite does not work there for normal users
+  until an on-device engine is ported.
 
 ### Audio Playback
 
@@ -187,7 +187,7 @@ npm run build
 
 > Requires macOS with Xcode and CocoaPods. There is no `ios/` project in the
 > repo yet — create it once on a Mac with `npx cap add ios`, then add the
-> microphone permission text and `REACT_APP_REVENUECAT_IOS_KEY`.
+> microphone permission text.
 
 ```bash
 npm run ios:sync    # builds web assets and syncs to the ios/ Xcode project

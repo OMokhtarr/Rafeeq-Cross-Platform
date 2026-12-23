@@ -1,5 +1,5 @@
 /**
- * STREAK RESTORE (Rafeeq Pro)
+ * STREAK RESTORE
  *
  * Brings back a long streak that freezes and the one-day repair could not
  * save. Modelled on LinkedIn Games' streak restore:
@@ -45,9 +45,8 @@ export interface RestoreRecord {
 export type RestoreState =
   | { kind: "none" }
   | {
-      /** "available": not started; "inProgress": started, not done yet;
-       *  "complete": done, waiting only on Pro to apply. */
-      kind: "available" | "inProgress" | "complete";
+      /** "available": not started; "inProgress": started, not done yet. */
+      kind: "available" | "inProgress";
       lostLength: number;
       needed: number;
       progress: number;
@@ -106,14 +105,12 @@ function findBreak(
 
 /**
  * Works out the restore offer for `today` from the days that count toward the
- * streak. `allowed` is whether the person has Pro; without it a finished
- * restore waits ("complete") instead of applying.
+ * streak. A finished restore applies at once, through `fill`.
  */
 export function evaluateRestore(
   active: Set<string>,
   saved: RestoreRecord | null,
   today: string,
-  allowed: boolean,
 ): RestoreEvaluation {
   const none = (record: RestoreRecord | null): RestoreEvaluation => ({
     record,
@@ -154,9 +151,6 @@ export function evaluateRestore(
   for (let d = br.restart; active.has(d) && d <= today; d = addDays(d, 1)) progress++;
 
   if (progress >= needed) {
-    if (!allowed) {
-      return { record, state: { kind: "complete", progress: needed, ...base }, fill: [] };
-    }
     const fill: string[] = [];
     for (let d = addDays(br.lostEnd, 1); d < br.restart; d = addDays(d, 1)) fill.push(d);
     return { record: { ...record, outcome: "restored" }, state: NO_RESTORE, fill };
