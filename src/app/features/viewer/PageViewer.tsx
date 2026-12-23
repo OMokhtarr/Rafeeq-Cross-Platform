@@ -840,7 +840,7 @@ const PageViewer: React.FC = () => {
   // Onboarding. The page tour waits for a quiet page; the contextual tours
   // play the first time their bar or sheet appears.
   const quietPage = !showPlaybackBar && !isRecording && sheetVerseKey === null && !playbackSheetOpen;
-  usePageTour(["viewer", "viewer.listen", "viewer.landscape", "viewer.similar"], {
+  usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar"], {
     ready: !loading && verses.length > 0 && quietPage,
     onBeforeStart: immersive.showChrome,
   });
@@ -1047,7 +1047,7 @@ const PageViewer: React.FC = () => {
               {!showPlaybackBar && (
                 <button
                   type="button"
-                  {...tourAttr("viewer.play", "viewer.listen.play")}
+                  {...tourAttr("viewer.play", "viewer.listen.play", "viewer.recite.play")}
                   className={`toolbar-button play-button${
                     reciteMode ? " play-button--recite" : ""
                   }${playHoldClass}`}

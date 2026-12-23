@@ -8,6 +8,41 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 30) — 2026-12-23
+
+**Release name:** `30 (1.1.0)`
+
+Changes since 29 (PRs #139–#153; iOS-only work is left out). The free release:
+the RevenueCat plugins are gone and recite runs on the phone with Tasmee, so
+run `npx cap sync android` before building. First release build with the
+recite Kotlin: check recite in the viewer and both quizzes, in airplane mode
+too. Update the store forms and turn off the subscriptions as `TODO.md`,
+"Free release", says.
+The in-app What's new deck gets two cards: free recite and free sync.
+
+```
+<en-US>
+• Rafeeq is now completely free: no subscription
+• Recite mode works on your phone, offline, and your voice never leaves it
+• Sync your notes, Hifz and settings for free, once you sign in and agree
+• Restore a lost Hifz streak, free
+• Surah, juz and hizb lists: calligraphic surah names, and your last tab is remembered
+• Clearer play and recite button
+• Fixed clock format in notifications and digits on the alarm's snooze button
+</en-US>
+<ar>
+• رفيق الآن مجاني بالكامل، بلا اشتراك
+• وضع التسميع يعمل داخل هاتفك ودون اتصال، ولا يغادره صوتك
+• مزامنة ملاحظاتك وحفظك وإعداداتك مجانًا بعد تسجيل الدخول وموافقتك
+• استعادة سلسلة الحفظ مجانًا
+• قوائم السور والأجزاء والأحزاب: أسماء السور بخط المصحف، مع تذكّر آخر تبويب
+• زر أوضح للاستماع والتسميع
+• إصلاح تنسيق الوقت في الإشعارات والأرقام في زر الغفوة
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 29) — 2026-12-19
 
 **Release name:** `29 (1.1.0)`
