@@ -29,9 +29,28 @@ interface RubItem {
   endPage: number;
   startSura: number;
   startAya: number;
-  startSuraAr: string;
   startSuraEn: string;
 }
+
+/**
+ * A surah's name in the mushaf's calligraphy: the font turns the three-digit
+ * surah number into the name. Render only once the font is ready, or the
+ * digits show.
+ */
+const SurahCalligraphy: React.FC<{ sura: number; className?: string }> = ({
+  sura,
+  className = "",
+}) => (
+  <span
+    className={`sjs-name-calligraphy ${className}`.trim()}
+    role="img"
+    aria-label={getSurahNameArabic(sura)}
+    lang="ar"
+    translate="no"
+  >
+    {String(sura).padStart(3, "0")}
+  </span>
+);
 
 const SurahJuzSelection: React.FC = () => {
   usePageTour(["surahJuz"]);
@@ -112,9 +131,7 @@ const SurahJuzSelection: React.FC = () => {
         endAya: end.aya,
         startPage,
         endPage,
-        startSuraAr: getSurahNameArabic(start.sura),
         startSuraEn: getSurahNameEnglish(start.sura),
-        endSuraAr: getSurahNameArabic(end.sura),
         endSuraEn: getSurahNameEnglish(end.sura),
       };
     });
@@ -133,7 +150,6 @@ const SurahJuzSelection: React.FC = () => {
         endPage: estimatePageForVerse(end.sura, end.aya),
         startSura: start.sura,
         startAya: start.aya,
-        startSuraAr: getSurahNameArabic(start.sura),
         startSuraEn: getSurahNameEnglish(start.sura),
       };
     });
@@ -252,11 +268,35 @@ const SurahJuzSelection: React.FC = () => {
   const quarterLabelsAr = ["ربع", "نصف", "ثلاثة أرباع", "كمال"];
   const quarterLabelsEn = ["¼", "½", "¾", "End"];
 
+  // "Surah : verse" in Arabic, the surah in calligraphy once its font is ready.
+  const arabicVerseLabel = (sura: number, aya: number) => (
+    <span className="sjs-verse-ref">
+      {nameFontReady ? (
+        <SurahCalligraphy sura={sura} className="sjs-name-calligraphy--inline" />
+      ) : (
+        getSurahNameArabic(sura)
+      )}
+      {` : ${toHindiNumbers(aya)}`}
+    </span>
+  );
+
   // Each quarter row shows the verse it starts at — where tapping it lands.
-  const rubVerseLabel = (r: RubItem): string =>
-    lang === "ar"
-      ? `${r.startSuraAr} : ${toHindiNumbers(r.startAya)}`
-      : `${r.startSuraEn} : ${r.startAya}`;
+  const rubVerseLabel = (r: RubItem) =>
+    lang === "ar" ? (
+      arabicVerseLabel(r.startSura, r.startAya)
+    ) : (
+      <>
+        {nameFontReady && (
+          <SurahCalligraphy
+            sura={r.startSura}
+            className="sjs-name-calligraphy--rub"
+          />
+        )}
+        <span className="sjs-rub-verse-en">
+          {`${r.startSuraEn} : ${r.startAya}`}
+        </span>
+      </>
+    );
 
   return (
     <IonPage>
@@ -352,15 +392,7 @@ const SurahJuzSelection: React.FC = () => {
                       </span>
                       <span className="sjs-row-main">
                         {nameFontReady ? (
-                          <span
-                            className="sjs-name-calligraphy"
-                            role="img"
-                            aria-label={s.ar}
-                            lang="ar"
-                            translate="no"
-                          >
-                            {String(s.num).padStart(3, "0")}
-                          </span>
+                          <SurahCalligraphy sura={s.num} />
                         ) : (
                           <span className="sjs-name-ar" lang="ar">
                             {s.ar}
@@ -463,13 +495,15 @@ const SurahJuzSelection: React.FC = () => {
                             <span className="sjs-name-en">{`Hizb ${h.num}`}</span>
                           )}
                           <span className="sjs-name-en-sub">
-                            {lang === "ar"
-                              ? `${h.startSuraAr} : ${toHindiNumbers(
-                                  h.startAya,
-                                )} – ${h.endSuraAr} : ${toHindiNumbers(
-                                  h.endAya,
-                                )}`
-                              : `${h.startSuraEn} : ${h.startAya} – ${h.endSuraEn} : ${h.endAya}`}
+                            {lang === "ar" ? (
+                              <>
+                                {arabicVerseLabel(h.startSura, h.startAya)}
+                                {" – "}
+                                {arabicVerseLabel(h.endSura, h.endAya)}
+                              </>
+                            ) : (
+                              `${h.startSuraEn} : ${h.startAya} – ${h.endSuraEn} : ${h.endAya}`
+                            )}
                           </span>
                         </span>
                         <span className="sjs-row-meta">
