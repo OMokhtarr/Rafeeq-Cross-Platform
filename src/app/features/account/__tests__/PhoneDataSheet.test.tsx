@@ -41,6 +41,14 @@ it("preselects nothing, so one stray tap can't choose", () => {
   expect(action().disabled).toBe(true);
 });
 
+it("says, above the button, that either answer turns on sync and what is sent", () => {
+  mount(true);
+  const list = host.querySelector(".phonedata-list")!;
+  expect(host.textContent).toContain("كلا الخيارين يشغّل المزامنة");
+  expect(list.textContent).toContain("الصلوات والصيام");
+  expect(list.compareDocumentPosition(action()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it.each([
   ["add", "إضافة إلى حسابي"],
   ["replace", "إزالة وتحميل بياناتي"],

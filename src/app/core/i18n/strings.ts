@@ -800,6 +800,8 @@ export interface AppStrings {
     phoneDataReplace: string;
     phoneDataReplaceNote: string;
     phoneDataReplaceDo: string;
+    /** Either answer turns on sync; followed by consentWhat. */
+    phoneDataSync: string;
     phoneDataPick: string;
     phoneDataBusy: string;
     phoneDataLater: string;
@@ -1711,6 +1713,7 @@ const ar: AppStrings = {
     phoneDataReplace: "استخدام بيانات حسابي فقط",
     phoneDataReplaceNote: "تُزال بيانات الحساب الآخر من هذا الهاتف، ويضيع نهائياً ما لم تتم مزامنته منها.",
     phoneDataReplaceDo: "إزالة وتحميل بياناتي",
+    phoneDataSync: "كلا الخيارين يشغّل المزامنة، فيحفظ رفيق في حسابك من الآن نسخة من:",
     phoneDataPick: "اختر أحد الخيارين",
     phoneDataBusy: "جارٍ التنفيذ…",
     phoneDataLater: "لاحقاً",
@@ -2626,6 +2629,7 @@ const en: AppStrings = {
     phoneDataReplace: "Use only my account's data",
     phoneDataReplaceNote: "The other account's data is removed from this phone. Anything it hadn't synced is lost for good.",
     phoneDataReplaceDo: "Remove it and load mine",
+    phoneDataSync: "Either choice turns on sync. From then on, Rafeeq keeps a copy in your account of your:",
     phoneDataPick: "Pick an option",
     phoneDataBusy: "Working…",
     phoneDataLater: "Decide later",

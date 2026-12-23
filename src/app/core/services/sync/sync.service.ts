@@ -710,7 +710,7 @@ async function syncAfterOthers(userId: string): Promise<SyncResult> {
 export async function addPhoneDataToAccount(userId: string): Promise<SyncResult> {
   try {
     await assertSession(userId);
-    // Choosing to add the data to their account is agreeing to sync it.
+    // PhoneDataSheet says that either answer turns on sync, and lists what is sent.
     setSyncConsent(userId, "yes");
     setDataOwner(userId);
   } catch (err) {
