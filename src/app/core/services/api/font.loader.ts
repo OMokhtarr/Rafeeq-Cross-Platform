@@ -144,14 +144,18 @@ export async function forgetRetiredFonts(): Promise<void> {
  */
 export const SURAH_NAMES_FONT_FAMILY = "SurahNames";
 
-export async function ensureSurahNamesFont(): Promise<void> {
-  if (typeof document === "undefined" || !document.fonts) return;
+export async function ensureSurahNamesFont(): Promise<boolean> {
+  if (typeof document === "undefined" || !document.fonts) return false;
   try {
     // Any size works; the font has a single weight/style.
-    await document.fonts.load(`16px "${SURAH_NAMES_FONT_FAMILY}"`);
+    const faces = await document.fonts.load(
+      `16px "${SURAH_NAMES_FONT_FAMILY}"`,
+    );
+    return faces.length > 0;
   } catch {
-    // A failed load leaves the digits visible, which is a degraded header but
-    // still a readable page — never block rendering on it.
+    // Reported, never thrown: the mushaf header goes on with its digits
+    // visible, and the surah picker keeps its plain-text names.
+    return false;
   }
 }
 

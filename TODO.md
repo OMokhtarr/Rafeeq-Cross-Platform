@@ -22,9 +22,10 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 - [ ] **Test a release build.** Tasmee has only run in debug builds; check
       recite in the viewer and both quizzes from a signed release build, in
       airplane mode too.
-- [ ] **Stop sales in Play Console** before the free build goes live: turn off
-      the `monthly_499` and `yearly_4999` subscriptions, then check again that
-      nobody is subscribed.
+- [ ] **Stop sales in Play Console** once the free build is live on production:
+      deactivate the `monthly` and `yearly` base plans of `rafeeq_pro`, then
+      check again that nobody is subscribed. Not earlier: the live build still
+      has the paywall, and with no plans nobody new could unlock recite.
 - [ ] **Store forms and texts** with the release: in-app purchases, content
       rating (digital purchases), Data safety (purchase history; microphone
       audio no longer leaves the phone on Android), app access for reviewers,
