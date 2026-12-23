@@ -5,6 +5,8 @@
  * data: merge it into their account, or remove it and load their own. Sync
  * waits for the answer (SyncContext). Both answers are hard to undo, so
  * nothing is preselected and picking one only arms the button that does it.
+ * Either answer also turns on sync (sync.service.ts records the consent), so
+ * the sheet says so and lists what is copied, as SyncConsentSheet does.
  *
  * Rendered once at the app root. "Decide later", the backdrop and Back close
  * it without choosing; the sync line on the Account page opens it again.
@@ -88,6 +90,13 @@ const PhoneDataSheet: React.FC = () => {
             </label>
           ))}
         </div>
+        <p className="phonedata-lede">{ta.phoneDataSync}</p>
+        <ul className="phonedata-list">
+          {ta.consentWhat.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p className="phonedata-lede">{ta.consentNote}</p>
         {failed && (
           <p className="phonedata-error" role="alert">
             {ta.phoneDataFailed}
