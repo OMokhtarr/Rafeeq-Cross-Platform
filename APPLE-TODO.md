@@ -58,10 +58,9 @@ Done 2026-12-22:
 2. Test Apple sign-in and account deletion with a test account (§3).
 3. The store page: privacy answers, listing text, screenshots (§6).
 
-**On hold since 2026-12-22:** everything paid (the Paid Apps agreement, the
-Small Business Program, the subscriptions and RevenueCat's iOS key, §1 and
-§4), while free on-device recite engines are tested. If one works, Pro is
-dropped and these go with it.
+**Dropped 2026-12-23:** everything paid (the Paid Apps agreement, the Small
+Business Program, the subscriptions and RevenueCat's iOS key). The app is free,
+and recite runs on the iPhone with Tasmee.
 
 **Can be done at any time:**
 
@@ -118,11 +117,6 @@ What this means in practice:
       `codemagic.yaml`. Until then leave it `"off"`: builds work, without
       CarPlay. Also add the CarPlay line to the listing then
       (`APP-STORE-LISTING.md`).
-- [ ] On hold: **Paid Apps agreement + banking + tax** in App Store Connect →
-      Business. Subscriptions, even sandbox ones, don't load until this is
-      active.
-- [ ] On hold: **App Store Small Business Program**: apply, so Apple's cut of Pro is
-      15% rather than 30%.
 
 ## 3. Sign-in
 
@@ -142,7 +136,6 @@ What this means in practice:
 
 **Dropped 2026-12-23:** the app is free and has no subscriptions, so skip this
 section and every `REACT_APP_REVENUECAT_IOS_KEY` / `REACT_APP_PRO_GATE` step.
-iPhone recite needs an on-device engine first (see `TODO.md`).
 
 - [ ] Create the `monthly` and `yearly` subscriptions in App Store Connect
       (one subscription group) and link them in RevenueCat (iOS app, App
@@ -193,10 +186,18 @@ Checks that apply everywhere:
       17.2). Every glyph also has a plain outline, so where colour fails the
       page is black text, never blank. Check day, night, tajweed off (mono
       palette) and the recite glow.
-- [ ] **Recite mode**: the mic is read at 16 kHz through the WebView
-      (`pcm-capture.ts`). Check recognition works, and that recitation audio
-      afterwards still comes from the speaker, not quietly from the earpiece
-      (a known WKWebView audio-session behaviour once the mic has been used).
+- [ ] **Recite mode** (Tasmee, on the phone; `RafeeqRecitePlugin.swift` and
+      `RafeeqCore/Sources/RafeeqRecite`). Try each in airplane mode too, on
+      pages opened once before:
+  - [ ] The microphone prompt. Leave the page while it is up, then allow it:
+        the mic must not open (no orange dot).
+  - [ ] Al-Fatiha; a page in Al-Baqarah; a page crossing into a new surah; one
+        wrong word; one skipped word; one repeated ayah; a quiz question.
+  - [ ] Lock the phone, or leave the app, while reciting: the orange dot goes
+        away and the app says recitation was interrupted. The same for a call.
+  - [ ] Plug in or connect headphones while reciting: it keeps listening.
+  - [ ] Play a recitation right after: it is as loud as before, from the
+        speaker, and the lock-screen controls work.
 - [ ] **Downloads**: downloaded recitations are files in
       `Library/NoCloud/quran-audio`. Check a whole-surah download, playing it
       offline, and that the downloads screen counts and deletes it.
@@ -204,20 +205,20 @@ Checks that apply everywhere:
       Settings with a reminder on. Settings should show "Reminders can't
       show", and its button should open Rafeeq's page in the Settings app.
 - [ ] **Backup**: export, then find the file in Files and import it back.
-- [ ] **Copy**: copying the RevenueCat user id and a search result
+- [ ] **Copy**: copying a search result
       (`navigator.clipboard`).
 
 ## 6. Build and store
 
-- [ ] On hold: add `REACT_APP_REVENUECAT_IOS_KEY` to Codemagic's `rafeeq_env`
-      (§4). The group already holds `REACT_APP_TOKEN_BROKER_URL`,
+- [ ] Keep Codemagic's `rafeeq_env` in step. It holds `REACT_APP_TOKEN_BROKER_URL`,
       `REACT_APP_CONTENT_API_BASE`, `REACT_APP_QF_CLIENT_ID`,
       `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_PUBLISHABLE_KEY`,
       `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_GOOGLE_IOS_CLIENT_ID` and
-      `REACT_APP_PRO_GATE`. Keep it in step whenever `.env.production` changes.
+      `REACT_APP_PRO_GATE` (unused now, safe to delete). Update it whenever
+      `.env.production` changes.
 - [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
-      safety: name, email, user id, purchase history, user content for Pro
-      sync, audio sent to Soniox for recite). Decide how to answer for the
+      safety: name, email, user id, user content for sync).
+      Recite audio stays on the phone, so it is not declared. Decide how to answer for the
       place-name lookup: coordinates go to Apple's geocoder (an OS service)
       when a location is set, never to Rafeeq's servers. Once decided, list the
       same data types under `NSPrivacyCollectedDataTypes` in

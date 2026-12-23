@@ -1,6 +1,7 @@
 /**
  * RECITE ENGINE ROW
- * Debug-only switch between the Soniox stream and the on-device engines.
+ * Debug-only switch between the Soniox stream and the on-device engines on
+ * Android. Elsewhere there is no choice, so it only names the engine in use.
  * Choosing an on-device engine starts its model download right away (and the
  * app warms the saved one at each launch), so the first quiz or Recite session
  * is not the one that waits. A failed prepare is shown here.
@@ -9,7 +10,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { RafeeqRecite } from "../../core/services/audio/stt/ondevice.plugin";
 import {
-  readReciteEngine,
+  activeReciteEngine,
   writeReciteEngine,
   isOnDeviceEngine,
   type ReciteEngine,
@@ -36,7 +37,7 @@ interface Props {
 export const ReciteEngineRow: React.FC<Props> = ({ ts }) => {
   const android = isAndroid();
   const availability = useEngineAvailability();
-  const [engine, setEngine] = useState<ReciteEngine>(readReciteEngine);
+  const [engine, setEngine] = useState<ReciteEngine>(activeReciteEngine);
   const [percent, setPercent] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   /** Bumped by every choice: only the latest choice's prepare may report. */
@@ -80,7 +81,7 @@ export const ReciteEngineRow: React.FC<Props> = ({ ts }) => {
     }
   };
 
-  const engines: ReciteEngine[] = android ? ["soniox", ...ON_DEVICE_ENGINES] : ["soniox"];
+  const engines: ReciteEngine[] = android ? ["soniox", ...ON_DEVICE_ENGINES] : [engine];
   const availabilityOf = (e: ReciteEngine) => (e === "soniox" ? undefined : availability[e]);
   // An engine the native side says it cannot run is never selectable.
   const unavailable = (e: ReciteEngine) => availabilityOf(e)?.available === false;
@@ -103,7 +104,9 @@ export const ReciteEngineRow: React.FC<Props> = ({ ts }) => {
       {engines.some(otherwiseUnavailable) && (
         <p className="settings-row-desc">{ts.reciteEngineUnavailable}</p>
       )}
-      {!android && <p className="settings-row-desc">{ts.reciteEngineAndroidOnly}</p>}
+      {engines.length === 1 && !isOnDeviceEngine(engine) && (
+        <p className="settings-row-desc">{ts.reciteEnginePhoneOnly}</p>
+      )}
       {percent !== null && (
         <p className="settings-row-desc">
           {ts.reciteEngineDownloading} {percent}%

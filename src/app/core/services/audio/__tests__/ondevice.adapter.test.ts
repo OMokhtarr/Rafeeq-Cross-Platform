@@ -330,7 +330,15 @@ describe("openSttStream", () => {
     expect(plugin.start).not.toHaveBeenCalled();
   });
 
-  it("uses Soniox off Android", async () => {
+  it("uses Tasmee on iOS, whatever is saved", async () => {
+    writeReciteEngine("soniox");
+    platform.mockReturnValue("ios");
+    await openSttStream(jest.fn(), jest.fn());
+    expect(plugin.start).toHaveBeenCalledWith({ engine: "tasmee" });
+    expect(soniox).not.toHaveBeenCalled();
+  });
+
+  it("uses Soniox on the web", async () => {
     writeReciteEngine("tasmee");
     platform.mockReturnValue("web");
     await openSttStream(jest.fn(), jest.fn());

@@ -13,8 +13,9 @@ Rules this copy keeps to (App Review rejects listings that break them):
   `CARPLAY: "on"` is live. Then add one line under "Read and listen":
   *"CarPlay: choose a reciter and surah from your car's screen"* /
   *«كار بلاي: اختر القارئ والسورة من شاشة سيارتك»*.
-- The description links the Terms of Use, which Apple requires for an app
-  with an auto-renewing subscription (Guideline 3.1.2).
+- The app is free, with nothing to buy: no price, trial or "Pro" anywhere.
+- The hosted Terms, Privacy and Support pages must stop describing Rafeeq Pro
+  and Soniox before this is submitted (`TODO.md`, "Free release").
 - Keywords don't repeat words already in the name or subtitle (Apple indexes
   those anyway), and hold no competitor names.
 - The name is the one on the App Store Connect record, the same in both
@@ -23,7 +24,7 @@ Rules this copy keeps to (App Review rejects listings that break them):
 
 ---
 
-## Measured lengths (19 Dec 2026; name and keywords 22 Dec)
+## Measured lengths (19 Dec 2026; name and keywords 22 Dec, description 23 Dec)
 
 | Field | English | Arabic | Limit |
 |---|---|---|---|
@@ -31,7 +32,7 @@ Rules this copy keeps to (App Review rejects listings that break them):
 | Subtitle | 29 | 28 | 30 |
 | Promotional text | 146 | 142 | 170 |
 | Keywords | 100 | 98 | 100 |
-| Description | 3,384 | 2,770 | 4,000 |
+| Description | 3,276 | 2,687 | 4,000 |
 
 If App Store Connect counts the Arabic keywords longer than 98 (it may count
 bytes for some scripts), drop words from the end until it accepts them.
@@ -49,7 +50,7 @@ bytes for some scripts), drop words from the end until it accepts them.
 | Support URL | <https://omokhtarr.github.io/Rafeeq-Cross-Platform/support.html> (Arabic: `support-ar.html`). Contact address on it and on every legal page: `rafeeq.quranquiz@gmail.com` |
 | Marketing URL | Optional; leave empty |
 | Copyright | `2026 <your name or company as enrolled with Apple>` |
-| Price | Free, with in-app purchases (Rafeeq Pro monthly and yearly) |
+| Price | Free, no in-app purchases |
 
 **Why Reference:** same reasoning as Play's Books & Reference
 (`PLAY-LISTING-COPY.md`): the centre of the app is the mushaf, and that is
@@ -104,8 +105,8 @@ MEMORISE AND REVISE
 • Hide verses to revise from memory
 • A daily streak, with a reminder at the time you choose
 
-RECITE MODE (RAFEEQ PRO)
-Recite from memory and the verses appear word by word as you go. Rafeeq follows along and marks your mistakes. It only listens while you have it switched on.
+RECITE MODE
+Recite from memory and the verses appear word by word as you go. Rafeeq follows along and marks your mistakes. It listens on your iPhone itself, only while you have it switched on, and your voice never leaves the phone.
 
 TEST YOURSELF
 • Complete the Verse
@@ -129,11 +130,11 @@ ON YOUR HOME SCREEN
 • Widgets for prayer times, the verse of the day, your Hifz streak, the worship tracker, and morning and evening azkar
 • Quick actions: press and hold the Rafeeq icon
 
-RAFEEQ PRO
-An optional subscription. It unlocks Recite Mode, lets you restore a long Hifz streak you have lost, and syncs your notes, Hifz progress, worship tracker and settings between your devices once you sign in with Apple or Google. Everything else in Rafeeq is free.
+COMPLETELY FREE
+No subscription and nothing to buy. Sign in with Apple or Google if you want your notes, Hifz progress, worship tracker and settings kept in sync between your devices.
 
 YOUR PRIVACY
-No ads, no analytics and no tracking. You don't need an account: without one, everything stays on your iPhone, and you can export it all to a file and restore it on a new phone. Signing in is only for Rafeeq Pro and its sync. Recite Mode sends your voice to a speech-recognition service only while you recite, to turn it into text; it is never recorded or kept. Your location is used to work out prayer times and the Qibla and is never sent to Rafeeq's servers.
+No ads, no analytics and no tracking. You don't need an account: without one, everything stays on your iPhone, and you can export it all to a file and restore it on a new phone. Signing in is only for sync. Recite Mode works on your iPhone: your voice is never sent anywhere, recorded or kept. Your location is used to work out prayer times and the Qibla and is never sent to Rafeeq's servers.
 
 Quran text, tafsir and recitations are provided by the Quran Foundation. Rafeeq is an independent app and not an official Quran Foundation app.
 
@@ -146,7 +147,7 @@ Privacy Policy: https://omokhtarr.github.io/Rafeeq-Cross-Platform/privacy.html
 ## Arabic
 
 Parallel copy, not a literal translation, using the app's own terms (وضع
-التسميع، رفيق برو، مشاعري، متابعة العبادات، سلسلة المواظبة). The privacy
+التسميع، مشاعري، متابعة العبادات، سلسلة المواظبة). The privacy
 paragraph and the Quran Foundation line say the same as the English.
 
 ### Name (limit 30)
@@ -193,8 +194,8 @@ Rafeeq - رفيق
 • أخفِ الآيات لتراجع من حفظك
 • سلسلة المواظبة اليومية، مع تذكير في الوقت الذي تختاره
 
-وضع التسميع (رفيق برو)
-سمِّع من حفظك فتظهر الآيات كلمةً كلمة أثناء تلاوتك، ويتابعك رفيق وينبّهك على أخطائك. لا يستمع إلا حين تشغّله بنفسك.
+وضع التسميع
+سمِّع من حفظك فتظهر الآيات كلمةً كلمة أثناء تلاوتك، ويتابعك رفيق وينبّهك على أخطائك. يستمع على هاتفك نفسه، ولا يستمع إلا حين تشغّله بنفسك، ولا يغادر صوتك الهاتف.
 
 اختبر حفظك
 • أكمل الآية
@@ -218,11 +219,11 @@ Rafeeq - رفيق
 • أدوات لمواقيت الصلاة وآية اليوم وسلسلة المواظبة ومتابعة العبادات وأذكار الصباح والمساء
 • اختصارات سريعة: اضغط مطوّلًا على أيقونة رفيق
 
-رفيق برو
-اشتراك اختياري يفتح وضع التسميع، ويتيح لك استعادة سلسلة مواظبة طويلة فقدتها، ويزامن ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك بعد تسجيل الدخول بحساب Apple أو Google. وكل ما سوى ذلك في رفيق مجاني.
+مجاني بالكامل
+لا اشتراك ولا مشتريات. سجّل الدخول بحساب Apple أو Google إن أردت مزامنة ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك.
 
 خصوصيتك
-لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه يبقى كل شيء على جهازك، ويمكنك تصدير بياناتك كلها في ملف واستعادتها على هاتف جديد. تسجيل الدخول لرفيق برو ومزامنته فقط. يُرسل وضع التسميع صوتك إلى خدمة للتعرّف على الكلام أثناء التسميع فقط لتحويله إلى نص، ولا يُسجَّل ولا يُحفظ. ويُستخدم موقعك لحساب مواقيت الصلاة والقبلة، ولا يُرسل إلى خوادم رفيق.
+لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه يبقى كل شيء على جهازك، ويمكنك تصدير بياناتك كلها في ملف واستعادتها على هاتف جديد. تسجيل الدخول للمزامنة فقط. يعمل وضع التسميع على هاتفك: لا يُرسل صوتك إلى أي جهة ولا يُسجَّل ولا يُحفظ. ويُستخدم موقعك لحساب مواقيت الصلاة والقبلة، ولا يُرسل إلى خوادم رفيق.
 
 نص القرآن الكريم والتفاسير والتلاوات مقدَّمة من مؤسسة القرآن (Quran Foundation). رفيق تطبيق مستقل وليس تطبيقًا رسميًا لمؤسسة القرآن.
 
@@ -237,10 +238,10 @@ Rafeeq - رفيق
 ```
 Rafeeq is a Quran reader, memorisation and worship app. Most of it needs no account.
 
-Rafeeq Pro (auto-renewing subscription, monthly or yearly) unlocks Recite Mode, Hifz streak restore and sync. To review Pro without buying, sign in with the reviewer account below, which has Pro granted:
+The app is completely free: no subscriptions and no in-app purchases. Signing in is optional and only turns on sync between devices. To review it, use the reviewer account below:
 Account tab (More → Account) → Sign in with Google → use the reviewer account.
 
-Recite Mode: open the Quran tab, then press and hold the play button and choose recite mode, then recite. The microphone is used only while Recite Mode is on; the audio is streamed to a speech-recognition service to follow the recitation and is not stored.
+Recite Mode: open the Quran tab, then press and hold the play button and choose recite mode, then recite. The microphone is used only while Recite Mode is on; speech is recognised on the device by a model inside the app, so it works offline, and no audio is sent or stored.
 
 Account deletion: More → Account → Delete account (Guideline 5.1.1(v)).
 
@@ -248,8 +249,7 @@ Location is used for prayer times and the Qibla only. Prayer alarms use AlarmKit
 ```
 
 Put the reviewer account's email and password in App Store Connect's
-sign-in fields, never in this file. The RevenueCat reviewer account already
-has lifetime promotional Pro; renew it if it ever lapses.
+sign-in fields, never in this file.
 
 ---
 
@@ -261,4 +261,4 @@ others, messaging between users, or unrestricted web access. Expected
 rating: **4+**. Religious scripture is not a rating factor; don't answer the
 violence questions "Yes" because the Quran narrates battles or punishment.
 Answer "No" to "made for kids": the app isn't designed for children, and
-the Kids category would rule out the sign-in and the subscription.
+the Kids category would rule out the sign-in.

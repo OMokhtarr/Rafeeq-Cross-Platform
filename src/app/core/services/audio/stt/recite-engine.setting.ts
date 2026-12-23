@@ -12,10 +12,11 @@ const ENGINES: readonly ReciteEngine[] = [
   "tajweedformer",
 ];
 
-/** What people get: Tasmee on Android, and Soniox elsewhere until an on-device
- *  engine is ported. Tilawa and TajweedFormer are only offered in debug builds. */
+/** What people get: Tasmee in the phone apps, and Soniox on the web, where no
+ *  on-device engine runs. Tilawa and TajweedFormer are only offered in Android
+ *  debug builds. */
 function defaultEngine(): ReciteEngine {
-  return Capacitor.getPlatform() === "android" ? "tasmee" : "soniox";
+  return Capacitor.getPlatform() === "web" ? "soniox" : "tasmee";
 }
 
 /** Device-local choice of recite engine (debug builds). Never synced. */

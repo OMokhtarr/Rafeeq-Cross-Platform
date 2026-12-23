@@ -42,7 +42,7 @@ workflows:
       groups:
         # The REACT_APP_* values from .env.production, which is gitignored and
         # so not in the checkout. Without this group the build runs with no
-        # Supabase, broker, RevenueCat or Google keys. List: APPLE-TODO.md §6.
+        # Supabase, broker or Google keys. List: APPLE-TODO.md §6.
         - rafeeq_env
       vars:
         CI: "false" # stops react-scripts treating lint warnings as errors

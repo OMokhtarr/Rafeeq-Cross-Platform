@@ -1,6 +1,7 @@
 /**
- * Bridge to the native `RafeeqRecite` plugin (Android): on-device recitation
- * engines that stream word-level results instead of a transcript.
+ * Bridge to the native `RafeeqRecite` plugin: on-device recitation engines that
+ * stream word-level results instead of a transcript. Android has three engines
+ * (RafeeqRecitePlugin.kt), iOS only Tasmee (RafeeqRecitePlugin.swift).
  */
 
 import { registerPlugin } from "@capacitor/core";
@@ -29,6 +30,8 @@ export interface NativeReciteError {
     | "model-load-failed"
     | "engine-crashed"
     | "cancelled"
+    /** iOS: a call came in, or the app was left. */
+    | "interrupted"
     | "no-key";
   message: string;
 }

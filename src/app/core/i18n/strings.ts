@@ -610,7 +610,7 @@ export interface AppStrings {
     /** Debug-only switch between recite engines. */
     sectionReciteEngine: string;
     reciteEngineNoKey: string;
-    reciteEngineAndroidOnly: string;
+    reciteEnginePhoneOnly: string;
     reciteEngineDownloading: string;
     reciteEngineUnavailable: string;
     reciteEngineFailed: string;
@@ -1505,7 +1505,7 @@ const ar: AppStrings = {
     attributionTajweedFormerDesc: "قد تخطئ الملاحظات",
     sectionReciteEngine: "محرك التسميع (تجربة)",
     reciteEngineNoKey: "غير متاح: لا يوجد مفتاح في هذا الإصدار",
-    reciteEngineAndroidOnly: "المحركات دون اتصال متاحة على أندرويد فقط",
+    reciteEnginePhoneOnly: "المحركات دون اتصال متاحة في تطبيق الهاتف فقط",
     reciteEngineDownloading: "جارٍ تنزيل النموذج",
     reciteEngineUnavailable: "غير متاح في هذا الإصدار",
     reciteEngineFailed: "تعذّر تجهيز المحرك",
@@ -2404,7 +2404,7 @@ const en: AppStrings = {
     attributionTajweedFormerDesc: "Feedback can be wrong",
     sectionReciteEngine: "Recite engine (testing)",
     reciteEngineNoKey: "Unavailable: this build has no key",
-    reciteEngineAndroidOnly: "Offline engines are available on Android only",
+    reciteEnginePhoneOnly: "Offline engines are available in the phone app only",
     reciteEngineDownloading: "Downloading the model",
     reciteEngineUnavailable: "Unavailable in this build",
     reciteEngineFailed: "Couldn't prepare the engine",
