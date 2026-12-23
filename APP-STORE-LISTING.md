@@ -14,8 +14,8 @@ Rules this copy keeps to (App Review rejects listings that break them):
   *"CarPlay: choose a reciter and surah from your car's screen"* /
   *«كار بلاي: اختر القارئ والسورة من شاشة سيارتك»*.
 - The app is free, with nothing to buy: no price, trial or "Pro" anywhere.
-- The hosted Terms, Privacy and Support pages must stop describing Rafeeq Pro
-  and Soniox before this is submitted (`TODO.md`, "Free release").
+- The hosted Terms, Privacy and Support pages describe the free app since
+  23 Dec 2026; Rafeeq Pro and Soniox appear there only for older versions.
 - Keywords don't repeat words already in the name or subtitle (Apple indexes
   those anyway), and hold no competitor names.
 - The name is the one on the App Store Connect record, the same in both
