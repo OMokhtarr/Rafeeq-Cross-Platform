@@ -12,6 +12,8 @@
     "ios:run": "npx cap run ios",
     "android:sync": "npm run build:prod && npx cap sync android",
     "android:build": "npm run android:sync && cd android && set \"JAVA_HOME=C:\\Program Files\\Android\\Android Studio\\jbr\" && .\\gradlew.bat assembleDebug bundleRelease",
+    "play:release": "node scripts/play-release.mjs",
+    "test:play-release": "node --test scripts/play-release.test.mjs",
     "android:open": "npx cap open android",
     "android:run": "npx cap run android",
     "analyze": "npm run build:prod -- --stats-json && npx webpack-bundle-analyzer build/stats.json",

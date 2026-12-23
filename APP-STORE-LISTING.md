@@ -17,20 +17,23 @@ Rules this copy keeps to (App Review rejects listings that break them):
   with an auto-renewing subscription (Guideline 3.1.2).
 - Keywords don't repeat words already in the name or subtitle (Apple indexes
   those anyway), and hold no competitor names.
+- The name is the one on the App Store Connect record, the same in both
+  languages (plain "Rafeeq" is taken). It no longer says Quran, Hifz or
+  Prayer, so the keywords do.
 
 ---
 
-## Measured lengths (19 Dec 2026)
+## Measured lengths (19 Dec 2026; name and keywords 22 Dec)
 
 | Field | English | Arabic | Limit |
 |---|---|---|---|
-| Name | 28 | 27 | 30 |
+| Name | 13 | 13 | 30 |
 | Subtitle | 29 | 28 | 30 |
 | Promotional text | 146 | 142 | 170 |
-| Keywords | 94 | 94 | 100 |
+| Keywords | 100 | 98 | 100 |
 | Description | 3,384 | 2,770 | 4,000 |
 
-If App Store Connect counts the Arabic keywords longer than 94 (it may count
+If App Store Connect counts the Arabic keywords longer than 98 (it may count
 bytes for some scripts), drop words from the end until it accepts them.
 
 ---
@@ -60,7 +63,7 @@ where people browse for a Quran app. The App Store has no "Books & Reference";
 ### Name (limit 30)
 
 ```
-Rafeeq: Quran, Hifz & Prayer
+Rafeeq - رفيق
 ```
 
 ### Subtitle (limit 30)
@@ -78,7 +81,7 @@ A Tajweed-coloured mushaf, Hifz plans and quizzes, prayer times, alarms and azka
 ### Keywords (limit 100, comma-separated, no spaces)
 
 ```
-koran,muslim,islam,tafsir,reciter,adhan,dua,dhikr,ramadan,surah,juz,hafiz,salah,memorize,hijri
+quran,koran,hifz,prayer,muslim,islam,tafsir,reciter,adhan,dua,ramadan,surah,juz,salah,memorize,hijri
 ```
 
 ### Description (limit 4000)
@@ -149,7 +152,7 @@ paragraph and the Quran Foundation line say the same as the English.
 ### Name (limit 30)
 
 ```
-رفيق: القرآن والحفظ والصلاة
+Rafeeq - رفيق
 ```
 
 ### Subtitle (limit 30)
@@ -167,7 +170,7 @@ paragraph and the Quran Foundation line say the same as the English.
 ### Keywords (limit 100)
 
 ```
-قران,قرآن كريم,تلاوة,تفسير,قارئ,أذان,دعاء,ذكر,رمضان,سورة,جزء,حافظ,تسميع,مواقيت,هجري,مسلم,تسبيح
+قران,قرآن كريم,حفظ,صلاة,تلاوة,تفسير,قارئ,أذان,دعاء,ذكر,رمضان,سورة,جزء,تسميع,مواقيت,هجري,مسلم,تسبيح
 ```
 
 ### Description (limit 4000)

@@ -33,20 +33,37 @@ Apple Developer Program joined 2026-12-20, as an individual; Team ID
   taken; the name under the icon stays "Rafeeq"), SKU `rafeeq-ios`, Apple ID
   `6849807442`, now in `codemagic.yaml`.
 
+Done 2026-12-22:
+
+- App Store Connect API key `Rafeeq ASC Key` (role App Manager), added to
+  Codemagic. In Codemagic's code signing identities: the distribution
+  certificate `rafeeq_distribution` and the App Store profiles
+  `rafeeq_app_store` and `rafeeq_widgets_app_store`. **All three expire
+  2027-12-22**; renew them before then or iOS builds stop signing.
+- TestFlight group `Internal testers` with automatic distribution, and two
+  testers in it.
+- Apple sign-in: Supabase's Apple provider is on with the bundle id as its
+  client id, and the four `APPLE_*` Edge Function secrets are saved.
+- First build made from `main` at `ios-v1.1.0-1`, uploaded and processed by
+  Apple. Codemagic's log ends with "Builds cannot be assigned to this internal
+  group": harmless, and `codemagic.yaml` no longer asks for it.
+- GitHub webhook for Codemagic (tag creation and pushes), added after that tag.
+  The next `ios-v*` tag should start a build by itself; if it doesn't, start
+  one by hand and look at Codemagic → the app → Webhooks.
+
 **Next, in this order:**
 
-1. Accept the **Paid Apps agreement**, fill in banking and tax (§1).
-2. Apply for the **Small Business Program** (§1).
-3. Make the **App Store Connect API key** and add it to Codemagic (§6), then
-   the TestFlight group `Internal testers` (§1).
-4. Apple sign-in setup and its Edge Function secrets, the Team ID on the
-   Google iOS client (§3).
-5. The subscriptions in App Store Connect + RevenueCat, and
-   `REACT_APP_REVENUECAT_IOS_KEY` (§4).
-6. Push the first `ios-v*` tag, install from TestFlight, and work through the
-   device checks in §5.
+1. Install the first build from TestFlight and work through the device checks
+   in §5.
+2. Test Apple sign-in and account deletion with a test account (§3).
+3. The store page: privacy answers, listing text, screenshots (§6).
 
-**Can still be done before Apple answers:**
+**On hold since 2026-12-22:** everything paid (the Paid Apps agreement, the
+Small Business Program, the subscriptions and RevenueCat's iOS key, §1 and
+§4), while free on-device recite engines are tested. If one works, Pro is
+dropped and these go with it.
+
+**Can be done at any time:**
 
 - [ ] Decide the **App Privacy** answer for the place-name lookup, then fill
       `NSPrivacyCollectedDataTypes` in `PrivacyInfo.xcprivacy` (§6).
@@ -101,28 +118,23 @@ What this means in practice:
       `codemagic.yaml`. Until then leave it `"off"`: builds work, without
       CarPlay. Also add the CarPlay line to the listing then
       (`APP-STORE-LISTING.md`).
-- [ ] **Paid Apps agreement + banking + tax** in App Store Connect →
+- [ ] On hold: **Paid Apps agreement + banking + tax** in App Store Connect →
       Business. Subscriptions, even sandbox ones, don't load until this is
       active.
-- [ ] **App Store Small Business Program**: apply, so Apple's cut of Pro is
+- [ ] On hold: **App Store Small Business Program**: apply, so Apple's cut of Pro is
       15% rather than 30%.
-- [ ] **TestFlight internal group** named exactly `Internal testers`, with
-      your Apple ID as a tester. Install TestFlight on the iPhone.
 
 ## 3. Sign-in
 
-- [ ] **Apple sign-in setup**: a Services ID and a Sign in with Apple key. In
-      Supabase's Apple provider set the Services ID and add the iOS bundle id
-      among the client ids.
-- [ ] **Edge Function secrets** for Apple: `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
-      `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID`. Without them, deleting an
-      account that holds an Apple token fails (502) rather than leave Apple's
-      grant live.
+- [ ] **Test it on the iPhone**: sign in with Apple using a test account, then
+      delete that account in the app. This is the first real use of the
+      `APPLE_*` secrets; a 502 on deletion means one of them is wrong.
 - [ ] Optional: add the Apple **Team ID** to the "Rafeeq iOS" OAuth client in
       Google Cloud (project `rafeeq-sign-in`, the fourth Google account in
       Chrome).
 - [ ] Optional: `REACT_APP_APPLE_SIGNIN=on` shows Apple on Android too (iOS
-      always shows it). Known limit: Apple accounts created through the
+      always shows it). That web flow also needs a Services ID and its secret in
+      Supabase, which iOS doesn't. Known limit: Apple accounts created through the
       Android web flow have no stored Apple token, so deletion can't revoke
       Apple's grant for them.
 
@@ -197,19 +209,12 @@ Checks that apply everywhere:
 
 ## 6. Build and store
 
-- [ ] **Codemagic**, after §1:
-  - Team integrations → App Store Connect: add an API key (App Store
-    Connect → Users and Access → Integrations, role App Manager) and name
-    it `Rafeeq ASC Key`.
-  - Code signing: let Codemagic fetch/create the distribution certificate
-    and App Store profiles for `com.rafeeq.quranquiz` and
-    `com.rafeeq.quranquiz.widgets` with that key.
-  - Add `REACT_APP_REVENUECAT_IOS_KEY` to `rafeeq_env` (§4). The group
-    already holds `REACT_APP_TOKEN_BROKER_URL`, `REACT_APP_CONTENT_API_BASE`,
-    `REACT_APP_QF_CLIENT_ID`, `REACT_APP_SUPABASE_URL`,
-    `REACT_APP_SUPABASE_PUBLISHABLE_KEY`, `REACT_APP_GOOGLE_WEB_CLIENT_ID`,
-    `REACT_APP_GOOGLE_IOS_CLIENT_ID` and `REACT_APP_PRO_GATE`. Keep it in step
-    whenever `.env.production` changes.
+- [ ] On hold: add `REACT_APP_REVENUECAT_IOS_KEY` to Codemagic's `rafeeq_env`
+      (§4). The group already holds `REACT_APP_TOKEN_BROKER_URL`,
+      `REACT_APP_CONTENT_API_BASE`, `REACT_APP_QF_CLIENT_ID`,
+      `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_PUBLISHABLE_KEY`,
+      `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_GOOGLE_IOS_CLIENT_ID` and
+      `REACT_APP_PRO_GATE`. Keep it in step whenever `.env.production` changes.
 - [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
       safety: name, email, user id, purchase history, user content for Pro
       sync, audio sent to Soniox for recite). Decide how to answer for the
