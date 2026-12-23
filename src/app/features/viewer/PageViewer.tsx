@@ -86,6 +86,10 @@ function keepHighlightInView(container: HTMLElement): void {
 // Time a page must stay visible before it counts as "read" for Hifz progress.
 const HIFZ_READ_DWELL_MS = 30_000;
 
+/** How long the play/recite button stays enlarged after switching. Matches the
+ *  play-switched-ring animation in PageViewer.css. */
+const MODE_SWITCH_SHOWN_MS = 900;
+
 // ─── Settings helpers ─────────────────────────────────────────────────────────
 const SETTINGS_KEY = "rafiq_settings_v1";
 
@@ -194,6 +198,8 @@ const PageViewer: React.FC = () => {
   const beep = useFeedbackBeep();
 
   // Hold: switch between play and recite mode.
+  const [modeSwitches, setModeSwitches] = useState(0);
+  const [showModeSwitch, setShowModeSwitch] = useState(false);
   const handlePlayHold = () => {
     Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
     const next = !reciteMode;
@@ -204,7 +210,17 @@ const PageViewer: React.FC = () => {
       recite.disarm();
     }
     setReciteMode(next);
+    setModeSwitches((n) => n + 1);
+    setShowModeSwitch(true);
   };
+
+  // Keep the button enlarged on its new icon for a moment after a switch, so
+  // the change is still visible once the finger moves away.
+  useEffect(() => {
+    if (modeSwitches === 0) return;
+    const timer = setTimeout(() => setShowModeSwitch(false), MODE_SWITCH_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [modeSwitches]);
 
   // Starting to listen is Rafeeq Pro; arming recite mode and stopping are free.
   const { locked: reciteLocked, requirePro } = useProGate();
@@ -245,7 +261,11 @@ const PageViewer: React.FC = () => {
   };
 
   const playPress = useHoldPress({ onTap: handlePlayTap, onHold: handlePlayHold });
-  const playHoldClass = playPress.holding ? " play-button--holding" : "";
+  const playHoldClass = playPress.holding
+    ? " play-button--holding"
+    : showModeSwitch
+      ? " play-button--switched"
+      : "";
 
   // playbackVerse: static grey highlight tracking the currently playing verse
   const [playbackVerse, setPlaybackVerse] = useState<string | null>(null);
