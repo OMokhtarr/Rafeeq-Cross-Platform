@@ -44,13 +44,17 @@ Done 2026-12-22:
   testers in it.
 - Apple sign-in: Supabase's Apple provider is on with the bundle id as its
   client id, and the four `APPLE_*` Edge Function secrets are saved.
-- Tag `ios-v1.1.0-1` pushed, and the first build started by hand in
-  Codemagic (the tag alone didn't start it: no webhook, §6).
+- First build made from `main` at `ios-v1.1.0-1`, uploaded and processed by
+  Apple. Codemagic's log ends with "Builds cannot be assigned to this internal
+  group": harmless, and `codemagic.yaml` no longer asks for it.
+- GitHub webhook for Codemagic (tag creation and pushes), added after that tag.
+  The next `ios-v*` tag should start a build by itself; if it doesn't, start
+  one by hand and look at Codemagic → the app → Webhooks.
 
 **Next, in this order:**
 
-1. Get the first build through, install it from TestFlight, and work through
-   the device checks in §5.
+1. Install the first build from TestFlight and work through the device checks
+   in §5.
 2. Test Apple sign-in and account deletion with a test account (§3).
 3. The store page: privacy answers, listing text, screenshots (§6).
 
@@ -203,8 +207,6 @@ Checks that apply everywhere:
 
 ## 6. Build and store
 
-- [ ] **GitHub webhook** for Codemagic, so that pushing an `ios-v*` tag starts
-      a build. Until it exists, start builds by hand in Codemagic.
 - [ ] On hold: add `REACT_APP_REVENUECAT_IOS_KEY` to Codemagic's `rafeeq_env`
       (§4). The group already holds `REACT_APP_TOKEN_BROKER_URL`,
       `REACT_APP_CONTENT_API_BASE`, `REACT_APP_QF_CLIENT_ID`,
