@@ -29,7 +29,6 @@ interface RubItem {
   endPage: number;
   startSura: number;
   startAya: number;
-  startSuraEn: string;
 }
 
 /**
@@ -110,7 +109,7 @@ const SurahJuzSelection: React.FC = () => {
       const endVerse = getHizbEnd(juzNum * 2);
       const start = estimatePageForVerse(startVerse.sura, startVerse.aya);
       const end = estimatePageForVerse(endVerse.sura, endVerse.aya);
-      return { num: juzNum, start, end, startVerse };
+      return { num: juzNum, start, end, startVerse, endVerse };
     });
   }, []);
 
@@ -150,7 +149,6 @@ const SurahJuzSelection: React.FC = () => {
         endPage: estimatePageForVerse(end.sura, end.aya),
         startSura: start.sura,
         startAya: start.aya,
-        startSuraEn: getSurahNameEnglish(start.sura),
       };
     });
   }, []);
@@ -280,20 +278,29 @@ const SurahJuzSelection: React.FC = () => {
     </span>
   );
 
-  // Each quarter row shows the verse it starts at — where tapping it lands.
-  const rubVerseLabel = (r: RubItem) =>
+  // From–to line of a juz or hizb card, in Arabic.
+  const arabicVerseRange = (
+    start: { sura: number; aya: number },
+    end: { sura: number; aya: number },
+  ) => (
+    <>
+      {arabicVerseLabel(start.sura, start.aya)}
+      {" – "}
+      {arabicVerseLabel(end.sura, end.aya)}
+    </>
+  );
+
+  // The verse a juz or quarter starts at — where tapping it lands.
+  const startVerseLabel = (sura: number, aya: number) =>
     lang === "ar" ? (
-      arabicVerseLabel(r.startSura, r.startAya)
+      arabicVerseLabel(sura, aya)
     ) : (
       <>
         {nameFontReady && (
-          <SurahCalligraphy
-            sura={r.startSura}
-            className="sjs-name-calligraphy--rub"
-          />
+          <SurahCalligraphy sura={sura} className="sjs-name-calligraphy--rub" />
         )}
         <span className="sjs-rub-verse-en">
-          {`${r.startSuraEn} : ${r.startAya}`}
+          {`${getSurahNameEnglish(sura)} : ${aya}`}
         </span>
       </>
     );
@@ -449,6 +456,15 @@ const SurahJuzSelection: React.FC = () => {
                         {showEn && (
                           <span className="sjs-name-en">{`Juz ${j.num}`}</span>
                         )}
+                        {lang === "ar" ? (
+                          <span className="sjs-name-en-sub">
+                            {arabicVerseRange(j.startVerse, j.endVerse)}
+                          </span>
+                        ) : (
+                          <span className="sjs-rub-verse sjs-juz-verse">
+                            {startVerseLabel(j.startVerse.sura, j.startVerse.aya)}
+                          </span>
+                        )}
                       </span>
                       <span className="sjs-row-meta">
                         <span className="sjs-ayahs">
@@ -496,11 +512,10 @@ const SurahJuzSelection: React.FC = () => {
                           )}
                           <span className="sjs-name-en-sub">
                             {lang === "ar" ? (
-                              <>
-                                {arabicVerseLabel(h.startSura, h.startAya)}
-                                {" – "}
-                                {arabicVerseLabel(h.endSura, h.endAya)}
-                              </>
+                              arabicVerseRange(
+                                { sura: h.startSura, aya: h.startAya },
+                                { sura: h.endSura, aya: h.endAya },
+                              )
                             ) : (
                               `${h.startSuraEn} : ${h.startAya} – ${h.endSuraEn} : ${h.endAya}`
                             )}
@@ -525,7 +540,7 @@ const SurahJuzSelection: React.FC = () => {
                       {/* Rub (quarter) sub-rows */}
                       <ul className="sjs-rub-list">
                         {quarters.map((r) => {
-                          const verseLabel = rubVerseLabel(r);
+                          const verseLabel = startVerseLabel(r.startSura, r.startAya);
                           const isHighlighted = highlightRub === r.rubNum;
                           return (
                             <li key={r.quarterInHizb} id={`rub-${r.rubNum}`}>
