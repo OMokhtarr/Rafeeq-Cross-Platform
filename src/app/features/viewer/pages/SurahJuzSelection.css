@@ -624,6 +624,10 @@ ion-content::part(scroll) {
   overflow: visible;
 }
 
+.sjs-juz-verse {
+  margin-top: 4px;
+}
+
 .sjs-name-calligraphy--rub {
   font-size: 1.35rem;
 }
