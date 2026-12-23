@@ -418,6 +418,18 @@ ion-content::part(scroll) {
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* "Surah : verse" on the hizb tab. A range may wrap between its two verses,
+   never inside one. */
+.sjs-verse-ref {
+  white-space: nowrap;
+}
+
+.sjs-name-calligraphy--inline {
+  font-size: 1.35rem;
+  /* The glyph's own blank left side would push the colon away. */
+  margin-left: -0.15em;
+}
+
 /* ── Right meta ── */
 .sjs-row-meta {
   display: flex;
@@ -598,6 +610,29 @@ ion-content::part(scroll) {
 [data-theme="night"] .sjs-rub-verse,
 [data-theme="dark"] .sjs-rub-verse {
   color: rgba(255, 255, 255, 0.5);
+}
+
+/* Some calligraphic names reach past their own box; do not clip them. */
+[dir="rtl"] .sjs-rub-verse {
+  overflow: visible;
+}
+
+/* English: calligraphy above the English name, as on the surah tab. */
+[dir="ltr"] .sjs-rub-verse {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.sjs-name-calligraphy--rub {
+  font-size: 1.35rem;
+}
+
+.sjs-rub-verse-en {
+  /* Tall enough that the ellipsis clip spares descenders. */
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sjs-rub-page {
