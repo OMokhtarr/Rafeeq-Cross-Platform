@@ -26,13 +26,6 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              {/* Brand stack at the bottom of the stage */}
-              <div className="home-brand">
-                <div className="home-brand-line">
-                  <span className="home-brand-ar">{t.appName}</span>
-                </div>
-              </div>
-
               {/* Bottom gradient fade — blends into the app bg above the tab bar */}
               <div className="home-stage-fade" aria-hidden="true" />
             </div>

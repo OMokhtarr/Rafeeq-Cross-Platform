@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════
    HOME PAGE — Basmalah-centric entry screen
-   Forest-deep gradient background · gold typography · brand stack
+   Forest-deep gradient background · gold typography
    Reference: rafeeq-design-system ui_kits home (no hero image variant)
    ═══════════════════════════════════════════════ */
 
@@ -117,70 +117,6 @@ ion-content::part(scroll) {
   text-shadow: none;
 }
 
-/* ── Brand stack at the bottom of the stage ── */
-.home-brand {
-  position: absolute;
-  bottom: 1.75rem;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  opacity: 0.85;
-}
-
-.home-brand-ar,
-.home-brand-sep,
-.home-brand-en {
-  display: inline-block;
-}
-
-.home-brand {
-  font-family: var(--font-latin, Georgia, serif);
-}
-
-.home-brand-ar {
-  font-family: var(--font-arabic, "Scheherazade New", "Amiri", serif);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--color-gold, #d4b48c);
-  margin-inline-end: 0.4rem;
-}
-
-.home-brand-sep {
-  color: rgba(212, 180, 140, 0.4);
-  font-size: 0.85rem;
-  vertical-align: middle;
-  margin-inline-end: 0.4rem;
-}
-
-.home-brand-en {
-  font-family: var(--font-latin, Georgia, serif);
-  font-size: 0.75rem;
-  color: var(--color-steel-blue, #c8d6e5);
-  letter-spacing: 0.15em;
-}
-
-[data-theme="day"] .home-brand-en {
-  color: var(--color-text-secondary, #5a4a3a);
-}
-
-.home-brand-tag {
-  font-family: var(--font-arabic, "Scheherazade New", serif);
-  font-size: 0.72rem;
-  color: rgba(212, 180, 140, 0.55);
-  margin-top: 4px;
-  letter-spacing: 0.02em;
-}
-
-/* Group the inline brand pieces on one line (the tagline drops below) */
-.home-brand > .home-brand-ar,
-.home-brand > .home-brand-sep,
-.home-brand > .home-brand-en {
-  /* keep them in a single horizontal row */
-}
-
 /* ── Basmalah block: gold divider — bismillah — gold divider ── */
 .home-basmalah-block {
   display: flex;
@@ -199,12 +135,6 @@ ion-content::part(scroll) {
   background: rgba(160, 120, 40, 0.4);
 }
 
-/* Brand line keeps Arabic + sep + Latin on one row; tag drops below */
-.home-brand-line {
-  display: inline-flex;
-  align-items: baseline;
-}
-
 [data-theme="day"] .home-stage-fade {
   background: linear-gradient(
     to bottom,
@@ -216,9 +146,6 @@ ion-content::part(scroll) {
 @media (max-height: 560px) {
   .home-wordmark {
     top: 1rem;
-  }
-  .home-brand {
-    bottom: 1rem;
   }
   .home-basmalah {
     font-size: clamp(1.8rem, 7vw, 2.6rem);
