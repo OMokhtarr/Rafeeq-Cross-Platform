@@ -38,18 +38,17 @@ ion-content::part(scroll) {
   /* The fixed nav bar overlays the bottom of IonContent at all times, so the
      scroll region reserves its height rather than trailing a spacer element —
      a spacer only clears the very end of the scroll, not the travel through it. */
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
 }
 
 /* ── Page title ──────────────────────────────── */
-/* No toolbar on this page, so the title clears the status bar itself. */
 .more-title {
   font-family: var(--font-arabic);
   font-size: var(--text-2xl);
   font-weight: 600;
   color: var(--color-text-primary);
   margin: 0;
-  padding: max(var(--space-5), var(--safe-inset-top)) 16px var(--space-4);
+  padding: var(--space-5) 16px var(--space-4);
   text-align: center;
   /* Arabic descenders drop well below the baseline; give them room. */
   line-height: 1.5;

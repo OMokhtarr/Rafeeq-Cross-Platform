@@ -17,7 +17,7 @@
   flex-direction: column;
   overflow-y: auto;
   box-sizing: border-box;
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
 }
 
 /* ── Zones ── */

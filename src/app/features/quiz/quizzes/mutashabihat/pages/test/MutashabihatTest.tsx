@@ -437,7 +437,7 @@ const MutashabihatTest: React.FC = () => {
   return (
     <IonPage>
       <IonContent>
-        <div className="mst-test-page-wrapper" ref={answerInput.pageRef}>
+        <div className="mst-test-page-wrapper">
           <div className="mst-container">
             {/* Header – minimal when immersive */}
             <div
@@ -670,7 +670,6 @@ const MutashabihatTest: React.FC = () => {
                             e.key === "Enter" && !answered && handleSubmit()
                           }
                           onFocus={answerInput.onFocus}
-                          onBlur={answerInput.onBlur}
                           readOnly={answered}
                           placeholder={tt.inputPlaceholder}
                           className={`mst-input ${answered ? "answered" : ""}`}

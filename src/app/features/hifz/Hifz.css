@@ -32,7 +32,7 @@ ion-content::part(scroll) {
   gap: var(--space-2);
   /* Height comes from the 36px back button plus this padding — keep both tight
      so the strip stays out of the way of the content it sits above. */
-  padding: max(8px, var(--safe-inset-top))
+  padding: 8px
     16px 8px;
   background: var(--color-bg-content);
   border-bottom: 1.5px solid var(--color-border-card);
@@ -97,7 +97,7 @@ ion-content::part(scroll) {
   width: 100%;
   max-width: var(--max-width-mobile, 600px);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-4) var(--space-4) var(--page-bottom-space);
   box-sizing: border-box;
   /* Scroll region below the fixed header — only scrolls when content overflows. */
   flex: 1;
@@ -105,10 +105,10 @@ ion-content::part(scroll) {
   overflow-y: auto;
 }
 
-/* First-run setup renders with no header above it, so it clears the status bar
-   itself. Editing a plan keeps the header, which already provides that gap. */
+/* First-run setup renders with no header above it, so it adds its own
+   gap. Editing a plan keeps the header, which already provides that gap. */
 .hifz-setup--headerless {
-  padding-top: max(var(--space-4), var(--safe-inset-top));
+  padding-top: var(--space-4);
 }
 
 /* Plan/dashboard: the scroll region below the fixed header. Scrolls only when
@@ -117,10 +117,7 @@ ion-content::part(scroll) {
   width: 100%;
   max-width: var(--max-width-mobile, 600px);
   margin: 0 auto;
-  /* Topmost element on this view — the page header was removed, so the plan
-     clears the status bar itself. */
-  padding: max(var(--space-4), var(--safe-inset-top))
-    var(--space-4) calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-4) var(--space-4) var(--page-bottom-space);
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
@@ -1818,7 +1815,7 @@ ion-content::part(scroll) {
   width: 100%;
   max-width: var(--max-width-mobile, 600px);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-4) var(--space-4) var(--page-bottom-space);
   box-sizing: border-box;
   /* Scroll region below the fixed header — only scrolls when content overflows. */
   flex: 1;

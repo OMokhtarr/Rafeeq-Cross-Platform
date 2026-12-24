@@ -62,6 +62,7 @@ import UpdateNote from "./app/features/update/UpdateNote";
 import { initOnboarding } from "./app/features/onboarding/onboardingStore";
 import { RELEASE_FEATURE_KEYS } from "./app/features/onboarding/tourCatalog";
 
+import { useKeyboardFit } from "./app/core/hooks/useKeyboardFit";
 import { ThemeProvider } from "./app/core/context/ThemeContext";
 import { LanguageProvider } from "./app/core/context/LanguageContext";
 import { VerseVisibilityProvider } from "./app/core/context/VerseVisibilityContext";
@@ -282,6 +283,7 @@ const App: React.FC = () => {
   // never left stranded at 0% on an offline launch where it never starts.
   const [preloading, setPreloading] = useState(false);
 
+  useKeyboardFit();
   useContentSync();
 
   // Cloud sync can change the mushaf while Settings isn't open; the page

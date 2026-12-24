@@ -30,10 +30,7 @@ ion-content::part(scroll) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* Topmost element on the page, so it clears the status bar itself: the
-     background extends under the bar while the controls stay below it. */
-  padding: max(12px, var(--safe-inset-top))
-    16px 12px;
+  padding: 12px 16px;
   background: var(--color-bg-content);
   border-bottom: 1.5px solid var(--color-border-card);
   flex-shrink: 0;
@@ -198,7 +195,7 @@ ion-content::part(scroll) {
 }
 
 .sjs-list-wrap-with-nav {
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
 }
 
 .sjs-list {
@@ -365,20 +362,10 @@ ion-content::part(scroll) {
   color: #fff;
 }
 
-/* Surah name in the mushaf's own calligraphy. The text is the three-digit
-   surah number; the font's ligatures turn it into the name (@font-face is in
-   MushafPage.css). */
 .sjs-name-calligraphy {
   align-self: flex-start;
-  font-family: "SurahNames";
   font-size: 1.9rem;
-  font-weight: 400;
   line-height: 1.15;
-  font-variant-ligatures: common-ligatures;
-  font-feature-settings: "liga" 1;
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
   color: var(--color-text-primary, #1c1c1c);
 }
 

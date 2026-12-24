@@ -51,6 +51,9 @@ import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteMistakeBar from "./ReciteMistakeBar";
 import { useHearAyah } from "./useHearAyah";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
+import SurahCalligraphy, {
+  useSurahNamesFontReady,
+} from "../../shared/components/surah-calligraphy/SurahCalligraphy";
 import "./PageViewer.css";
 import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
 import { loadLastPage, saveLastPage } from "./lastPage";
@@ -528,6 +531,7 @@ const PageViewer: React.FC = () => {
   };
 
   const pageInfo = getPageInfo();
+  const nameFontReady = useSurahNamesFontReady();
   // Show bismillah at top when this page starts a surah (header was on prev page,
   // bismillah stays here — matching the printed Mushaf layout).
   const isSurahStart =
@@ -875,7 +879,7 @@ const PageViewer: React.FC = () => {
         >
           {/* ── Toolbar ── */}
           <div
-            className="top-toolbar"
+            className={`top-toolbar${anyPageHidden ? " top-toolbar--revealing" : ""}`}
             style={{ "--hold-ms": `${HOLD_PRESS_MS}ms` } as React.CSSProperties}
           >
             {recite.status === "recording" ? (
@@ -1364,7 +1368,11 @@ const PageViewer: React.FC = () => {
                 aria-label={t.mushaf.surahsAndJuz}
               >
                 <span className="pill-surah-row">
-                  <span className="pill-surah">{pageInfo?.suraNameAr}</span>
+                  {nameFontReady && pageInfo ? (
+                    <SurahCalligraphy sura={pageInfo.sura} className="pill-surah-calligraphy" />
+                  ) : (
+                    <span className="pill-surah">{pageInfo?.suraNameAr}</span>
+                  )}
                   <span className="pill-surah-en">{pageInfo?.suraName}</span>
                 </span>
                 <span className="pill-meta">

@@ -10,7 +10,7 @@
   flex-direction: column;
   /* Kept tight so the whole timetable fits below without scrolling. The
      bottom padding still clears the card's overlap (its -space-5 margin). */
-  padding: max(var(--space-3), var(--safe-inset-top)) var(--space-4)
+  padding: var(--space-3) var(--space-4)
     calc(var(--space-3) + var(--space-5));
   background: linear-gradient(
     180deg,

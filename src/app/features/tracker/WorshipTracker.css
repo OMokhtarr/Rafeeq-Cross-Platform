@@ -18,6 +18,11 @@
    fixed nav bar. Back to plain block flow so the page grows with its content. */
 .wt-content::part(scroll) {
   display: block;
+  /* This page scrolls ion-content itself, so an inset kept as padding would
+     scroll away and let the cards run under the status bar. */
+  top: var(--safe-inset-top);
+  height: calc(100% - var(--safe-inset-top));
+  padding-top: 0;
 }
 
 .wt-page {
@@ -27,8 +32,7 @@
   box-sizing: border-box;
   max-width: var(--max-width-mobile, 600px);
   margin: 0 auto;
-  padding: max(var(--space-5), var(--safe-inset-top)) var(--space-4)
-    calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-5) var(--space-4) var(--page-bottom-space);
   color: var(--color-text-primary);
 }
 

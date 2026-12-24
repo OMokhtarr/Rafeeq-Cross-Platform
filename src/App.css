@@ -43,10 +43,15 @@ ion-content::part(scroll) {
 
 /* Safe area insets: always use the --safe-inset-* tokens (defined in
    tokens.css). Never read Capacitor's --safe-area-inset-* directly — it is
-   0px on Android 14 and below. */
+   0px on Android 14 and below.
+
+   The top inset is added here, once, for every page. Pages must not add it to
+   their own header as well: that doubled the gap under the status bar. */
 ion-content {
   --padding-top: var(--safe-inset-top);
-  --padding-bottom: var(--safe-inset-bottom);
+  /* None at the bottom: every page reserves --page-bottom-space, which
+     already holds this inset. Both left a band above the tab bar. */
+  --padding-bottom: 0px;
   --padding-start: var(--safe-inset-left);
   --padding-end: var(--safe-inset-right);
 }
@@ -68,6 +73,17 @@ ion-footer {
   padding-bottom: var(--safe-inset-bottom);
   padding-left: var(--safe-inset-left);
   padding-right: var(--safe-inset-right);
+}
+
+/* ── Keyboard open (useKeyboardFit) ──────────────────────── */
+:root[data-keyboard-open] .rfq-tab-bar {
+  display: none;
+}
+
+/* Bottom sheets are capped in vh, which on iOS ignores the keyboard. */
+:root[data-keyboard-open] .nm-sheet,
+:root[data-keyboard-open] .amod-sheet {
+  max-height: 100%;
 }
 
 /* Preload progress bar */

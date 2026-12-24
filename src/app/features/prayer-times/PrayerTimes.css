@@ -35,24 +35,24 @@ ion-content::part(scroll) {
   min-width: var(--min-width-mobile, 320px);
   flex: 1;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  /* The fixed nav bar overlays the bottom of IonContent at all times, so the
-     scroll region reserves its height rather than trailing a spacer element —
-     a spacer only clears the very end of the scroll, not the travel through it. */
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+}
+.pt-container > * {
+  flex-shrink: 0;
 }
 
 /* ── Page title ──────────────────────────────── */
 /* Only the no-location state shows this: with times present the compass
-   header carries the page instead. No toolbar here, so it clears the status
-   bar itself. */
+   header carries the page instead. */
 .pt-title {
   font-family: var(--font-arabic);
   font-size: var(--text-2xl);
   font-weight: 600;
   color: var(--color-text-primary);
   margin: 0;
-  padding: max(var(--space-5), var(--safe-inset-top)) var(--space-4) 0;
+  padding: var(--space-5) var(--space-4) 0;
   text-align: center;
   line-height: 1.5;
 }
@@ -65,11 +65,15 @@ ion-content::part(scroll) {
    Overlaps the header above it, so the page reads as one continuous surface
    rather than two stacked blocks. */
 .pt-card {
+  /* Runs down to the tab bar, however short the timetable is. */
+  flex: 1 0 auto;
   background: var(--color-bg-card);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   margin-top: calc(-1 * var(--space-5));
   padding-top: var(--space-4);
-  padding-bottom: var(--space-3);
+  /* Clears the fixed nav bar from inside the card, so the card's own surface
+     reaches behind the bar and no band shows between them. */
+  padding-bottom: var(--page-bottom-space);
   position: relative;
 }
 
@@ -165,7 +169,7 @@ ion-content::part(scroll) {
 
 /* ── Location permission prompt ──────────────── */
 .pt-permission {
-  margin: var(--space-6) var(--space-4) 0;
+  margin: var(--space-6) var(--space-4) var(--page-bottom-space);
   padding: var(--space-6) var(--space-5);
   background: var(--color-bg-card);
   border: 1.5px solid var(--color-border-card);

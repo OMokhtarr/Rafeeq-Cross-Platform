@@ -35,9 +35,8 @@ ion-content::part(scroll) {
 }
 
 /* ── Category list ────────────────────────────────── */
-/* No page header here, so the list clears the status bar itself. */
 .azkar-categories {
-  padding: max(var(--space-4), var(--safe-inset-top)) 16px 0;
+  padding: var(--space-4) 16px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -512,7 +511,7 @@ ion-content::part(scroll) {
   min-height: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: var(--space-4) 16px calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-4) 16px var(--page-bottom-space);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -599,6 +598,6 @@ ion-content::part(scroll) {
 
 /* ── Bottom padding so last item clears the nav bar ── */
 .azkar-list-end-spacer {
-  height: calc(var(--bottom-nav-height) + var(--space-6));
+  height: var(--page-bottom-space);
   flex-shrink: 0;
 }
