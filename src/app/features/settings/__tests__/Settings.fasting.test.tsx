@@ -45,7 +45,11 @@ const mocked = prayer as jest.Mocked<typeof prayer>;
 let root: Root;
 let host: HTMLDivElement;
 
-const render = async () => {
+const notificationsRow = () =>
+  [...host.querySelectorAll("button")].find((b) =>
+    b.textContent?.startsWith(ts.sectionNotifications),
+  ) as HTMLButtonElement;
+const render = async (open = true) => {
   await act(async () =>
     root.render(
       <MemoryRouter>
@@ -55,6 +59,7 @@ const render = async () => {
       </MemoryRouter>,
     ),
   );
+  if (open) await act(async () => notificationsRow().click());
 };
 const fastingSwitch = () =>
   host.querySelector<HTMLInputElement>(`input[aria-label="${ts.fastingReminders}"]`) as HTMLInputElement;

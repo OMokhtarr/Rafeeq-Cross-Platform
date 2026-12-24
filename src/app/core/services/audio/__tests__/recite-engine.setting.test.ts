@@ -16,7 +16,7 @@ import {
   type ReciteEngine,
 } from "../stt/recite-engine.setting";
 
-const KEY = "rafiq_recite_engine_v1";
+const KEY = "rafiq_recite_engine_v2";
 const plugin = registerPlugin("RafeeqRecite") as unknown as Record<string, jest.Mock>;
 const platform = Capacitor.getPlatform as jest.Mock;
 const cap = Capacitor as unknown as { DEBUG: boolean };
@@ -52,6 +52,11 @@ describe("recite engine setting", () => {
       expect(readReciteEngine()).toBe(engine);
     },
   );
+
+  it("ignores a choice saved by the removed Settings switch", () => {
+    localStorage.setItem("rafiq_recite_engine_v1", "tilawa");
+    expect(activeReciteEngine()).toBe("tasmee");
+  });
 
   it("falls back to the default for a garbage stored value", () => {
     localStorage.setItem(KEY, "whisper");
