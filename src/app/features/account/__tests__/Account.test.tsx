@@ -13,6 +13,7 @@ import {
 } from "../../../core/services/storage/backup.service";
 import { STRINGS } from "../../../core/i18n/strings";
 import { App } from "@capacitor/app";
+import { rateApp, shareApp } from "../../../core/services/native/app-share.service";
 
 jest.mock("../../../core/context/SyncContext", () => ({ useSync: jest.fn() }));
 jest.mock("@ionic/react", () => ({
@@ -39,6 +40,10 @@ let mockPlatform = "web";
 jest.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => mockPlatform },
   registerPlugin: () => ({}),
+}));
+jest.mock("../../../core/services/native/app-share.service", () => ({
+  rateApp: jest.fn(),
+  shareApp: jest.fn(),
 }));
 jest.mock("@capacitor/app", () => ({ App: { getInfo: jest.fn() } }));
 jest.mock("../../../core/services/storage/backup.service", () => ({
@@ -167,4 +172,35 @@ it("reloads the notes when sync changes them while the page is open", async () =
     window.dispatchEvent(new CustomEvent("rafeeq:sync-applied", { detail: { collections: ["notes"] } }));
   });
   expect(fetchAllNotes).toHaveBeenCalledTimes(1);
+});
+
+describe("Share group", () => {
+  async function tapRow(label: string) {
+    (useSync as jest.Mock).mockReturnValue({ active: false, status: "off", lastSyncedAt: null, syncNow: jest.fn() });
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => root.render(<Account />));
+    const row = [...host.querySelectorAll("button.ac-row")].find(
+      (b) => b.textContent === label,
+    ) as HTMLButtonElement;
+    await act(async () => row.click());
+  }
+
+  it.each([
+    ["shared", undefined],
+    ["cancelled", undefined],
+    ["copied", "تم نسخ رابط التطبيق"],
+    ["failed", "تعذرت مشاركة التطبيق"],
+  ])("after the app is %s shows the right message", async (outcome, message) => {
+    (shareApp as jest.Mock).mockResolvedValue(outcome);
+    await tapRow("مشاركة التطبيق");
+    expect(shareApp).toHaveBeenCalledTimes(1);
+    expect(host.querySelector(".ac-backup-msg")?.textContent).toBe(message);
+  });
+
+  it("opens the store from the rate row", async () => {
+    await tapRow("تقييم التطبيق");
+    expect(rateApp).toHaveBeenCalledTimes(1);
+  });
 });
