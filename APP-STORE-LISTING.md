@@ -18,21 +18,22 @@ Rules this copy keeps to (App Review rejects listings that break them):
   23 Dec 2026; Rafeeq Pro and Soniox appear there only for older versions.
 - Keywords don't repeat words already in the name or subtitle (Apple indexes
   those anyway), and hold no competitor names.
-- The name is the one on the App Store Connect record, the same in both
-  languages (plain "Rafeeq" is taken). It no longer says Quran, Hifz or
-  Prayer, so the keywords do.
+- The English name is the one on the App Store Connect record (plain "Rafeeq"
+  is taken). In Arabic, Apple refused «Rafeeq - رفيق», «رفيق»,
+  «رفيق - Rafeeq» and «Rafeeq - رفيق القرآن» as already in use, and accepted
+  the longer name below on 24 Dec 2026.
 
 ---
 
-## Measured lengths (19 Dec 2026; name and keywords 22 Dec, description 23 Dec)
+## Measured lengths (19 Dec 2026; name and keywords 22 Dec, description 24 Dec)
 
 | Field | English | Arabic | Limit |
 |---|---|---|---|
-| Name | 13 | 13 | 30 |
+| Name | 13 | 26 | 30 |
 | Subtitle | 29 | 28 | 30 |
 | Promotional text | 146 | 142 | 170 |
 | Keywords | 100 | 98 | 100 |
-| Description | 3,276 | 2,687 | 4,000 |
+| Description | 3,365 | 2,768 | 4,000 |
 
 If App Store Connect counts the Arabic keywords longer than 98 (it may count
 bytes for some scripts), drop words from the end until it accepts them.
@@ -92,7 +93,8 @@ Rafeeq is a calm, ad-free companion for the Quran, your Hifz and your daily wors
 
 READ AND LISTEN
 • The full mushaf with Tajweed colours, in the Madani 1405 or 1421 page layout
-• Jump to any surah, juz or hizb, and keep bookmarks and notes on any verse
+• Jump to any surah, juz or hizb, save pages and verses, and keep notes on any verse
+• Search by typing, or recite part of a verse and Rafeeq finds it, even offline
 • Tafsir for any verse
 • Long-press a verse to see the verses that resemble it, with the shared words highlighted
 • Turn your iPhone sideways for a larger, full-width page
@@ -153,7 +155,7 @@ paragraph and the Quran Foundation line say the same as the English.
 ### Name (limit 30)
 
 ```
-Rafeeq - رفيق
+Rafeeq - رفيق: قرآن وأذكار
 ```
 
 ### Subtitle (limit 30)
@@ -181,7 +183,8 @@ Rafeeq - رفيق
 
 اقرأ واستمع
 • المصحف كاملاً بألوان التجويد، بتخطيط صفحات مصحف المدينة ١٤٠٥ أو ١٤٢١
-• انتقل إلى أي سورة أو جزء أو حزب، واحفظ علامات وملاحظات على أي آية
+• انتقل إلى أي سورة أو جزء أو حزب، واحفظ الصفحات والآيات، واكتب ملاحظاتك على أي آية
+• ابحث بالكتابة، أو اتلُ جزءًا من آية ليجدها رفيق، ولو دون اتصال
 • التفسير لكل آية
 • اضغط مطوّلًا على آية لترى الآيات التي تشبهها، مع إبراز الكلمات المشتركة
 • أدر هاتفك في المصحف لصفحة أكبر بعرض الشاشة
