@@ -8,6 +8,38 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 32) — 2026-12-24
+
+**Release name:** `32 (1.1.0)`
+
+Changes since 31 (PRs #162–#165; iOS-only work is left out). Web code only, no
+new plugin. Check typing in Search, a quiz and a verse note, the mushaf toolbar
+with verses hidden, and the end of Prayer Times, Settings and the tracker. If
+30 and 31 never reach production, add their main points to these notes when
+promoting this build.
+The in-app What's new deck gets one card: surah names in calligraphy.
+
+```
+<en-US>
+• The surah name at the top of the mushaf now appears in the mushaf's own calligraphy
+• The bottom bar no longer covers the page while you type in search and quizzes
+• Pages fit your screen better, without empty gaps at the top and bottom
+• Clearer mushaf toolbar while verses are hidden
+• In Arabic, playback settings show surah, page and juz numbers in Arabic digits
+• Settings shows the correct app version
+</en-US>
+<ar>
+• اسم السورة أعلى المصحف يظهر الآن بخط المصحف نفسه
+• الشريط السفلي لم يعد يغطي الصفحة أثناء الكتابة في البحث والاختبارات
+• الصفحات أرتب في شاشتك، دون فراغات زائدة في الأعلى والأسفل
+• شريط المصحف أوضح عند إخفاء الآيات
+• أرقام السور والصفحات والأجزاء بالعربية في إعدادات التشغيل
+• الإعدادات تعرض إصدار التطبيق الصحيح
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 31) — 2026-12-24
 
 **Release name:** `31 (1.1.0)`

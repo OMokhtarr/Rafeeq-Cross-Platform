@@ -127,6 +127,9 @@ const ar: OnboardingCopy = {
     "viewer.similar": {
       verse: { title: "الآيات المتشابهة", body: "اضغط مطوّلًا على آية، ثم اختر الآيات المتشابهة من أعلى نافذتها." },
     },
+    "viewer.surahName": {
+      pill: { title: "اسم السورة", body: "يظهر الآن بخط المصحف. اضغط عليه للانتقال إلى أي سورة أو جزء أو حزب." },
+    },
     "viewer.similarSheet": {
       button: { title: "الآيات المتشابهة", body: "الآيات التي تشترك مع هذه الآية في ثلاث كلمات متتالية أو أكثر، والكلمات المشتركة بالذهبي." },
     },
@@ -355,6 +358,10 @@ const ar: OnboardingCopy = {
       title: "أدوات بالشكل الذي تحب",
       body: "صفحة واحدة في الإعدادات لكل أدوات الشاشة الرئيسية. اضغط الترس لتغيير الخلفية والشفافية والألوان وحجم النص.",
     },
+    surahCalligraphy: {
+      title: "أسماء السور بخط المصحف",
+      body: "يظهر اسم السورة أعلى المصحف بالخط نفسه الذي في صفحاته. وأصبحت الصفحات أرتب في شاشتك، ويختفي الشريط السفلي أثناء الكتابة.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -449,6 +456,9 @@ const en: OnboardingCopy = {
     },
     "viewer.similar": {
       verse: { title: "Similar verses", body: "Long-press a verse, then tap Similar verses at the top of its sheet." },
+    },
+    "viewer.surahName": {
+      pill: { title: "The surah's name", body: "Now in the mushaf's own calligraphy. Tap it to jump to any surah, juz or hizb." },
     },
     "viewer.similarSheet": {
       button: { title: "Similar verses", body: "Verses sharing three or more words in a row with this one, the shared words in gold." },
@@ -677,6 +687,10 @@ const en: OnboardingCopy = {
     widgetLooks: {
       title: "Widgets, your way",
       body: "One page in Settings for every home-screen widget. Tap the gear to change the background, transparency, colours and text size.",
+    },
+    surahCalligraphy: {
+      title: "Surah names in calligraphy",
+      body: "The name at the top of the mushaf now matches the one on its pages. Pages also fit your screen better, and the bottom bar hides while you type.",
     },
   },
   settings: {

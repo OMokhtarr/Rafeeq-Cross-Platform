@@ -843,7 +843,7 @@ const PageViewer: React.FC = () => {
   // Onboarding. The page tour waits for a quiet page; the contextual tours
   // play the first time their bar or sheet appears.
   const quietPage = !showPlaybackBar && !isRecording && sheetVerseKey === null && !playbackSheetOpen;
-  usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar"], {
+  usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar", "viewer.surahName"], {
     ready: !loading && verses.length > 0 && quietPage,
     onBeforeStart: immersive.showChrome,
   });
@@ -1362,7 +1362,7 @@ const PageViewer: React.FC = () => {
             ) : (
               <button
                 type="button"
-                {...tourAttr("viewer.pill")}
+                {...tourAttr("viewer.pill", "viewer.surahName.pill")}
                 className="toolbar-center-pill"
                 onClick={() => history.push(`/surah-juz?page=${currentPage}`)}
                 aria-label={t.mushaf.surahsAndJuz}
