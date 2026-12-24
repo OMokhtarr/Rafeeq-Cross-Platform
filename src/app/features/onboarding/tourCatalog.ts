@@ -60,6 +60,7 @@ export type TourId =
   | "viewer.recite"
   | "viewer.landscape"
   | "viewer.similar"
+  | "viewer.surahName"
   | "viewer.similarSheet"
   | "surahJuz"
   | "search"
@@ -123,6 +124,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   "viewer.recite": [{ key: "play", gesture: "longPress" }],
   "viewer.landscape": [{ key: "page" }],
   "viewer.similar": [{ key: "verse", gesture: "longPress" }],
+  "viewer.surahName": [{ key: "pill" }],
   "viewer.similarSheet": [{ key: "button" }],
   surahJuz: [{ key: "tabs" }],
   search: [{ key: "input" }, { key: "recents" }],
@@ -304,6 +306,9 @@ export const ALL_RELEASES: Release[] = [
       { key: "savedPages", art: "mushaf", route: "/bookmarks", tourId: "bookmarks.pages" },
       { key: "widgetLooks", art: "brand", route: "/widgets", tourId: "widgets", platforms: ["android"] },
     ],
+  },
+  {
+    features: [{ key: "surahCalligraphy", art: "mushaf", route: "/viewer", tourId: "viewer.surahName" }],
   },
 ];
 
