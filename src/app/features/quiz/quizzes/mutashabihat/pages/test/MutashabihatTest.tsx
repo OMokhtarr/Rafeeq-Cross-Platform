@@ -38,6 +38,7 @@ import {
   usePersistQuizSession,
 } from "../../../../hooks/useQuizSession";
 import { useQuizRecite, UseQuizReciteResult } from "../../../../hooks/useQuizRecite";
+import { useQuizAnswerInput } from "../../../../hooks/useQuizAnswerInput";
 import { hiddenCardTokens } from "../../../../hooks/quizReciteProgress";
 import type { MutashabihatConfig } from "../../../../../../shared/models/verse.model";
 import { useReciteMicError } from "../../../../../../core/hooks/useReciteMicError";
@@ -116,7 +117,6 @@ const MutashabihatTest: React.FC = () => {
     quizComplete,
   );
 
-  const inputRef = useRef<HTMLInputElement>(null);
   const beep = useFeedbackBeep();
   useWakeLock();
   const { showAll: showAllVerses } = useVerseVisibility();
@@ -201,13 +201,7 @@ const MutashabihatTest: React.FC = () => {
     };
   }, []);
 
-  // ── Auto-focus ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!answered) {
-      const t = setTimeout(() => inputRef.current?.focus(), 60);
-      return () => clearTimeout(t);
-    }
-  }, [idx, answered]);
+  const answerInput = useQuizAnswerInput(idx, answered);
 
   const q = questions[idx];
 
@@ -443,7 +437,7 @@ const MutashabihatTest: React.FC = () => {
   return (
     <IonPage>
       <IonContent>
-        <div className="mst-test-page-wrapper">
+        <div className="mst-test-page-wrapper" ref={answerInput.pageRef}>
           <div className="mst-container">
             {/* Header – minimal when immersive */}
             <div
@@ -662,7 +656,7 @@ const MutashabihatTest: React.FC = () => {
 
                       <div className="mst-answer-row">
                         <input
-                          ref={inputRef}
+                          ref={answerInput.inputRef}
                           type="text"
                           dir="rtl"
                           inputMode="text"
@@ -675,17 +669,8 @@ const MutashabihatTest: React.FC = () => {
                           onKeyDown={(e) =>
                             e.key === "Enter" && !answered && handleSubmit()
                           }
-                          onFocus={(e) => {
-                            const el = e.currentTarget;
-                            setTimeout(
-                              () =>
-                                el.scrollIntoView({
-                                  block: "center",
-                                  behavior: "smooth",
-                                }),
-                              250,
-                            );
-                          }}
+                          onFocus={answerInput.onFocus}
+                          onBlur={answerInput.onBlur}
                           readOnly={answered}
                           placeholder={tt.inputPlaceholder}
                           className={`mst-input ${answered ? "answered" : ""}`}

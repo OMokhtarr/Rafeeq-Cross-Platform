@@ -57,23 +57,28 @@ export function turnInstruction(
   return delta > 0 ? "right" : "left";
 }
 
+/** How quickly the compass follows the phone: ~63% of a turn in this time. */
+const HEADING_TIME_CONSTANT_MS = 100;
+
 /**
- * Moves [previous] a fraction [factor] of the way towards [next], taking the
+ * Moves [previous] towards [next] by the share [elapsedMs] allows, taking the
  * short way round the circle.
  *
  * A magnetometer is noisy sample to sample; drawing every raw reading made
  * the needle shake. This low-pass filter trades a little lag for a steady
- * needle. Plain averaging would fail at the wrap: 359° and 1° average to
- * 180°, the exact opposite direction, so the step is taken along
- * [signedDelta] instead.
+ * needle. It counts time, not readings: phones deliver those at very
+ * different rates, and a fixed step per reading crawled on the slow ones.
+ *
+ * Plain averaging would fail at the wrap: 359° and 1° average to 180°, the
+ * exact opposite direction, so the step is taken along [signedDelta] instead.
  */
 export function smoothHeading(
-  previous: number | null,
+  previous: number,
   next: number,
-  factor = 0.2,
+  elapsedMs: number,
 ): number {
-  if (previous === null) return normalise(next);
-  return normalise(previous + signedDelta(next, previous) * factor);
+  const share = 1 - Math.exp(-Math.max(0, elapsedMs) / HEADING_TIME_CONSTANT_MS);
+  return normalise(previous + signedDelta(next, previous) * share);
 }
 
 /**
@@ -83,17 +88,4 @@ export function smoothHeading(
  */
 export function markerRotation(bearing: number, heading: number): number {
   return normalise(bearing - heading);
-}
-
-/**
- * [target] expressed as the angle nearest to [previous], without wrapping.
- *
- * The needle and marker turn through a CSS transition. Handed wrapped angles,
- * a step from 359° to 1° animates the long way — a full turn backwards —
- * every time the heading crosses north. Returning 361° instead lets the
- * transition take the 2° it actually is.
- */
-export function continuousAngle(previous: number | null, target: number): number {
-  if (previous === null) return target;
-  return previous + signedDelta(target, previous);
 }

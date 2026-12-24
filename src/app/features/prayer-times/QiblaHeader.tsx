@@ -27,8 +27,8 @@ import {
   type QiblaDirection,
 } from "../../core/services/prayer/qibla.service";
 import {
-  continuousAngle,
   markerRotation,
+  signedDelta,
   smoothHeading,
   turnInstruction,
   type TurnDirection,
@@ -66,6 +66,9 @@ interface QiblaHeaderProps {
  * cannot make it blink, which it did on every other reading before.
  */
 const CALIBRATION_SETTLE_MS = 2000;
+
+/** The needle rests once it is this close to the reading, in degrees. */
+const SETTLED_DEG = 0.1;
 
 // SVG geometry, in viewBox units.
 const C = 100;
@@ -129,9 +132,7 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
 
   const hasBearing = direction?.hasLocation === true;
 
-  // Filter state lives in refs: it changes on every sensor sample, and none
-  // of it should re-render on its own — only the smoothed heading does.
-  const smoothedRef = useRef<number | null>(null);
+  // Changes on every sensor sample but should not re-render on its own.
   const calibrationSinceRef = useRef<{ absolute: boolean; since: number } | null>(null);
 
   useEffect(() => {
@@ -139,13 +140,33 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
 
     setSensorUnavailable(false);
     setNeedsCalibration(false);
-    smoothedRef.current = null;
     calibrationSinceRef.current = null;
+
+    // Readings only set the target. The drawn heading moves towards it once
+    // per screen frame, so it stays smooth however rarely readings arrive.
+    let target = 0;
+    let drawn: number | null = null;
+    let frame: number | null = null;
+    let lastFrameAt = 0;
+
+    const step = (at: number) => {
+      drawn = smoothHeading(drawn ?? target, target, at - lastFrameAt);
+      lastFrameAt = at;
+      const arrived = Math.abs(signedDelta(target, drawn)) < SETTLED_DEG;
+      frame = arrived ? null : requestAnimationFrame(step);
+      setHeading(drawn);
+    };
 
     const stop = watchHeading(
       (reading) => {
-        smoothedRef.current = smoothHeading(smoothedRef.current, reading.heading);
-        setHeading(smoothedRef.current);
+        target = reading.heading;
+        if (drawn === null) {
+          drawn = target;
+          setHeading(drawn);
+        } else if (frame === null) {
+          lastFrameAt = performance.now();
+          frame = requestAnimationFrame(step);
+        }
 
         // The hint follows the reading's state only once that state has
         // held for CALIBRATION_SETTLE_MS.
@@ -160,7 +181,10 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
       () => setSensorUnavailable(true),
     );
 
-    return stop;
+    return () => {
+      stop();
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, [hasBearing, needsPermission]);
 
   // A refusal also starts the watch: it hears nothing, and after the timeout
@@ -174,20 +198,8 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
   const magneticBearing = direction?.magneticBearing ?? 0;
   const showNeedle = hasBearing && !sensorUnavailable && heading !== null;
 
-  // Kept continuous across north, so the CSS transition never spins the
-  // long way round (see continuousAngle).
-  const needleRef = useRef<number | null>(null);
-  const markerRef = useRef<number | null>(null);
-  const needleRotation = continuousAngle(
-    needleRef.current,
-    magneticBearing - (heading ?? 0),
-  );
-  const marker = continuousAngle(
-    markerRef.current,
-    markerRotation(magneticBearing, heading ?? 0),
-  );
-  needleRef.current = needleRotation;
-  markerRef.current = marker;
+  const needleRotation = magneticBearing - (heading ?? 0);
+  const marker = markerRotation(magneticBearing, heading ?? 0);
   // The previous answer feeds back in, so "facing" holds until the user has
   // clearly turned away rather than flickering at the edge of the band.
   const turnRef = useRef<TurnDirection | null>(null);
@@ -212,8 +224,7 @@ const QiblaHeader: React.FC<QiblaHeaderProps> = ({
     : null;
   const nowPoint = pointAt(C, C, RING_R, angleOf(nowDate));
 
-  // Rotations are applied through CSS so they can transition; the origin is
-  // the ring's centre in viewBox units.
+  // Turned through CSS, whose origin is the ring's centre in viewBox units.
   const rotate = (deg: number): React.CSSProperties => ({
     transform: `rotate(${deg}deg)`,
   });

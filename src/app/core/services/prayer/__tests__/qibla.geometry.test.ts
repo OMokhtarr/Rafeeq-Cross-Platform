@@ -2,6 +2,7 @@ import {
   FACING_TOLERANCE_DEG,
   markerRotation,
   signedDelta,
+  smoothHeading,
   turnInstruction,
 } from "../qibla.geometry";
 
@@ -69,5 +70,31 @@ describe("markerRotation", () => {
 
   it("normalises into a single turn rather than going negative", () => {
     expect(markerRotation(10, 100)).toBe(270);
+  });
+});
+
+describe("smoothHeading", () => {
+  /** Follow a 90° turn for one second at a given number of steps a second. */
+  const afterOneSecond = (stepsPerSecond: number) => {
+    let heading = 0;
+    for (let i = 0; i < stepsPerSecond; i++) {
+      heading = smoothHeading(heading, 90, 1000 / stepsPerSecond);
+    }
+    return heading;
+  };
+
+  it("follows at the same speed however often it is called", () => {
+    expect(afterOneSecond(5)).toBeCloseTo(afterOneSecond(60), 6);
+    expect(afterOneSecond(5)).toBeGreaterThan(89);
+  });
+
+  it("crosses north the short way round", () => {
+    const heading = smoothHeading(359, 1, 50);
+    expect(Math.abs(signedDelta(heading, 0))).toBeLessThan(1);
+  });
+
+  it("stays put when no time has passed", () => {
+    expect(smoothHeading(40, 90, 0)).toBe(40);
+    expect(smoothHeading(40, 90, -3)).toBe(40);
   });
 });
