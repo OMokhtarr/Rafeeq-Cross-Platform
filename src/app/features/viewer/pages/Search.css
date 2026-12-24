@@ -255,6 +255,46 @@
   transition: border-color var(--transition-fast);
 }
 
+/* Sits over the input's inline-end padding, as the search icon does at the
+   start (44px plus the row's 8px gap). */
+.search-bottom-mic {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -52px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-gold);
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast);
+}
+
+.search-bottom-mic:active {
+  background: var(--color-gold-faint);
+}
+
+.search-bottom-mic.is-on {
+  background: var(--color-quran);
+  color: var(--color-text-on-dark);
+}
+
+.search-bottom-mic:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.search-bottom-input:has(+ .search-bottom-mic) {
+  padding-inline-end: 52px;
+}
+
 .search-bottom-input::placeholder {
   color: var(--color-text-muted);
   opacity: 0.85;

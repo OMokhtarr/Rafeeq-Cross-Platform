@@ -11,6 +11,15 @@ export interface SttWord {
   confidence: number;
 }
 
+/** Where an on-device engine placed one word it heard. `word` is the 0-based
+ *  index in the bundled corpus; `ok` is false for a word graded wrong. */
+export interface SttPlace {
+  surah: number;
+  ayah: number;
+  word: number;
+  ok: boolean;
+}
+
 export interface SttStreamEvent {
   /** Transcript of the current utterance window. Interims are cumulative
    *  revisions of this window (each one replaces the last); a final settles
@@ -20,6 +29,8 @@ export interface SttStreamEvent {
   /** The same words with per-word confidences, when the engine sent them —
    *  recite mode's mistake detection forgives a word the engine was unsure of. */
   words?: SttWord[];
+  /** The same words' places in the Quran, from the engines that report them. */
+  places?: SttPlace[];
 }
 
 export interface SttStreamHandle {

@@ -80,6 +80,13 @@ restart does not wait for it.
 - [ ] **Warm-up at launch.** With Tilawa saved, close the app fully, reopen
       it and start a quiz recite at once: it should listen without a long
       wait.
+- [ ] **Search by voice (Tasmee).** Never run with a real voice yet. In
+      Search, tap the mic, in airplane mode too, and recite: a verse from its
+      start and from its middle; one after the isti'adhah and basmala (it must
+      not answer 16:98 or 1:1); the start of Al-Kahf after the basmala (not
+      Al-Fatiha); Al-Fatiha; a phrase found in many verses. Refuse the mic
+      once, leave the page while listening, and start a search while a
+      recitation is playing.
 - [ ] **Repeat an ayah without pausing (Tasmee).** It should find its place
       again without a burst of red words.
 - [ ] **Quiz speed.** Move quickly from one quiz question to the next,

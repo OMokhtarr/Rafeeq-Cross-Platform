@@ -436,6 +436,23 @@ export interface AppStrings {
     reciteMicError: string;
   };
 
+  voiceSearch: {
+    button: string;
+    starting: string;
+    listening: string;
+    hint: string;
+    keepReciting: string;
+    stop: string;
+    found: string;
+    notFound: string;
+    notFoundHint: string;
+    retry: string;
+    micDenied: string;
+    micDeniedHint: string;
+    failed: string;
+    failedHint: string;
+  };
+
   mushaf: {
     page: string;
     juz: string;
@@ -1328,6 +1345,23 @@ const ar: AppStrings = {
     reciteRateLimited: "تم إبطاء الاستماع مؤقتًا…",
     reciteMicError: "تعذّر الوصول إلى الميكروفون",
   },
+  voiceSearch: {
+    button: "البحث بالتلاوة",
+    starting: "جارٍ تشغيل الميكروفون…",
+    listening: "أستمع…",
+    hint: "اتلُ أي جزء من الآية.",
+    keepReciting: "تابع التلاوة. قد تكون هذه الكلمات في أكثر من آية.",
+    stop: "إيقاف",
+    found: "الآية التي تلوتها",
+    notFound: "لم يتم العثور على الآية",
+    notFoundHint: "اتلُ جزءًا أطول من الآية بصوت واضح.",
+    retry: "حاول مرة أخرى",
+    micDenied: "الميكروفون غير مسموح به",
+    micDeniedHint: "اسمح لرفيق باستخدام الميكروفون من إعدادات الهاتف، ثم حاول مرة أخرى.",
+    failed: "توقف الاستماع",
+    failedHint: "تأكد أن الميكروفون غير مستخدم في تطبيق آخر، ثم حاول مرة أخرى.",
+  },
+
   mushaf: {
     page: "صفحة",
     juz: "جزء",
@@ -2252,6 +2286,23 @@ const en: AppStrings = {
     reciteRateLimited: "Slowing down temporarily…",
     reciteMicError: "Couldn't access the microphone",
   },
+  voiceSearch: {
+    button: "Search by reciting",
+    starting: "Turning on the microphone…",
+    listening: "Listening…",
+    hint: "Recite any part of a verse.",
+    keepReciting: "Keep reciting. These words may be in more than one verse.",
+    stop: "Stop",
+    found: "The verse you recited",
+    notFound: "No verse found",
+    notFoundHint: "Recite a longer part of the verse, clearly.",
+    retry: "Try again",
+    micDenied: "Microphone not allowed",
+    micDeniedHint: "Allow Rafeeq to use the microphone in your phone settings, then try again.",
+    failed: "Listening stopped",
+    failedHint: "Check that no other app is using the microphone, then try again.",
+  },
+
   mushaf: {
     page: "Page",
     juz: "Juz",

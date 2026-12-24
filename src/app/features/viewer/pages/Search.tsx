@@ -6,6 +6,7 @@
  *   - Header with back button + "Search" title
  *   - "Recent Searches" list (each row: query, result count, chevron)
  *   - Pinned search input at the bottom with a placeholder hint
+ *   - In the phone apps, a mic in the input: recite part of a verse to find it
  *
  * Submitting (Enter or tapping a recent row) navigates to /search/results
  * with the query as a `q` param. Recent searches persist in localStorage
@@ -13,9 +14,10 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { IonPage, IonContent } from "@ionic/react";
+import { IonPage, IonContent, useIonViewWillLeave } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useLang } from "../../../core/context/LanguageContext";
+import { usePlayback } from "../../../core/context/PlaybackContext";
 import { toHindiNumbers } from "../../../core/utils/arabic.util";
 import {
   searchQuran,
@@ -28,6 +30,12 @@ import {
 import BottomNavBar from "../../../shared/components/bottom-nav/BottomNavBar";
 import { usePageTour } from "../../onboarding/usePageTour";
 import { tourAttr } from "../../onboarding/tourCatalog";
+import { MicIcon } from "../voice-search/MicIcon";
+import VoiceSearchPanel from "../voice-search/VoiceSearchPanel";
+import {
+  useVoiceSearch,
+  voiceSearchSupported,
+} from "../voice-search/useVoiceSearch";
 import "./Search.css";
 
 /** Debounce window for live search-as-you-type (ms). */
@@ -90,6 +98,22 @@ const Search: React.FC = () => {
   const [recents, setRecents] = useState<RecentSearch[]>([]);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const playback = usePlayback();
+  const voice = useVoiceSearch();
+  const voiceState = voice.state;
+  const micOn =
+    voiceState.status === "starting" || voiceState.status === "listening";
+
+  // Ionic keeps this page mounted under the ones opened from it.
+  useIonViewWillLeave(voice.leave);
+
+  const startVoice = () => {
+    // The mic would hear the recitation being played.
+    if (playback.state.isPlaying) playback.pause();
+    inputRef.current?.blur();
+    setQuery("");
+    void voice.start();
+  };
 
   // No `visualViewport` sizing here on purpose. The Android window defaults to
   // adjustResize (no explicit windowSoftInputMode, and @capacitor/keyboard is
@@ -170,6 +194,11 @@ const Search: React.FC = () => {
     );
   };
 
+  const handleVoiceResultTap = (r: SearchResult) => {
+    pushRecent(r.verseKey, 1);
+    history.push(`/search/results?q=${encodeURIComponent(r.verseKey)}`);
+  };
+
   const clearAll = () => {
     writeRecents([]);
     setRecents([]);
@@ -184,6 +213,30 @@ const Search: React.FC = () => {
       : count === 1
       ? "1 result"
       : `${fmt(count)} results`;
+
+  const renderResultRow = (
+    r: SearchResult,
+    key: string,
+    onTap: (r: SearchResult) => void,
+  ) => (
+    <li key={key} className="recent-row live-result-row" onClick={() => onTap(r)}>
+      <span className="result-row-badge">{r.verseKey}</span>
+      <span className="recent-text">
+        <span className="recent-query">
+          {getSurahNameEnglish(r.sura)}{" "}
+          <span className="result-row-arabic-name" dir="rtl">
+            ({getSurahNameArabic(r.sura)})
+          </span>
+        </span>
+        <span className="recent-count result-row-preview" dir="rtl">
+          {r.text?.length > 70 ? r.text.substring(0, 70) + "…" : r.text}
+        </span>
+      </span>
+      <span className="recent-chev" aria-hidden>
+        {isRTL ? "‹" : "›"}
+      </span>
+    </li>
+  );
 
   return (
     <IonPage>
@@ -232,9 +285,28 @@ const Search: React.FC = () => {
 
           {/* ── Body ──
               While the user is typing we replace the recents list with
-              live results (debounced). When the input is empty we fall
-              back to the recents list. */}
-          {query.trim() ? (
+              live results (debounced). A voice search shows its panel, then
+              the verse it found. Otherwise we fall back to the recents. */}
+          {voiceState.status === "found" ? (
+            <section className="recents-section live-results-section">
+              <h2 className="recents-title" role="status">
+                {t.voiceSearch.found}
+              </h2>
+              <ul className="recents-list">
+                {renderResultRow(
+                  voiceState.result,
+                  voiceState.result.verseKey,
+                  handleVoiceResultTap,
+                )}
+              </ul>
+            </section>
+          ) : voiceState.status !== "idle" ? (
+            <VoiceSearchPanel
+              state={voiceState}
+              onStop={voice.stop}
+              onRetry={startVoice}
+            />
+          ) : query.trim() ? (
             <section className="recents-section live-results-section">
               <h2 className="recents-title">
                 {liveLoading
@@ -248,34 +320,9 @@ const Search: React.FC = () => {
                   : resultsLabel(liveResults.length)}
               </h2>
               <ul className="recents-list">
-                {liveResults.map((r, i) => (
-                  <li
-                    key={`${r.verseKey}-${i}`}
-                    className="recent-row live-result-row"
-                    onClick={() => handleResultTap(r)}
-                  >
-                    <span className="result-row-badge">{r.verseKey}</span>
-                    <span className="recent-text">
-                      <span className="recent-query">
-                        {getSurahNameEnglish(r.sura)}{" "}
-                        <span className="result-row-arabic-name" dir="rtl">
-                          ({getSurahNameArabic(r.sura)})
-                        </span>
-                      </span>
-                      <span
-                        className="recent-count result-row-preview"
-                        dir="rtl"
-                      >
-                        {r.text?.length > 70
-                          ? r.text.substring(0, 70) + "…"
-                          : r.text}
-                      </span>
-                    </span>
-                    <span className="recent-chev" aria-hidden>
-                      {isRTL ? "‹" : "›"}
-                    </span>
-                  </li>
-                ))}
+                {liveResults.map((r, i) =>
+                  renderResultRow(r, `${r.verseKey}-${i}`, handleResultTap),
+                )}
               </ul>
             </section>
           ) : (
@@ -362,10 +409,23 @@ const Search: React.FC = () => {
                   : "Example: وكان الله غفورا رحيما"
               }
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                if (voiceState.status !== "idle") voice.reset();
+                setQuery(e.target.value);
+              }}
               dir="auto"
               autoFocus
             />
+            {voiceSearchSupported() && (
+              <button
+                type="button"
+                className={`search-bottom-mic${micOn ? " is-on" : ""}`}
+                onClick={micOn ? voice.stop : startVoice}
+                aria-label={micOn ? t.voiceSearch.stop : t.voiceSearch.button}
+              >
+                <MicIcon size={20} />
+              </button>
+            )}
           </form>
         </div>
       </IonContent>

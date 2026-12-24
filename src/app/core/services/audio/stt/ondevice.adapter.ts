@@ -102,6 +102,12 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         text: words.map((w) => w.word).join(" "),
         isFinal: e.isFinal,
         words,
+        places: e.words.map((w) => ({
+          surah: w.surah,
+          ayah: w.ayah,
+          word: corpusStartIndex(engine, w),
+          ok: w.ok,
+        })),
       };
     };
 

@@ -1424,7 +1424,11 @@ const PageViewer: React.FC = () => {
                 type="button"
                 {...tourAttr("viewer.nav")}
                 className="toolbar-button search-button"
-                onClick={() => history.push("/search")}
+                onClick={() => {
+                  // Search has its own mic: only one session can listen.
+                  if (recite.status === "recording") recite.stopRecording();
+                  history.push("/search");
+                }}
                 title={t.mushaf.search}
                 aria-label={t.mushaf.search}
               >
