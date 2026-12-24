@@ -151,7 +151,7 @@ function saveLocalBookmarks(map: LocalBookmarkMap): void {
   } catch {}
 }
 
-export function isPageBookmarked(verseKey: string): boolean {
+export function isVerseBookmarked(verseKey: string): boolean {
   return verseKey in loadLocalBookmarks();
 }
 
@@ -178,4 +178,60 @@ export function removeLocalBookmark(verseKey: string): void {
   const map = loadLocalBookmarks();
   delete map[verseKey];
   saveLocalBookmarks(map);
+}
+
+// ─── Saved pages — where the reader stopped, as page number -> saved-at ───────
+
+const SAVED_PAGES_KEY = "rafiq_page_bookmarks_v1";
+
+export interface SavedPage {
+  page: number;
+  savedAt: string;
+}
+
+export function isMushafPageKey(key: string): boolean {
+  return /^[1-9]\d{0,2}$/.test(key) && Number(key) <= 604;
+}
+
+function loadSavedPages(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_PAGES_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (e): e is [string, string] =>
+          isMushafPageKey(e[0]) && typeof e[1] === "string",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writeSavedPages(map: Record<string, string>): void {
+  try {
+    localStorage.setItem(SAVED_PAGES_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+/** Saved pages, most recently saved first. */
+export function getSavedPages(): SavedPage[] {
+  return Object.entries(loadSavedPages())
+    .map(([page, savedAt]) => ({ page: Number(page), savedAt }))
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+}
+
+export function isPageSaved(page: number): boolean {
+  return String(page) in loadSavedPages();
+}
+
+export function savePage(page: number): void {
+  if (!isMushafPageKey(String(page))) return;
+  writeSavedPages({ ...loadSavedPages(), [page]: new Date().toISOString() });
+}
+
+export function removeSavedPage(page: number): void {
+  const map = loadSavedPages();
+  delete map[String(page)];
+  writeSavedPages(map);
 }

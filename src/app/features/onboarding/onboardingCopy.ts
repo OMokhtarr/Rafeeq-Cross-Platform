@@ -222,7 +222,7 @@ const ar: OnboardingCopy = {
       header: { title: "الإعدادات والمساعدة", body: "اختر ما تتابعه ووزن كل قسم، واقرأ كيف تُحسب النتيجة." },
     },
     bookmarks: {
-      tabs: { title: "علاماتك", body: "الآيات المحفوظة، وجلسات الاستماع التي يمكنك استئنافها." },
+      tabs: { title: "علاماتك", body: "الصفحات والآيات المحفوظة، وجلسات الاستماع التي يمكنك استئنافها." },
     },
     settings: {
       look: { title: "اللغة والمظهر", body: "بدّل بين العربية والإنجليزية، وبين الوضع الليلي والنهاري." },
@@ -385,7 +385,7 @@ const en: OnboardingCopy = {
       play: { title: "Listen or recite", body: "Tap to listen. Long-press to switch to recite mode." },
       hide: { title: "Hide to revise", body: "Hide the verses to test your memory, then reveal them word by word." },
       verse: { title: "Verse options", body: "Long-press any word, or tap a verse number, for tafsir, notes and bookmarks." },
-      nav: { title: "Bookmarks & search", body: "Open your saved verses, or search the Quran text." },
+      nav: { title: "Bookmarks & search", body: "Save this page, open your bookmarks, or search the Quran text." },
       immersive: { title: "Distraction-free", body: "Double-tap to hide the bars and focus on the page. Double-tap again to bring them back." },
     },
     "viewer.verseSheet": {
@@ -524,7 +524,7 @@ const en: OnboardingCopy = {
       header: { title: "Settings & help", body: "Choose what to track and how much each part counts, and read how scoring works." },
     },
     bookmarks: {
-      tabs: { title: "Your bookmarks", body: "Saved verses, and listening sessions you can resume." },
+      tabs: { title: "Your bookmarks", body: "Saved pages and verses, and listening sessions you can resume." },
     },
     settings: {
       look: { title: "Language & look", body: "Switch between Arabic and English, and between night and day mode." },

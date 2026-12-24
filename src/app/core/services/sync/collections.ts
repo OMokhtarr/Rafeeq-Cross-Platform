@@ -32,6 +32,7 @@ import {
   HIFZ_STREAK_RESTORE_KEY,
 } from "../../../features/hifz/hifz.service";
 import { PRESETS_KEY, isPreset } from "../../../features/quiz/services/quiz-presets.keys";
+import { isMushafPageKey } from "../storage/notes.service";
 import { markStoreBroken } from "./broken-stores";
 import type { SyncKind } from "./types";
 
@@ -455,6 +456,7 @@ const hifzPlan: SyncCollection = {
 export const SYNC_COLLECTIONS: SyncCollection[] = [
   localObjectArray("notes", "rafiq_notes_v1", isNote, "createdAt"),
   recordMap("bookmarks", "items", "rafiq_bookmarks_v1", (v) => isString(v)),
+  recordMap("savedPages", "items", "rafiq_page_bookmarks_v1", (v, k) => isString(v) && isMushafPageKey(k)),
   stringSet("hiddenVerses", "items", "rafiq_hidden_verses_v1", (k) => !!k),
   localObjectArray("recitationHistory", "rafiq_recitation_history_v1", isSession, "recordedAt"),
   stringSet("azkarFavorites", "items", "azkar:favorites", (k) => !!k),
@@ -513,6 +515,7 @@ export async function clearPersonalData(): Promise<void> {
 const JSON_SHAPES: Record<string, "array" | "record"> = {
   rafiq_notes_v1: "array",
   rafiq_bookmarks_v1: "record",
+  rafiq_page_bookmarks_v1: "record",
   rafiq_hidden_verses_v1: "array",
   rafiq_recitation_history_v1: "array",
   "azkar:favorites": "array",
