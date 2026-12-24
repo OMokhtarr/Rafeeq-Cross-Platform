@@ -63,6 +63,7 @@ export type TourId =
   | "viewer.similarSheet"
   | "surahJuz"
   | "search"
+  | "search.voice"
   | "quizList"
   | "quizSetup"
   | "quizSetup.crossSurah"
@@ -84,10 +85,12 @@ export type TourId =
   | "prayerTimes.calendar"
   | "tracker"
   | "bookmarks"
+  | "bookmarks.pages"
   | "settings"
   | "settings.mushaf"
   | "settings.fasting"
   | "settings.widgets"
+  | "widgets"
   | "mushafType"
   | "tafsirLibrary"
   | "account"
@@ -123,6 +126,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   "viewer.similarSheet": [{ key: "button" }],
   surahJuz: [{ key: "tabs" }],
   search: [{ key: "input" }, { key: "recents" }],
+  // The mic exists only in the phone apps.
+  "search.voice": [{ key: "mic", platforms: ["android", "ios"] }],
   quizList: [{ key: "ayah" }, { key: "mutashabihat" }, { key: "nehayat" }],
   quizSetup: [{ key: "mode" }, { key: "scope" }, { key: "count" }, { key: "start" }],
   // Similar Verses only: "Between surahs only" lives on the Advanced tab.
@@ -168,6 +173,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
     { key: "header" },
   ],
   bookmarks: [{ key: "tabs" }],
+  // Absent until a page has been opened in the mushaf.
+  "bookmarks.pages": [{ key: "save" }],
   settings: [
     { key: "look", union: true },
     { key: "sync" },
@@ -180,6 +187,8 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   "settings.fasting": [{ key: "switch" }],
   // The row that opens the Widgets page; absent in a browser.
   "settings.widgets": [{ key: "section" }],
+  // Only Android lists the widgets, with a gear on each one placed.
+  widgets: [{ key: "list", platforms: ["android"] }],
   mushafType: [{ key: "cards" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],
   account: [{ key: "notes" }, { key: "backup" }, { key: "streak" }],
@@ -287,6 +296,13 @@ export const ALL_RELEASES: Release[] = [
       // The on-device engine exists only in the native apps.
       { key: "freeRecite", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] },
       { key: "freeSync", art: "brand", route: "/account", tourId: "account.sync" },
+    ],
+  },
+  {
+    features: [
+      { key: "voiceSearch", art: "recite", route: "/search", tourId: "search.voice", platforms: ["android", "ios"] },
+      { key: "savedPages", art: "mushaf", route: "/bookmarks", tourId: "bookmarks.pages" },
+      { key: "widgetLooks", art: "brand", route: "/widgets", tourId: "widgets", platforms: ["android"] },
     ],
   },
 ];

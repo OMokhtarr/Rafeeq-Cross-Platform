@@ -165,7 +165,7 @@ const RibbonIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const Bookmarks: React.FC = () => {
-  usePageTour(["bookmarks"]);
+  usePageTour(["bookmarks", "bookmarks.pages"]);
   const history = useHistory();
   const { lang, isRTL } = useLang();
   const { resumeSession } = usePlayback();
@@ -330,7 +330,7 @@ const Bookmarks: React.FC = () => {
           </header>
 
           {openPage !== null && (
-            <div className="bm-save">
+            <div className="bm-save" {...tourAttr("bookmarks.pages.save")}>
               <button
                 type="button"
                 className="rf-btn rf-btn--primary rf-btn--block bm-save-btn"

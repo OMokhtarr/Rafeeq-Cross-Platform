@@ -8,6 +8,39 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 31) — 2026-12-24
+
+**Release name:** `31 (1.1.0)`
+
+Changes since 30 (PRs #155–#160). Adds the `@capacitor/share` plugin, so run
+`npx cap sync android` before building. First release build with the widget
+page and player speed Kotlin: check each widget's gear, the speed in the car,
+and search by voice with a real recitation. If 30 never reaches
+production, add its main points to these notes when promoting this build.
+The in-app What's new deck gets three cards: search by reciting, saved pages
+and widget looks.
+
+```
+<en-US>
+• Search by reciting: recite part of a verse and Rafeeq finds it, offline
+• Save mushaf pages and find them in the new Pages tab in Bookmarks
+• All widgets on one page in Settings, each with its own background, colours and text size
+• Share Rafeeq or rate it from the Account page
+• Simpler Settings, with all reminders under Notifications
+• Fixed long bookmark lists that did not scroll, and playback speed not being kept, including in the car
+</en-US>
+<ar>
+• البحث بالتلاوة: اتلُ جزءًا من آية ليجدها رفيق، ودون اتصال
+• احفظ صفحات المصحف وارجع إليها من تبويب الصفحات في المحفوظات
+• كل أدوات الشاشة الرئيسية في صفحة واحدة بالإعدادات، ولكل أداة خلفيتها وألوانها وحجم نصها
+• شارك رفيق أو قيّمه من صفحة الحساب
+• إعدادات أبسط، والتذكيرات كلها تحت الإشعارات
+• إصلاح قوائم المحفوظات الطويلة التي لم تكن تتحرك، وسرعة التلاوة التي لم تكن تُحفظ، في السيارة أيضًا
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 30) — 2026-12-23
 
 **Release name:** `30 (1.1.0)`

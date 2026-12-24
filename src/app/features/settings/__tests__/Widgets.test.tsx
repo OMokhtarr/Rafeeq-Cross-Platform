@@ -35,6 +35,9 @@ jest.mock("@ionic/react", () => ({
   IonPage: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   IonContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
+// The real catalog reads the platform on import, before mockPlatform exists.
+jest.mock("../../onboarding/tourCatalog", () => ({ tourAttr: () => ({}) }));
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
 jest.mock("../../../core/hooks/useSystemBarsTheme", () => ({ useSystemBarsTheme: jest.fn() }));
 jest.mock("../../../core/hooks/useWidgetTheme", () => ({ useWidgetTheme: jest.fn(), useWidgetLanguage: jest.fn() }));
