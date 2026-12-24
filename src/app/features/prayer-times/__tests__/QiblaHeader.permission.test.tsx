@@ -84,3 +84,36 @@ it("shows no button where no permission is needed", async () => {
   expect(turnOnButton()).toBeUndefined();
   expect(mockWatchHeading).toHaveBeenCalledTimes(1);
 });
+
+it("keeps turning to a new heading after a single reading, then rests", async () => {
+  mockNeedsPermission = false;
+  let frames: FrameRequestCallback[] = [];
+  const raf = jest
+    .spyOn(window, "requestAnimationFrame")
+    .mockImplementation((cb) => frames.push(cb));
+  await renderHeader();
+  const onHeading = mockWatchHeading.mock.calls[0][0];
+  const angle = () =>
+    Number(
+      document.querySelector<SVGGElement>(".qh-rotor")!.style.transform.match(/-?[\d.]+/)![0],
+    );
+
+  act(() => onHeading({ heading: 0, absolute: true }));
+  expect(angle()).toBe(131);
+  frames = [];
+  act(() => onHeading({ heading: 90, absolute: true }));
+
+  let at = performance.now();
+  let drawnFrames = 0;
+  while (frames.length > 0 && drawnFrames < 200) {
+    const due = frames;
+    frames = [];
+    at += 16;
+    drawnFrames++;
+    act(() => due.forEach((cb) => cb(at)));
+  }
+
+  expect(angle()).toBeCloseTo(41, 0);
+  expect(drawnFrames).toBeLessThan(100);
+  raf.mockRestore();
+});

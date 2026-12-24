@@ -256,11 +256,12 @@
   stroke-linecap: round;
 }
 
-/* Rotated groups turn about the ring's centre, in viewBox units. */
+/* Rotated groups turn about the ring's centre, in viewBox units. No
+   transition: the heading is already smoothed per frame, and a transition
+   restarted by every reading holds the needle back. */
 .qh-rotor {
   transform-box: view-box;
   transform-origin: 100px 100px;
-  transition: transform var(--transition-base, 0.2s ease-out);
 }
 
 /* The Kaaba as it is: black with the gold band of its kiswa, the same in
@@ -352,7 +353,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qh-rotor,
   .qh-compass,
   .qh-location-btn {
     transition: none;
