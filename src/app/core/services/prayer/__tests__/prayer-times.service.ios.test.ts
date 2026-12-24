@@ -246,7 +246,8 @@ describe("place name", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     await expect(service.getPlace()).resolves.toBe("Cairo");
     expect(reverseGeocode).toHaveBeenCalledWith(
-      expect.objectContaining({ latitude: CAIRO.latitude, longitude: CAIRO.longitude }),
+      // Rounded: the App Store answers declare approximate location only.
+      expect.objectContaining({ latitude: 30.04, longitude: 31.24 }),
     );
     stop();
   });
