@@ -135,8 +135,8 @@ word, marking mistakes. It is free, like the rest of the app.
   app. No audio leaves the phone. Kotlin: `android/…/recite/TasmeeBackend.kt`;
   Swift: `ios/App/RafeeqCore/Sources/RafeeqRecite`. The two follow the same
   rules, so change them together. On Android two more engines, Tilawa and
-  TajweedFormer, can be picked in debug builds (Settings → "Recite engine
-  (testing)").
+  TajweedFormer, stay in the code with no screen to pick them; in a debug build, set
+  `rafiq_recite_engine_v2` in localStorage to `tilawa` or `tajweedformer`.
 - **Web:** still Soniox. The token broker in `token-broker/` hands out
   short-lived tokens and refuses anyone without the old Pro entitlement
   (`REQUIRE_PRO = "true"`), so recite does not work there for normal users.

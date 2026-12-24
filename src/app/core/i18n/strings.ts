@@ -596,6 +596,9 @@ export interface AppStrings {
     sectionQuiz: string;
     sectionAzkar: string;
     sectionNotifications: string;
+    /** Under the closed Notifications row: how many reminders are on. */
+    notificationsOn: (count: number) => string;
+    notificationsOff: string;
     sectionReset: string;
     /** Credits for text Rafeeq ships inside the app; Tanzil's licence requires its row. */
     sectionAttributions: string;
@@ -607,13 +610,6 @@ export interface AppStrings {
     attributionTilawaDesc: string;
     attributionTajweedFormer: string;
     attributionTajweedFormerDesc: string;
-    /** Debug-only switch between recite engines. */
-    sectionReciteEngine: string;
-    reciteEngineNoKey: string;
-    reciteEnginePhoneOnly: string;
-    reciteEngineDownloading: string;
-    reciteEngineUnavailable: string;
-    reciteEngineFailed: string;
     sectionSync: string;
     /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
     sectionWidgets: string;
@@ -1504,6 +1500,8 @@ const ar: AppStrings = {
     sectionQuiz: "الاختبارات",
     sectionAzkar: "الأذكار",
     sectionNotifications: "التنبيهات",
+    notificationsOn: (count) => `التذكيرات المفعّلة: ${count}`,
+    notificationsOff: "كل التذكيرات متوقفة",
     sectionReset: "إعادة الضبط",
     sectionAttributions: "المصادر",
     attributionTanzil: "مشروع تنزيل",
@@ -1514,12 +1512,6 @@ const ar: AppStrings = {
     attributionTilawaDesc: "محرك التسميع دون اتصال",
     attributionTajweedFormer: "Quran Lab TajweedFormer",
     attributionTajweedFormerDesc: "قد تخطئ الملاحظات",
-    sectionReciteEngine: "محرك التسميع (تجربة)",
-    reciteEngineNoKey: "غير متاح: لا يوجد مفتاح في هذا الإصدار",
-    reciteEnginePhoneOnly: "المحركات دون اتصال متاحة في تطبيق الهاتف فقط",
-    reciteEngineDownloading: "جارٍ تنزيل النموذج",
-    reciteEngineUnavailable: "غير متاح في هذا الإصدار",
-    reciteEngineFailed: "تعذّر تجهيز المحرك",
     sectionSync: "المحتوى دون اتصال",
     sectionWidgets: "أدوات الشاشة الرئيسية",
     widgetHowTo: "أضف أداة من رفيق",
@@ -2417,6 +2409,8 @@ const en: AppStrings = {
     sectionQuiz: "Quizzes",
     sectionAzkar: "Azkar",
     sectionNotifications: "Notifications",
+    notificationsOn: (count) => `${count} ${count === 1 ? "reminder" : "reminders"} on`,
+    notificationsOff: "All reminders off",
     sectionReset: "Reset",
     sectionAttributions: "Attributions",
     attributionTanzil: "Tanzil Project",
@@ -2427,12 +2421,6 @@ const en: AppStrings = {
     attributionTilawaDesc: "Offline recitation engine",
     attributionTajweedFormer: "Quran Lab TajweedFormer",
     attributionTajweedFormerDesc: "Feedback can be wrong",
-    sectionReciteEngine: "Recite engine (testing)",
-    reciteEngineNoKey: "Unavailable: this build has no key",
-    reciteEnginePhoneOnly: "Offline engines are available in the phone app only",
-    reciteEngineDownloading: "Downloading the model",
-    reciteEngineUnavailable: "Unavailable in this build",
-    reciteEngineFailed: "Couldn't prepare the engine",
     sectionWidgets: "Home-screen widgets",
     widgetHowTo: "Add a Rafeeq widget",
     widgetHowToDesc:

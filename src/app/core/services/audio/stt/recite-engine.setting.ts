@@ -4,7 +4,8 @@ import { RafeeqRecite } from "./ondevice.plugin";
 
 export type ReciteEngine = "soniox" | "tasmee" | "tilawa" | "tajweedformer";
 
-const KEY = "rafiq_recite_engine_v1";
+/** v2: choices saved by the removed Settings switch (v1) are ignored. */
+const KEY = "rafiq_recite_engine_v2";
 const ENGINES: readonly ReciteEngine[] = [
   "soniox",
   "tasmee",
@@ -13,8 +14,8 @@ const ENGINES: readonly ReciteEngine[] = [
 ];
 
 /** What people get: Tasmee in the phone apps, and Soniox on the web, where no
- *  on-device engine runs. Tilawa and TajweedFormer are only offered in Android
- *  debug builds. */
+ *  on-device engine runs. Tilawa and TajweedFormer have no screen to pick them:
+ *  they run only in an Android debug build with KEY set by hand. */
 function defaultEngine(): ReciteEngine {
   return Capacitor.getPlatform() === "web" ? "soniox" : "tasmee";
 }
@@ -41,8 +42,7 @@ export function isOnDeviceEngine(e: ReciteEngine): boolean {
   return e !== "soniox";
 }
 
-/** Debug APKs and dev mode (npm start, tests). The same test as the Settings
- *  row that offers the engines. */
+/** Debug APKs and dev mode (npm start, tests). */
 function isDebugBuild(): boolean {
   return Capacitor.DEBUG === true || process.env.NODE_ENV !== "production";
 }
