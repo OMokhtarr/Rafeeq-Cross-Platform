@@ -56,7 +56,6 @@ import { Switch } from "../../shared/components/controls/Switch";
 import { useStreakReminder } from "../hifz/useStreakReminder";
 import { StreakReminderTime } from "../hifz/StreakReminderRow";
 import "./Settings.css";
-import { ReciteEngineRow } from "./ReciteEngineRow";
 import { isAndroid, useEngineAvailability } from "./useEngineAvailability";
 
 /** The "Offline content" section is a diagnostics readout: content sync runs
@@ -213,8 +212,6 @@ interface ToggleRowProps {
   checked: boolean;
   onChange: (v: boolean) => void;
   onInfo?: () => void;
-  /** Makes the row an onboarding tour target. */
-  tour?: TourRef;
 }
 const ToggleRow: React.FC<ToggleRowProps> = ({
   icon,
@@ -223,9 +220,8 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
   checked,
   onChange,
   onInfo,
-  tour,
 }) => (
-  <div className="settings-row" {...(tour ? tourAttr(tour) : {})}>
+  <div className="settings-row">
     <div className="settings-row-info">
       <span className="settings-row-icon">{icon}</span>
       <div className="settings-row-text">
@@ -301,6 +297,39 @@ const NavRow: React.FC<NavRowProps> = ({ icon, label, value, onClick, isRTL, tou
   </button>
 );
 
+interface ExpandRowProps {
+  icon: React.ReactNode;
+  label: string;
+  /** What is inside, shown under the label while closed. */
+  value: string;
+  open: boolean;
+  onToggle: () => void;
+  /** id of the element this row opens. */
+  controls: string;
+}
+const ExpandRow: React.FC<ExpandRowProps> = ({ icon, label, value, open, onToggle, controls }) => (
+  <button
+    type="button"
+    className="settings-row settings-row--nav"
+    onClick={onToggle}
+    aria-expanded={open}
+    aria-controls={open ? controls : undefined}
+  >
+    <div className="settings-row-info">
+      <span className="settings-row-icon">{icon}</span>
+      <div className="settings-row-text">
+        <p className="settings-row-label">{label}</p>
+        {!open && <p className="settings-row-value">{value}</p>}
+      </div>
+    </div>
+    <span className={`settings-row-chevron${open ? " settings-row-chevron--open" : ""}`} aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </span>
+  </button>
+);
+
 interface SliderRowProps {
   icon: React.ReactNode;
   label: string;
@@ -362,6 +391,7 @@ const Settings: React.FC = () => {
   const [syncState, setSyncState] = useState<SyncState | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [prayerReminderError, setPrayerReminderError] = useState(false);
   const [azkarReminderError, setAzkarReminderError] = useState(false);
   const streak = useStreakReminder();
@@ -484,14 +514,27 @@ const Settings: React.FC = () => {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
 
-  const remindersOn =
-    s.prayerReminders || s.azkarReminders || s.fastingReminders || streak.enabled;
+  const remindersOnCount = [
+    s.prayerReminders,
+    s.azkarReminders,
+    s.fastingReminders,
+    streak.enabled,
+  ].filter(Boolean).length;
+  const remindersOn = remindersOnCount > 0;
   const notificationsSilenced = remindersOn && reminderHealth?.notifications === false;
   const needsExactAlarms = remindersOn && reminderHealth?.exactAlarms === false;
   const needsBatteryExemption =
     remindersOn &&
     reminderHealth?.aggressiveBattery === true &&
     !reminderHealth.batteryUnrestricted;
+  // Said on the closed Notifications row, so a problem is never hidden in it.
+  const notificationsSummary = notificationsSilenced
+    ? ts.remindersSilenced
+    : needsExactAlarms || needsBatteryExemption
+      ? ts.remindersLate
+      : remindersOn
+        ? ts.notificationsOn(remindersOnCount)
+        : ts.notificationsOff;
 
   const handleSyncNow = async () => {
     setSyncing(true);
@@ -644,16 +687,6 @@ const Settings: React.FC = () => {
               </div>
             </div>
 
-            {/* ── Recite engine — debug/dev builds only ── */}
-            {SHOW_CONTENT_SYNC && (
-              <div className="settings-section">
-                <p className="settings-section-title">{ts.sectionReciteEngine}</p>
-                <div className="settings-card">
-                  <ReciteEngineRow ts={ts} />
-                </div>
-              </div>
-            )}
-
             {/* ── Offline content (Content Sync) — debug/dev builds only ── */}
             {SHOW_CONTENT_SYNC && (
               <div className="settings-section" {...tourAttr("settings.sync")}>
@@ -751,142 +784,154 @@ const Settings: React.FC = () => {
 
             {/* ── Notifications ── */}
             <div className="settings-section">
-              <p className="settings-section-title">
-                {ts.sectionNotifications}
-              </p>
-              <div className="settings-card" {...tourAttr("settings.reminders", "settings.remindersIos")}>
-                <ToggleRow
-                  icon={ICONS.mosque}
-                  label={ts.prayerReminders}
-                  desc={ts.prayerRemindersDesc}
-                  checked={s.prayerReminders}
-                  onChange={(v) => {
-                    void handlePrayerRemindersToggle(v);
-                  }}
+              {/* The tours point at the card: its switches are not there while it is closed. */}
+              <div
+                className="settings-card"
+                {...tourAttr("settings.reminders", "settings.remindersIos", "settings.fasting.switch")}
+              >
+                <ExpandRow
+                  icon={ICONS.bell}
+                  label={ts.sectionNotifications}
+                  value={notificationsSummary}
+                  open={notificationsOpen}
+                  onToggle={() => setNotificationsOpen((o) => !o)}
+                  controls="settings-notifications"
                 />
-                {prayerReminderError && (
-                  <div className="settings-row">
-                    <p className="settings-sync-note settings-sync-note--error">
-                      {t.prayerTimes.locationDenied}
-                    </p>
-                  </div>
-                )}
-                <ToggleRow
-                  icon={ICONS.beads}
-                  label={ts.azkarReminders}
-                  desc={ts.azkarRemindersDesc}
-                  checked={s.azkarReminders}
-                  onChange={(v) => {
-                    void handleAzkarRemindersToggle(v);
-                  }}
-                />
-                {azkarReminderError && (
-                  <div className="settings-row">
-                    <p className="settings-sync-note settings-sync-note--error">
-                      {ts.notificationsDenied}
-                    </p>
-                  </div>
-                )}
-                <ToggleRow
-                  icon={ICONS.fastingDay}
-                  label={ts.fastingReminders}
-                  desc={ts.fastingRemindersDesc}
-                  checked={s.fastingReminders}
-                  onChange={(v) => {
-                    void handleFastingRemindersToggle(v);
-                  }}
-                  tour="settings.fasting.switch"
-                />
-                {fastingReminderError && (
-                  <div className="settings-row">
-                    <p className="settings-sync-note settings-sync-note--error">
-                      {ts.notificationsDenied}
-                    </p>
-                  </div>
-                )}
-                {streak.visible && (
-                  <>
+                {notificationsOpen && (
+                  <div id="settings-notifications">
                     <ToggleRow
-                      icon={ICONS.book}
-                      label={ts.streakReminder}
-                      desc={ts.streakReminderDesc}
-                      checked={streak.enabled}
+                      icon={ICONS.mosque}
+                      label={ts.prayerReminders}
+                      desc={ts.prayerRemindersDesc}
+                      checked={s.prayerReminders}
                       onChange={(v) => {
-                        void streak.toggle(v);
+                        void handlePrayerRemindersToggle(v);
                       }}
                     />
-                    {streak.enabled && (
+                    {prayerReminderError && (
                       <div className="settings-row">
-                        <div className="settings-row-info">
-                          <div className="settings-row-text">
-                            <p className="settings-row-label">{t.hifz.streakReminderAt}</p>
-                          </div>
-                        </div>
-                        <StreakReminderTime
-                          minuteOfDay={streak.minuteOfDay}
-                          lang={lang}
-                          label={t.hifz.streakReminderAt}
-                          onChange={(m) => {
-                            void streak.setMinute(m);
-                          }}
-                        />
+                        <p className="settings-sync-note settings-sync-note--error">
+                          {t.prayerTimes.locationDenied}
+                        </p>
                       </div>
                     )}
-                    {streak.denied && (
+                    <ToggleRow
+                      icon={ICONS.beads}
+                      label={ts.azkarReminders}
+                      desc={ts.azkarRemindersDesc}
+                      checked={s.azkarReminders}
+                      onChange={(v) => {
+                        void handleAzkarRemindersToggle(v);
+                      }}
+                    />
+                    {azkarReminderError && (
                       <div className="settings-row">
                         <p className="settings-sync-note settings-sync-note--error">
                           {ts.notificationsDenied}
                         </p>
                       </div>
                     )}
-                  </>
-                )}
-                {notificationsSilenced && (
-                  <div className="settings-row">
-                    <div className="settings-row-info">
-                      <div className="settings-row-text">
-                        <p className="settings-row-label">{ts.remindersSilenced}</p>
-                        <p className="settings-row-desc">{ts.remindersSilencedDesc}</p>
+                    <ToggleRow
+                      icon={ICONS.fastingDay}
+                      label={ts.fastingReminders}
+                      desc={ts.fastingRemindersDesc}
+                      checked={s.fastingReminders}
+                      onChange={(v) => {
+                        void handleFastingRemindersToggle(v);
+                      }}
+                    />
+                    {fastingReminderError && (
+                      <div className="settings-row">
+                        <p className="settings-sync-note settings-sync-note--error">
+                          {ts.notificationsDenied}
+                        </p>
                       </div>
-                    </div>
-                    <button
-                      className="settings-sync-btn"
-                      onClick={() => void openAppSettings()}
-                    >
-                      {ts.openSettings}
-                    </button>
-                  </div>
-                )}
-                {needsExactAlarms && (
-                  <div className="settings-row">
-                    <div className="settings-row-info">
-                      <div className="settings-row-text">
-                        <p className="settings-row-label">{ts.remindersLate}</p>
-                        <p className="settings-row-desc">{ts.exactAlarmsDesc}</p>
+                    )}
+                    {streak.visible && (
+                      <>
+                        <ToggleRow
+                          icon={ICONS.book}
+                          label={ts.streakReminder}
+                          desc={ts.streakReminderDesc}
+                          checked={streak.enabled}
+                          onChange={(v) => {
+                            void streak.toggle(v);
+                          }}
+                        />
+                        {streak.enabled && (
+                          <div className="settings-row">
+                            <div className="settings-row-info">
+                              <div className="settings-row-text">
+                                <p className="settings-row-label">{t.hifz.streakReminderAt}</p>
+                              </div>
+                            </div>
+                            <StreakReminderTime
+                              minuteOfDay={streak.minuteOfDay}
+                              lang={lang}
+                              label={t.hifz.streakReminderAt}
+                              onChange={(m) => {
+                                void streak.setMinute(m);
+                              }}
+                            />
+                          </div>
+                        )}
+                        {streak.denied && (
+                          <div className="settings-row">
+                            <p className="settings-sync-note settings-sync-note--error">
+                              {ts.notificationsDenied}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {notificationsSilenced && (
+                      <div className="settings-row">
+                        <div className="settings-row-info">
+                          <div className="settings-row-text">
+                            <p className="settings-row-label">{ts.remindersSilenced}</p>
+                            <p className="settings-row-desc">{ts.remindersSilencedDesc}</p>
+                          </div>
+                        </div>
+                        <button
+                          className="settings-sync-btn"
+                          onClick={() => void openAppSettings()}
+                        >
+                          {ts.openSettings}
+                        </button>
                       </div>
-                    </div>
-                    <button
-                      className="settings-sync-btn"
-                      onClick={() => void requestExactAlarms()}
-                    >
-                      {ts.allow}
-                    </button>
-                  </div>
-                )}
-                {needsBatteryExemption && (
-                  <div className="settings-row">
-                    <div className="settings-row-info">
-                      <div className="settings-row-text">
-                        <p className="settings-row-label">{ts.remindersLate}</p>
-                        <p className="settings-row-desc">{ts.batteryRestrictedDesc}</p>
+                    )}
+                    {needsExactAlarms && (
+                      <div className="settings-row">
+                        <div className="settings-row-info">
+                          <div className="settings-row-text">
+                            <p className="settings-row-label">{ts.remindersLate}</p>
+                            <p className="settings-row-desc">{ts.exactAlarmsDesc}</p>
+                          </div>
+                        </div>
+                        <button
+                          className="settings-sync-btn"
+                          onClick={() => void requestExactAlarms()}
+                        >
+                          {ts.allow}
+                        </button>
                       </div>
-                    </div>
-                    <button
-                      className="settings-sync-btn"
-                      onClick={() => void openAppSettings()}
-                    >
-                      {ts.openSettings}
-                    </button>
+                    )}
+                    {needsBatteryExemption && (
+                      <div className="settings-row">
+                        <div className="settings-row-info">
+                          <div className="settings-row-text">
+                            <p className="settings-row-label">{ts.remindersLate}</p>
+                            <p className="settings-row-desc">{ts.batteryRestrictedDesc}</p>
+                          </div>
+                        </div>
+                        <button
+                          className="settings-sync-btn"
+                          onClick={() => void openAppSettings()}
+                        >
+                          {ts.openSettings}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

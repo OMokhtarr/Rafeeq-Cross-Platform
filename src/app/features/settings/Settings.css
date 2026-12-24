@@ -127,6 +127,11 @@ ion-content::part(scroll) {
   color: var(--color-text-muted);
 }
 
+/* A row that opens its card in place: the arrow turns up while it is open. */
+.settings-row-chevron--open {
+  transform: rotate(180deg);
+}
+
 .settings-row-info {
   display: flex;
   align-items: center;
@@ -517,7 +522,3 @@ ion-content::part(scroll) {
   color: var(--color-warning, #b7791f);
 }
 
-/* The four engine pills wrap rather than overflow a narrow phone. */
-.settings-engine .rf-seg {
-  flex-wrap: wrap;
-}

@@ -33,6 +33,7 @@ import AccountIdentityRow from "./AccountIdentityRow";
 import DeleteAccountSheet from "./DeleteAccountSheet";
 import { usePageTour } from "../onboarding/usePageTour";
 import { tourAttr } from "../onboarding/tourCatalog";
+import { rateApp, shareApp } from "../../core/services/native/app-share.service";
 import { useAppInfo, versionLabel } from "../../core/hooks/useAppInfo";
 import "./Account.css";
 
@@ -92,6 +93,7 @@ const Account: React.FC = () => {
     { summary: BackupSummary; json: string } | null
   >(null);
   const [restoring, setRestoring] = useState(false);
+  const [shareMsg, setShareMsg] = useState<{ text: string; isError: boolean } | null>(null);
 
   const loadLocalData = useCallback(async () => {
     setLoading(true);
@@ -244,7 +246,6 @@ const Account: React.FC = () => {
     helpCenter:     lang === "ar" ? "مركز المساعدة"                      : "Help Center",
     shareApp:       lang === "ar" ? "مشاركة التطبيق"                     : "Share Application",
     rateApp:        lang === "ar" ? "تقييم التطبيق"                      : "Rate Application",
-    comingSoon:     lang === "ar" ? "قريباً"                             : "Coming soon",
     terms:          lang === "ar" ? "شروط الخدمة"                        : "Terms of Service",
     privacy:        lang === "ar" ? "سياسة الخصوصية"                     : "Privacy Policy",
     retry:          lang === "ar" ? "حاول مجدداً"                        : "Try again",
@@ -267,6 +268,20 @@ const Account: React.FC = () => {
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
     } catch {
       setNotesError(lang === "ar" ? "تعذر حذف الملاحظة" : "Could not delete note");
+    }
+  };
+
+  const handleShare = async () => {
+    setShareMsg(null);
+    const outcome = await shareApp(
+      lang === "ar"
+        ? "رفيق: رفيقك في رحلة القرآن الكريم، للقراءة والاستماع والحفظ."
+        : "Rafeeq: your Quran companion for reading, listening and memorizing.",
+    );
+    if (outcome === "copied") {
+      setShareMsg({ text: lang === "ar" ? "تم نسخ رابط التطبيق" : "App link copied", isError: false });
+    } else if (outcome === "failed") {
+      setShareMsg({ text: lang === "ar" ? "تعذرت مشاركة التطبيق" : "Could not share the app", isError: true });
     }
   };
 
@@ -439,11 +454,10 @@ const Account: React.FC = () => {
               style={{ display: "none" }}
             />
 
-            {/* ── Share / Rate group — disabled until the app is published to the stores ── */}
+            {/* ── Share / Rate group ── */}
             <p className="ac-section-label">{lang === "ar" ? "مشاركة" : "Share"}</p>
-            <div className="ac-group ac-group-disabled">
-              <span className="ac-soon-pill">{t.comingSoon}</span>
-              <button className="ac-row" disabled aria-disabled>
+            <div className="ac-group">
+              <button className="ac-row" onClick={handleShare}>
                 <span className="ac-row-label">{t.shareApp}</span>
                 <svg className="ac-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
@@ -451,13 +465,21 @@ const Account: React.FC = () => {
                 </svg>
               </button>
               <div className="ac-row-divider" />
-              <button className="ac-row" disabled aria-disabled>
+              <button className="ac-row" onClick={() => void rateApp()}>
                 <span className="ac-row-label">{t.rateApp}</span>
                 <svg className="ac-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
               </button>
             </div>
+            {shareMsg && (
+              <p
+                className={`ac-backup-msg${shareMsg.isError ? " ac-backup-msg--error" : ""}`}
+                role={shareMsg.isError ? "alert" : "status"}
+              >
+                {shareMsg.text}
+              </p>
+            )}
 
             {/* ── Legal group ── */}
             <p className="ac-section-label">{lang === "ar" ? "قانوني" : "Legal"}</p>

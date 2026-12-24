@@ -55,8 +55,9 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 ### On-device recite engines: device test (Android)
 
 Tasmee is the engine people get. Tilawa and TajweedFormer stay in the code and
-can be picked with the debug-only "Recite engine (testing)" switch in Settings.
-TajweedFormer stays greyed out until your Quran Lab key is in place. In debug builds the
+have no screen to pick them: in a debug build, set `rafiq_recite_engine_v2` in
+localStorage to `tilawa` or `tajweedformer` (through `chrome://inspect`).
+TajweedFormer also needs your Quran Lab key. In debug builds the
 app now warms the saved engine at launch, so the first session after a
 restart does not wait for it.
 

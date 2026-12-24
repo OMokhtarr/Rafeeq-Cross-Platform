@@ -48,7 +48,11 @@ let stored: prayer.StreakReminder;
 let root: Root;
 let host: HTMLDivElement;
 
-const render = async () => {
+const notificationsRow = () =>
+  [...host.querySelectorAll("button")].find((b) =>
+    b.textContent?.startsWith(ts.sectionNotifications),
+  ) as HTMLButtonElement;
+const render = async (open = true) => {
   await act(async () =>
     root.render(
       <MemoryRouter>
@@ -58,6 +62,7 @@ const render = async () => {
       </MemoryRouter>,
     ),
   );
+  if (open) await act(async () => notificationsRow().click());
 };
 const streakSwitch = () =>
   host.querySelector<HTMLInputElement>(`input[aria-label="${ts.streakReminder}"]`) as HTMLInputElement;
@@ -91,6 +96,37 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+});
+
+describe("closed Notifications row", () => {
+  it("hides the switches until it is tapped, and again after", async () => {
+    await render(false);
+    expect(streakSwitch()).toBeNull();
+    expect(notificationsRow().getAttribute("aria-expanded")).toBe("false");
+    expect(notificationsRow().textContent).toContain(ts.notificationsOff);
+    await act(async () => notificationsRow().click());
+    expect(streakSwitch()).not.toBeNull();
+    expect(notificationsRow().getAttribute("aria-expanded")).toBe("true");
+    await act(async () => notificationsRow().click());
+    expect(streakSwitch()).toBeNull();
+  });
+
+  it("says how many reminders are on", async () => {
+    stored = { enabled: true, minuteOfDay: 1260 };
+    mocked.getFastingReminders.mockResolvedValue(true);
+    await render(false);
+    expect(notificationsRow().textContent).toContain(ts.notificationsOn(2));
+  });
+
+  it.each([
+    ["blocked", { exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false, notifications: false }, ts.remindersSilenced],
+    ["late", { exactAlarms: false, batteryUnrestricted: true, aggressiveBattery: false }, ts.remindersLate],
+  ])("warns when reminders are %s", async (_case, health, warning) => {
+    stored = { enabled: true, minuteOfDay: 1260 };
+    mocked.getReminderHealth.mockResolvedValue(health);
+    await render(false);
+    expect(notificationsRow().textContent).toContain(warning);
+  });
 });
 
 describe("Hifz streak reminder in Settings", () => {

@@ -4,7 +4,7 @@ import { RafeeqRecite } from "../../core/services/audio/stt/ondevice.plugin";
 import type { ReciteEngine } from "../../core/services/audio/stt/recite-engine.setting";
 
 export type OnDeviceEngine = Exclude<ReciteEngine, "soniox">;
-export const ON_DEVICE_ENGINES: readonly OnDeviceEngine[] = [
+const ON_DEVICE_ENGINES: readonly OnDeviceEngine[] = [
   "tasmee",
   "tilawa",
   "tajweedformer",
