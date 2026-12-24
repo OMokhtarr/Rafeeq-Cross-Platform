@@ -1,66 +1,17 @@
 # Apple TODO
 
 What is still left before Rafeeq ships on iPhone. Nothing here blocks the
-Android release. The `ios/` project (iPhone only, iOS 15.4+) is complete and
-compiles on GitHub's Mac runners, but has never been run on a phone. Store
-copy (name, description, keywords, review notes, age rating) is in
-`APP-STORE-LISTING.md`.
-
-Already in place, for reference: the `ios/` project with every Info.plist key,
-entitlement and the privacy manifest's required-reason APIs; the Google iOS
-OAuth client "Rafeeq iOS" (project `rafeeq-sign-in`) and its id in Supabase,
-both `.env` files and Codemagic; `rafeeq://auth/callback` on Supabase's
-redirect list; the Codemagic app and its `rafeeq_env` group; `ionic://localhost`
-in the token broker's `ALLOWED_ORIGIN` (the full list is
-`https://rafeeqapp.netlify.app,https://localhost,http://localhost:3000,ionic://localhost`;
-`wrangler secret put` replaces the whole list, so keep all four); the Support
-URL page `support.html` (+ `support-ar.html`) on `gh-pages`, with the contact
-address `rafeeq.quranquiz@gmail.com` like every legal page.
+Android release. Store copy (name, description, keywords, review notes, age
+rating) is in `APP-STORE-LISTING.md`.
 
 ## Next steps
 
-Apple Developer Program joined 2026-12-20, as an individual; Team ID
-`SBQKL7Q398`. Done the same day:
+In this order:
 
-- CarPlay audio entitlement requested (Request ID `J8FLK5S379`). It went
-  with the app type only: on that form the terms' Agree button sends the
-  request, so the description boxes never appeared. If Apple asks about
-  the app, describe the CarPlay screens in §5.
-- App Group `group.com.rafeeq.quranquiz` and App IDs `com.rafeeq.quranquiz`
-  (App Groups, Sign In with Apple, Time Sensitive Notifications) and
-  `com.rafeeq.quranquiz.widgets` (App Groups), both linked to the group.
-- App Store Connect app record: name **Rafeeq - رفيق** (plain "Rafeeq" is
-  taken; the name under the icon stays "Rafeeq"), SKU `rafeeq-ios`, Apple ID
-  `6849807442`, now in `codemagic.yaml`.
-
-Done 2026-12-22:
-
-- App Store Connect API key `Rafeeq ASC Key` (role App Manager), added to
-  Codemagic. In Codemagic's code signing identities: the distribution
-  certificate `rafeeq_distribution` and the App Store profiles
-  `rafeeq_app_store` and `rafeeq_widgets_app_store`. **All three expire
-  2027-12-22**; renew them before then or iOS builds stop signing.
-- TestFlight group `Internal testers` with automatic distribution, and two
-  testers in it.
-- Apple sign-in: Supabase's Apple provider is on with the bundle id as its
-  client id, and the four `APPLE_*` Edge Function secrets are saved.
-- First build made from `main` at `ios-v1.1.0-1`, uploaded and processed by
-  Apple. Codemagic's log ends with "Builds cannot be assigned to this internal
-  group": harmless, and `codemagic.yaml` no longer asks for it.
-- GitHub webhook for Codemagic (tag creation and pushes), added after that tag.
-  The next `ios-v*` tag should start a build by itself; if it doesn't, start
-  one by hand and look at Codemagic → the app → Webhooks.
-
-**Next, in this order:**
-
-1. Install the first build from TestFlight and work through the device checks
-   in §5.
+1. Work through the device checks in §5 on a TestFlight build made from
+   `ios-v1.1.0-2` or later: the first build has no Tasmee.
 2. Test Apple sign-in and account deletion with a test account (§3).
 3. The store page: privacy answers, listing text, screenshots (§6).
-
-**Dropped 2026-12-23:** everything paid (the Paid Apps agreement, the Small
-Business Program, the subscriptions and RevenueCat's iOS key). The app is free,
-and recite runs on the iPhone with Tasmee.
 
 **Can be done at any time:**
 
@@ -70,6 +21,12 @@ and recite runs on the iPhone with Tasmee.
       at iPhone size to catch layout, font and tajweed-colour problems before
       spending Codemagic minutes. Not a stand-in for the device checks:
       microphone, alarms, widgets and audio still need the iPhone.
+
+**Before 2027-12-22:**
+
+- [ ] Renew the signing files in Codemagic, or iOS builds stop signing: the
+      certificate `rafeeq_distribution` and the profiles `rafeeq_app_store` and
+      `rafeeq_widgets_app_store`.
 
 ## 0. How iOS gets built here (no Mac)
 
@@ -113,7 +70,8 @@ What this means in practice:
 ## 1. Accounts
 
 - [ ] **CarPlay audio entitlement**: requested 2026-12-20 (Request ID
-      `J8FLK5S379`); Apple answers by email and may take weeks. Once granted, tick it on the App ID and set `CARPLAY: "on"` in
+      `J8FLK5S379`); Apple answers by email and may take weeks.
+      If they ask about the app, describe the CarPlay screens in §5. Once granted, tick it on the App ID and set `CARPLAY: "on"` in
       `codemagic.yaml`. Until then leave it `"off"`: builds work, without
       CarPlay. Also add the CarPlay line to the listing then
       (`APP-STORE-LISTING.md`).
@@ -132,27 +90,10 @@ What this means in practice:
       Android web flow have no stored Apple token, so deletion can't revoke
       Apple's grant for them.
 
-## 4. Rafeeq Pro on iOS
-
-**Dropped 2026-12-23:** the app is free and has no subscriptions, so skip this
-section and every `REACT_APP_REVENUECAT_IOS_KEY` / `REACT_APP_PRO_GATE` step.
-
-- [ ] Create the `monthly` and `yearly` subscriptions in App Store Connect
-      (one subscription group) and link them in RevenueCat (iOS app, App
-      Store Connect API key + in-app purchase key, the same entitlement
-      `com_rafeeq_quranquiz_pro` and `default` offering).
-- [ ] Put the `appl_…` public key in `.env.production` **and** the Codemagic
-      `rafeeq_env` group as `REACT_APP_REVENUECAT_IOS_KEY`.
-- [ ] Retention offers: Play's Nov 14 retention offers have no automatic iOS
-      twin; set up promotional/win-back offers in App Store Connect if
-      wanted.
-- [ ] Sandbox purchase test on the iPhone via TestFlight (TestFlight
-      purchases are free and renew fast): buy, renew, expire, reinstall +
-      Restore, Customer Center.
-
 ## 5. Device checks
 
-All of this is written and merged, but none of it has run on an iPhone.
+All of this is written and merged. The app opens and works on an iPhone
+(first TestFlight build), but these checks have not been recorded as done.
 
 | Feature | How it works on iOS | What to check on the iPhone |
 |---|---|---|
