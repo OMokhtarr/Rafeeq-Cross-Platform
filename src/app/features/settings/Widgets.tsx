@@ -16,6 +16,8 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
 import { IonPage, IonContent } from "@ionic/react";
 import { useHistory } from "react-router-dom";
+import { usePageTour } from "../onboarding/usePageTour";
+import { tourAttr } from "../onboarding/tourCatalog";
 import { useLang } from "../../core/context/LanguageContext";
 import { useTheme } from "../../core/context/ThemeContext";
 import {
@@ -86,6 +88,8 @@ const Widgets: React.FC = () => {
   const [blocked, setBlocked] = useState<WidgetKind | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
 
+  usePageTour(["widgets"], { ready: supported === true });
+
   const refresh = useCallback(async () => {
     const infos = await Promise.all(KINDS.map((k) => getWidgetInfo(k)));
     setSupported(infos.some((i) => i.supported));
@@ -155,7 +159,7 @@ const Widgets: React.FC = () => {
               {(!android || supported === false) && howTo}
 
               {android && supported !== null && (
-                <div className="settings-card">
+                <div className="settings-card" {...tourAttr("widgets.list")}>
                   {KINDS.map((kind) => {
                     const isPlaced = (placed[kind] ?? 0) > 0;
                     const { label, desc } = w.kinds[kind];

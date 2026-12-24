@@ -92,7 +92,7 @@ export function pushRecent(query: string, count: number): RecentSearch[] {
 }
 
 const Search: React.FC = () => {
-  usePageTour(["search"]);
+  usePageTour(["search", "search.voice"]);
   const history = useHistory();
   const { t, lang, isRTL } = useLang();
   const [recents, setRecents] = useState<RecentSearch[]>([]);
@@ -419,6 +419,7 @@ const Search: React.FC = () => {
             {voiceSearchSupported() && (
               <button
                 type="button"
+                {...tourAttr("search.voice.mic")}
                 className={`search-bottom-mic${micOn ? " is-on" : ""}`}
                 onClick={micOn ? voice.stop : startVoice}
                 aria-label={micOn ? t.voiceSearch.stop : t.voiceSearch.button}

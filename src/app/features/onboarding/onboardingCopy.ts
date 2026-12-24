@@ -137,6 +137,9 @@ const ar: OnboardingCopy = {
       input: { title: "ابحث في القرآن", body: "اكتب كلمات من الآية لتجدها في المصحف." },
       recents: { title: "عمليات البحث الأخيرة", body: "اضغط على أي بحث سابق لتعيده." },
     },
+    "search.voice": {
+      mic: { title: "ابحث بالتلاوة", body: "اضغط الميكروفون واتلُ أي جزء من آية ليجدها رفيق. يعمل دون اتصال." },
+    },
     quizList: {
       ayah: { title: "أكمل الآية", body: "تُعرض عليك بداية آية، فتكملها من حفظك." },
       mutashabihat: { title: "المتشابهات", body: "ميّز بين الآيات المتشابهة وأكمل الصحيحة منها." },
@@ -224,6 +227,9 @@ const ar: OnboardingCopy = {
     bookmarks: {
       tabs: { title: "علاماتك", body: "الصفحات والآيات المحفوظة، وجلسات الاستماع التي يمكنك استئنافها." },
     },
+    "bookmarks.pages": {
+      save: { title: "احفظ الصفحة", body: "احفظ الصفحة المفتوحة في المصحف، وتجدها في تبويب الصفحات." },
+    },
     settings: {
       look: { title: "اللغة والمظهر", body: "بدّل بين العربية والإنجليزية، وبين الوضع الليلي والنهاري." },
       sync: { title: "المحتوى دون اتصال", body: "يُبقي رفيق المحتوى محدّثًا، ويمكنك المزامنة الآن." },
@@ -245,6 +251,9 @@ const ar: OnboardingCopy = {
         title: "أدوات الشاشة الرئيسية",
         body: "ضع آية اليوم أو سلسلة المواظبة أو متابعة العبادات أو الأذكار على شاشتك الرئيسية.",
       },
+    },
+    widgets: {
+      list: { title: "خصّص أدواتك", body: "أضف أداة إلى شاشتك الرئيسية، ثم اضغط الترس بجانبها لتغيير شكلها." },
     },
     mushafType: {
       cards: { title: "نوع المصحف", body: "اسحب لترى الصفحة نفسها في كل مصحف، ثم اضغط على المصحف الذي تقرأ منه." },
@@ -333,6 +342,18 @@ const ar: OnboardingCopy = {
     freeSync: {
       title: "المزامنة مجانية",
       body: "سجّل الدخول واختر المزامنة، لتنتقل ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك إلى أجهزتك الأخرى.",
+    },
+    voiceSearch: {
+      title: "ابحث بتلاوتك",
+      body: "اتلُ أي جزء من آية في البحث ليجدها رفيق. يجري ذلك داخل هاتفك ودون اتصال.",
+    },
+    savedPages: {
+      title: "احفظ صفحات المصحف",
+      body: "احفظ الصفحة التي توقفت عندها من المحفوظات، وارجع إليها من تبويب الصفحات الجديد.",
+    },
+    widgetLooks: {
+      title: "أدوات بالشكل الذي تحب",
+      body: "صفحة واحدة في الإعدادات لكل أدوات الشاشة الرئيسية. اضغط الترس لتغيير الخلفية والشفافية والألوان وحجم النص.",
     },
   },
   settings: {
@@ -439,6 +460,9 @@ const en: OnboardingCopy = {
       input: { title: "Search the Quran", body: "Type words from a verse to find it in the mushaf." },
       recents: { title: "Recent searches", body: "Tap a previous search to run it again." },
     },
+    "search.voice": {
+      mic: { title: "Search by reciting", body: "Tap the mic and recite any part of a verse to find it. It works offline." },
+    },
     quizList: {
       ayah: { title: "Complete the Verse", body: "You see the start of a verse and finish it from memory." },
       mutashabihat: { title: "Similar Verses", body: "Tell similar verses apart and complete the right one." },
@@ -526,6 +550,9 @@ const en: OnboardingCopy = {
     bookmarks: {
       tabs: { title: "Your bookmarks", body: "Saved pages and verses, and listening sessions you can resume." },
     },
+    "bookmarks.pages": {
+      save: { title: "Save your page", body: "Save the page open in the mushaf, then find it in the Pages tab." },
+    },
     settings: {
       look: { title: "Language & look", body: "Switch between Arabic and English, and between night and day mode." },
       sync: { title: "Offline content", body: "Rafeeq keeps content up to date; you can also sync now." },
@@ -547,6 +574,9 @@ const en: OnboardingCopy = {
         title: "Home-screen widgets",
         body: "Put the verse of the day, your Hifz streak, the worship tracker or the azkar on your home screen.",
       },
+    },
+    widgets: {
+      list: { title: "Style your widgets", body: "Add a widget to your home screen, then tap the gear beside it to change its look." },
     },
     mushafType: {
       cards: { title: "Mushaf type", body: "Swipe to see the same page in each Mushaf, then tap the one you read from." },
@@ -635,6 +665,18 @@ const en: OnboardingCopy = {
     freeSync: {
       title: "Sync is free",
       body: "Sign in and choose to sync: your notes, Hifz progress, worship tracker and settings follow you to your other phones.",
+    },
+    voiceSearch: {
+      title: "Search by reciting",
+      body: "Recite any part of a verse in Search and Rafeeq finds it. It happens on your phone and works offline.",
+    },
+    savedPages: {
+      title: "Save mushaf pages",
+      body: "Save the page you stopped at from Bookmarks, and return to it from the new Pages tab.",
+    },
+    widgetLooks: {
+      title: "Widgets, your way",
+      body: "One page in Settings for every home-screen widget. Tap the gear to change the background, transparency, colours and text size.",
     },
   },
   settings: {
