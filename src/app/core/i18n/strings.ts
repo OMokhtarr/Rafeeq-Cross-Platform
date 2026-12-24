@@ -4,6 +4,7 @@
  * every label the real app renders.
  */
 
+import { toHindiNumbers } from "../utils/arabic.util";
 export type Lang = "ar" | "en";
 
 export interface AppStrings {
@@ -1458,7 +1459,7 @@ const ar: AppStrings = {
     pause: "إيقاف",
     resume: "متابعة",
     times: (n: number) =>
-      n === 1 ? "مرة واحدة" : n === 2 ? "مرتان" : n <= 10 ? `${n} مرات` : `${n} مرة`,
+      n === 1 ? "مرة واحدة" : n === 2 ? "مرتان" : n <= 10 ? `${toHindiNumbers(n)} مرات` : `${toHindiNumbers(n)} مرة`,
     loop: "تكرار مستمر",
     quickPage: (n: string) => `الصفحة ${n}`,
     quickFromPage: (n: string) => `من الصفحة ${n}`,
@@ -1638,7 +1639,7 @@ const ar: AppStrings = {
     languageDesc: "اختر لغة واجهة التطبيق",
     arabic: "العربية",
     english: "English",
-    version: "الإصدار 1.0.0",
+    version: "الإصدار",
     difficulties: [
       { value: "easy", label: "سهل" },
       { value: "medium", label: "متوسط" },
@@ -2577,7 +2578,7 @@ const en: AppStrings = {
     languageDesc: "Choose interface language",
     arabic: "العربية",
     english: "English",
-    version: "Version 1.0.0",
+    version: "Version",
     difficulties: [
       { value: "easy", label: "Easy" },
       { value: "medium", label: "Medium" },

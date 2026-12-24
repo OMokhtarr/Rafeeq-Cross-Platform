@@ -449,8 +449,8 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
     setEndVerse(customRange.end);
     setActiveQuick("custom");
   };
+  const num = (n: number) => (lang === "ar" ? toHindiNumbers(n) : String(n));
   const formatRange = ({ start, end }: CustomRange) => {
-    const num = (n: number) => (lang === "ar" ? toHindiNumbers(n) : String(n));
     const name = (sura: number) =>
       lang === "ar" ? getSurahNameArabic(sura) : getSurahNameEnglish(sura);
     return start.sura === end.sura
@@ -486,7 +486,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
       getChapters().map((c) => ({
         value: c.id,
         label: `${lang === "ar" ? c.name_arabic : (c.name_simple ?? c.translated_name?.name)} (${
-          c.id
+          lang === "ar" ? toHindiNumbers(c.id) : c.id
         })`,
         versesCount: c.verses_count as number,
       })),
@@ -554,7 +554,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
       getChapters().map((c) => ({
         value: c.id,
         label: `${lang === "ar" ? c.name_arabic : (c.name_simple ?? c.translated_name?.name)} (${
-          c.id
+          lang === "ar" ? toHindiNumbers(c.id) : c.id
         })`,
       })),
     [lang],
@@ -947,7 +947,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               }`}
               {...quickTap(() => setRangeToPage(currentPage))}
             >
-              {tp.quickPage(String(currentPage))}
+              {tp.quickPage(num(currentPage))}
             </button>
             <button
               type="button"
@@ -956,7 +956,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               }`}
               {...quickTap(() => setRangeFromPage(currentPage))}
             >
-              {tp.quickFromPage(String(currentPage))}
+              {tp.quickFromPage(num(currentPage))}
             </button>
             {surahPastPage !== null && (
               <button
@@ -966,7 +966,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
                 }`}
                 {...quickTap(() => setRangeFromPageToSurahEnd(currentPage, surahPastPage))}
               >
-                {tp.quickFromPageToSurahEnd(String(currentPage))}
+                {tp.quickFromPageToSurahEnd(num(currentPage))}
               </button>
             )}
             {surahsOnPage.map((s) => (
@@ -995,7 +995,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               }`}
               {...quickTap(() => setRangeToJuz(currentJuz))}
             >
-              {tp.quickJuz(String(currentJuz))}
+              {tp.quickJuz(num(currentJuz))}
             </button>
             <button
               type="button"
@@ -1004,7 +1004,7 @@ const PlaybackSettings: React.FC<Props> = ({ onClose, currentPage: currentPagePr
               }`}
               {...quickTap(() => setRangeToHizb(currentHizb))}
             >
-              {tp.quickHizb(String(currentHizb))}
+              {tp.quickHizb(num(currentHizb))}
             </button>
             <button
               type="button"
