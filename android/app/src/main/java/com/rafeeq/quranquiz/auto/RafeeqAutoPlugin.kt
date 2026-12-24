@@ -298,13 +298,10 @@ class RafeeqAutoPlugin : Plugin() {
         val rangeLoops = call.getBoolean("rangeLoops") ?: true
         val rangeRemainingPasses = call.getInt("rangeRemainingPasses") ?: -1
         val versePlays = RafeeqVerseRepeat.fromApp(call.getInt("repeatVerse"))
-        // Current in-app playback speed, so the car's speed-button label follows an in-app change.
-        // -1 (default) means "not provided" → the service keeps its current speed.
-        val speed = (call.getDouble("speed") ?: -1.0).toFloat()
 
         Log.d("RafeeqAuto", "updatePlaybackState: markersArr=${markersArr?.length() ?: "null"} parsed=${pageMarkers?.size ?: "null"} page=$currentPage surah=$surahName repeatPage=$repeatPageActive qIdx=$queueIndex qLen=$queueLength loops=$rangeLoops remain=$rangeRemainingPasses versePlays=$versePlays")
 
-        service.updateState(isPlaying, surahName, verseKey, reciterName, positionMs, durationMs, pageMarkers, currentPage, repeatPageActive, queueIndex, queueLength, rangeLoops, rangeRemainingPasses, versePlays, speed)
+        service.updateState(isPlaying, surahName, verseKey, reciterName, positionMs, durationMs, pageMarkers, currentPage, repeatPageActive, queueIndex, queueLength, rangeLoops, rangeRemainingPasses, versePlays)
         call.resolve()
     }
 
@@ -406,7 +403,8 @@ class RafeeqAutoPlugin : Plugin() {
     @androidx.media3.common.util.UnstableApi
     @PluginMethod
     fun nativeSetSpeed(call: PluginCall) {
-        val speed = (call.getDouble("speed") ?: 1.0).toFloat()
+        val speed = (call.getDouble("speed") ?: 1.0).toFloat().takeIf { it > 0f } ?: 1f
+        RafeeqMediaService.savePlaybackSpeed(context, speed)
         RafeeqMediaService.instance?.nativeSetSpeed(speed)
         call.resolve()
     }

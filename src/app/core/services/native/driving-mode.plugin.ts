@@ -43,9 +43,6 @@ export interface DrivingModePlaybackState {
   rangeRemainingPasses?: number;
   /** Times each verse plays; -1 = loop. The native player keeps to it while the phone is locked. */
   repeatVerse?: number;
-  /** Current playback speed (e.g. 1, 1.25, 1.5). Keeps the car's speed-button label in sync when
-   *  the user changes speed IN-APP. Omitted → native keeps its current speed. */
-  speed?: number;
 }
 
 export type CarActionType =
@@ -174,6 +171,7 @@ export interface DrivingModePlugin {
   /** End the session: unlike a pause, nothing is left to resume or to hand to a reopened app. */
   nativeStop(): Promise<void>;
   nativeSeek(options: { positionMs: number }): Promise<void>;
+  /** Persisted natively, so the first playback and car playback with the app closed use it. */
   nativeSetSpeed(options: { speed: number }): Promise<void>;
   /** Silence the native player holds after every verse: seconds, 0 = none, -1 = as long as the
    *  verse itself. Persisted natively so car playback keeps it with the app closed. */

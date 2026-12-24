@@ -368,8 +368,6 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         // Remaining full passes for a finite Nx range (-1 = loop), so native stops after exactly N.
         rangeRemainingPasses: queue.getRangeRemainingPasses(),
         repeatVerse: nativeRepeat(queue.getRepeatVerse()),
-        // Current speed, so the car's speed-button label follows an in-app speed change.
-        speed: queue.getPlaybackRate(),
       }).catch(() => {});
     },
     [hasNativePlayer, currentReciterId, queue.queue, queue.state, lang],

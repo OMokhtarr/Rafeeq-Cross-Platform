@@ -85,6 +85,8 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // The silence after every verse (ms; RafeeqPlayer.GAP_VERSE_LENGTH = the verse's length),
         // kept so car playback honours it with the app closed.
         private const val KEY_VERSE_GAP_MS = "verse_gap_ms"
+        // The playback speed, kept so car playback uses it with the app closed.
+        private const val KEY_PLAYBACK_SPEED = "playback_speed"
         // Exact verse durations the brain resolved for its last queue ("sura:aya=ms,..."), and the
         // reciter they are for. They place each verse on the range timeline, so a car seek can be
         // resolved without the brain.
@@ -107,6 +109,12 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             val ms = if (seconds < 0) RafeeqPlayer.GAP_VERSE_LENGTH else (seconds * 1000).toLong()
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_VERSE_GAP_MS, ms).apply()
             return ms
+        }
+
+        /** Store the playback speed. Works before the service exists, so a speed chosen before the
+         *  first playback is not lost. */
+        fun savePlaybackSpeed(context: Context, speed: Float) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat(KEY_PLAYBACK_SPEED, speed).apply()
         }
 
         // Home page background (forest-deep, #0d1f14 — see Home.css). Used to tint the
@@ -166,9 +174,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
 
     // ── Playback speed (Android Auto speed button) ──────────────────────────────
     // The current playback speed, shown on the car's speed custom action and cycled by tapping it.
-    // Kept in sync with the JS brain: a car tap dispatches "setSpeed" to JS (which updates the
-    // in-app rate), and JS pushes its rate back via updateState so the button label follows an
-    // in-app change too. The cycle mirrors the in-app speed options.
+    // Always the player's real speed: restored from [KEY_PLAYBACK_SPEED] when the service starts,
+    // then changed by a car tap (which dispatches "setSpeed" so the in-app rate follows) or by an
+    // in-app change (nativeSetSpeed). The cycle mirrors the in-app speed options.
     private var currentSpeed: Float = 1.0f
     // True while the phone is projecting to a car (Android Auto's connection provider, see
     // refreshCarConnection). The speed button is a CAR-ONLY control: on Android 13+ the phone's
@@ -328,6 +336,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         buildMediaSession()
         buildPlayer()
         player?.setVerseGap(prefs.getLong(KEY_VERSE_GAP_MS, 0L))
+        nativeSetSpeed(prefs.getFloat(KEY_PLAYBACK_SPEED, 1f))
         // Advertise the transport actions so the car's play button works on cold start, but keep
         // the state STATE_NONE (not STATE_PAUSED) and publish NO metadata yet. A fresh session that
         // reports "something paused" with a title makes Android Auto open straight into the
@@ -810,7 +819,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     @androidx.media3.common.util.UnstableApi
     fun nativeSeek(positionMs: Long) { player?.seekTo(positionMs) }
     @androidx.media3.common.util.UnstableApi
-    fun nativeSetSpeed(speed: Float) { player?.setPlaybackSpeed(speed) }
+    fun nativeSetSpeed(speed: Float) {
+        currentSpeed = speed
+        player?.setPlaybackSpeed(speed)
+    }
     /** Apply a silence-after-verse setting [saveVerseGap] stored. */
     @androidx.media3.common.util.UnstableApi
     fun nativeSetVerseGap(ms: Long) { player?.setVerseGap(ms) }
@@ -1716,14 +1728,11 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         queueLength: Int = 0,
         rangeLoops: Boolean = true,
         rangeRemainingPasses: Int = -1,
-        versePlays: Int = 1,
-        speed: Float = -1f
+        versePlays: Int = 1
     ) {
         if (newPageMarkers != null) pageMarkers = newPageMarkers
         if (newCurrentPage > 0) currentPage = newCurrentPage
         this.repeatPageActive = repeatPageActive
-        // Follow an in-app speed change so the car's speed-button label matches (>0 = provided).
-        if (speed > 0f) currentSpeed = speed
 
         // Track the brain's live position WITHIN THE SELECTED RANGE so a stall fallback continues
         // the persisted range from the exact queue index and stops/loops at its end — instead of
@@ -2127,10 +2136,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             if (action.startsWith(SPEED_ACTION_PREFIX)) {
                 // Cycle to the next speed and apply it to the native player right away (works in
                 // both modes — ExoPlayer is the output whether or not the brain is driving).
-                currentSpeed = nextSpeedInCycle()
-                player?.setPlaybackSpeed(currentSpeed)
+                nativeSetSpeed(nextSpeedInCycle())
+                savePlaybackSpeed(this@RafeeqMediaService, currentSpeed)
                 // Tell the JS brain so the in-app playback rate + settings follow the car change.
-                // (When JS isn't alive this simply no-ops; native already applied the speed.)
+                // (When JS isn't alive this simply no-ops; native already applied and saved the speed.)
                 dispatchCarEvent("setSpeed", positionMs = (currentSpeed * 1000f).toLong())
                 // Rebuild the buttons so the speed label + gauge needle update immediately, and republish.
                 currentCustomActions = buildPageCustomActions()

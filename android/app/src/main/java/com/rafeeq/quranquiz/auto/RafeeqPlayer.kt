@@ -98,6 +98,9 @@ class RafeeqPlayer(
     // Silence after every verse, so the listener can repeat it after the reciter: ms, 0 = none,
     // GAP_VERSE_LENGTH = as long as the verse itself. Main thread only.
     private var verseGapMs: Long = 0L
+    // Kept here because the ExoPlayer is only built on the first load, after the speed was chosen.
+    // Main thread only.
+    private var playbackSpeed: Float = 1f
     // True while that silence plays. It is a real (silent) track, so ExoPlayer keeps "playing"
     // through it: pause/resume, the notification and a locked screen all behave as mid-verse,
     // and the verse-end (onEnded, the brain's watchdog, the cold self-advance) only follows it.
@@ -211,6 +214,7 @@ class RafeeqPlayer(
                 callbacks.onError(currentIndex, error.message ?: "playback error")
             }
         })
+        p.setPlaybackSpeed(playbackSpeed)
         player = p
         return p
     }
@@ -408,7 +412,8 @@ class RafeeqPlayer(
     }
 
     fun setPlaybackSpeed(speed: Float) = main.post {
-        player?.setPlaybackSpeed(if (speed > 0f) speed else 1f)
+        playbackSpeed = if (speed > 0f) speed else 1f
+        player?.setPlaybackSpeed(playbackSpeed)
     }
 
     // These getters may be called from ANY thread (Capacitor plugin, MediaSession binder), so

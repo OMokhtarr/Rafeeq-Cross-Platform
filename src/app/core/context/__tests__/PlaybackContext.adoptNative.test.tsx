@@ -236,11 +236,9 @@ describe("reopening the app while the media service is playing", () => {
     );
   });
 
-  it("keeps native's speed instead of reporting the default back to the notification", async () => {
+  it("keeps native's speed instead of resetting it to the default", async () => {
     await adopt({ speed: 1.5 });
-    expect(bridge.updatePlaybackState).toHaveBeenLastCalledWith(
-      expect.objectContaining({ speed: 1.5 }),
-    );
+    expect(bridge.nativeSetSpeed).toHaveBeenLastCalledWith({ speed: 1.5 });
   });
 
   it("keeps looping the page when native was repeating it", async () => {
