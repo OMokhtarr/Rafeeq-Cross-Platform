@@ -43,7 +43,7 @@ import { useHoldPress, HOLD_PRESS_MS } from "../../core/hooks/useHoldPress";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { registerOverlay } from "../../core/utils/overlay-registry";
 import VerseActionSheet from "../../shared/components/verse-action-sheet/VerseActionSheet";
-import { isPageBookmarked } from "../../core/services/storage/notes.service";
+import { isPageSaved } from "../../core/services/storage/notes.service";
 import { markPageRead, isPageMarkedRead } from "../hifz/hifz.service";
 import PlaybackSettings from "../playback/PlaybackSettings";
 import type { Verse } from "../../shared/models/verse.model";
@@ -52,6 +52,7 @@ import ReciteMistakeBar from "./ReciteMistakeBar";
 import { useHearAyah } from "./useHearAyah";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
 import "./PageViewer.css";
+import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
 import { loadLastPage, saveLastPage } from "./lastPage";
 
 /**
@@ -334,15 +335,13 @@ const PageViewer: React.FC = () => {
   useWakeLock();
   useViewerRotation();
 
-  const pageVerseKeyForBookmark =
-    verses.length > 0 ? `${verses[0].sura}:${verses[0].aya}` : null;
-  const [bookmarked, setBookmarked] = useState(false);
-
-  useEffect(() => {
-    if (pageVerseKeyForBookmark) {
-      setBookmarked(isPageBookmarked(pageVerseKeyForBookmark));
-    }
-  }, [pageVerseKeyForBookmark]);
+  // The viewer stays mounted under Bookmarks, where pages are saved and removed,
+  // so the icon is read again on every return.
+  const [pageSaved, setPageSaved] = useState(false);
+  const refreshPageSaved = () => setPageSaved(isPageSaved(currentPage));
+  useEffect(refreshPageSaved, [currentPage]);
+  useIonViewWillEnter(refreshPageSaved, [currentPage]);
+  useSyncRefresh(["savedPages"], refreshPageSaved);
 
   const contentRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -1400,7 +1399,7 @@ const PageViewer: React.FC = () => {
                 type="button"
                 {...tourAttr("viewer.nav")}
                 className={`toolbar-button bookmark-button${
-                  bookmarked ? " bookmark-button--active" : ""
+                  pageSaved ? " bookmark-button--active" : ""
                 }`}
                 onClick={() => history.push("/bookmarks")}
                 title="Bookmarks"
@@ -1410,7 +1409,7 @@ const PageViewer: React.FC = () => {
                   viewBox="0 0 24 24"
                   width="22"
                   height="22"
-                  fill={bookmarked ? "currentColor" : "none"}
+                  fill={pageSaved ? "currentColor" : "none"}
                   stroke="currentColor"
                   strokeWidth="1.8"
                   strokeLinecap="round"

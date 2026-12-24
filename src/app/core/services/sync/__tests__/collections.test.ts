@@ -58,6 +58,7 @@ describe("round trip", () => {
   const cases: [string, string, unknown][] = [
     ["notes", "rafiq_notes_v1", [note("b", "2026-02-01"), note("a", "2026-01-01")]],
     ["bookmarks", "rafiq_bookmarks_v1", { "1:1": "2026-01-01T00:00:00Z", "2:5": "2026-02-01T00:00:00Z" }],
+    ["savedPages", "rafiq_page_bookmarks_v1", { "50": "2026-01-01T00:00:00Z", "255": "2026-02-01T00:00:00Z" }],
     ["trackerDays", "rafeeq.tracker.days", { "2026-10-01": ["fajr", "dhuhr"], "2026-10-02": ["fajr"] }],
     ["hifzStreakDates", "rafiq_hifz_streak_dates_v1", ["2026-10-02", "2026-10-01"]],
     ["settings", "rafiq_settings_v1", { fontSize: 3, reciteEngine: "deepgram" }],

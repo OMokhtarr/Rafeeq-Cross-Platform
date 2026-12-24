@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { IonPage, IonContent } from "@ionic/react";
+import { IonPage, IonContent, useIonViewWillEnter } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useLang } from "../../core/context/LanguageContext";
 import { usePlayback } from "../../core/context/PlaybackContext";
@@ -7,6 +7,10 @@ import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
 import {
   getLocalBookmarkedVerseKeys,
   removeLocalBookmark,
+  getSavedPages,
+  savePage,
+  removeSavedPage,
+  type SavedPage,
 } from "../../core/services/storage/notes.service";
 import {
   getRecitationHistory,
@@ -16,6 +20,8 @@ import {
 import {
   getSurahNameArabic,
   getSurahNameEnglish,
+  getSurahNameIn,
+  getSuraForPage,
   estimatePageForVerse,
 } from "../../core/services/data/metadata.service";
 import { toHindiNumbers } from "../../core/utils/arabic.util";
@@ -23,6 +29,7 @@ import {
   fetchRecitations,
   type ApiRecitation,
 } from "../../core/services/api/quran-api.client";
+import { loadLastPage } from "../viewer/lastPage";
 import { usePageTour } from "../onboarding/usePageTour";
 import { tourAttr } from "../onboarding/tourCatalog";
 import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
@@ -113,6 +120,48 @@ function formatRange(
     : `${firstName} ${firstAya} → ${lastName} ${lastAya}`;
 }
 
+const RowChevron: React.FC<{ isRTL: boolean }> = ({ isRTL }) => (
+  <svg
+    className="bm-row-chevron"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d={isRTL ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
+  </svg>
+);
+
+const RemoveIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
+const RibbonIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? "currentColor" : "none"}
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const Bookmarks: React.FC = () => {
@@ -123,23 +172,57 @@ const Bookmarks: React.FC = () => {
 
   const [bookmarkedKeys, setBookmarkedKeys] = useState<string[]>([]);
   const [sessions, setSessions] = useState<RecitationSession[]>([]);
-  const [activeTab, setActiveTab] = useState<"verses" | "sessions">("verses");
+  const [savedPages, setSavedPages] = useState<SavedPage[]>(getSavedPages);
+  // The page open in the mushaf: the one "Save page" saves.
+  const [openPage, setOpenPage] = useState<number | null>(loadLastPage);
+  const [activeTab, setActiveTab] = useState<"pages" | "verses" | "sessions">(
+    () => (getSavedPages().length > 0 ? "pages" : "verses"),
+  );
   const [recitations, setRecitations] = useState<ApiRecitation[]>([]);
 
   const reload = useCallback(() => {
     setBookmarkedKeys(getLocalBookmarkedVerseKeys().reverse());
     setSessions(getRecitationHistory());
+    setSavedPages(getSavedPages());
   }, []);
 
   useEffect(() => {
     reload();
   }, [reload]);
 
-  useSyncRefresh(["bookmarks", "recitationHistory"], reload);
+  useIonViewWillEnter(() => {
+    setOpenPage(loadLastPage());
+    reload();
+  }, [reload]);
+
+  useSyncRefresh(["bookmarks", "savedPages", "recitationHistory"], reload);
 
   useEffect(() => {
     fetchRecitations().then(setRecitations).catch(() => {});
   }, []);
+
+  // ── Saved pages ──
+  const pageNumber = (page: number) =>
+    lang === "ar" ? toHindiNumbers(page) : String(page);
+  const pageSurahName = (page: number) =>
+    getSurahNameIn(getSuraForPage(page) ?? 1, lang);
+
+  const handleSavePage = (page: number) => {
+    savePage(page);
+    reload();
+    setActiveTab("pages");
+  };
+
+  const handleRemovePage = (page: number) => {
+    removeSavedPage(page);
+    reload();
+  };
+
+  // Replace, for the same reason as `goToVerse`.
+  const goToPage = (page: number) => history.replace(`/viewer?page=${page}`);
+
+  const openPageSaved =
+    openPage !== null && savedPages.some((p) => p.page === openPage);
 
   // ── Bookmark removal ──
   const handleRemoveBookmark = useCallback(
@@ -234,8 +317,8 @@ const Bookmarks: React.FC = () => {
               </h1>
               <p className="bm-subtitle">
                 {lang === "ar"
-                  ? "الآيات المحفوظة وجلسات التلاوة"
-                  : "Saved verses & recitation sessions"}
+                  ? "الصفحات والآيات المحفوظة وجلسات التلاوة"
+                  : "Saved pages, verses & recitation sessions"}
               </p>
             </div>
 
@@ -246,8 +329,43 @@ const Bookmarks: React.FC = () => {
             />
           </header>
 
+          {openPage !== null && (
+            <div className="bm-save">
+              <button
+                type="button"
+                className="rf-btn rf-btn--primary rf-btn--block bm-save-btn"
+                disabled={openPageSaved}
+                onClick={() => handleSavePage(openPage)}
+              >
+                <RibbonIcon filled={openPageSaved} />
+                <span>
+                  {openPageSaved
+                    ? lang === "ar"
+                      ? `الصفحة ${pageNumber(openPage)} محفوظة`
+                      : `Page ${pageNumber(openPage)} saved`
+                    : lang === "ar"
+                      ? `حفظ الصفحة ${pageNumber(openPage)} (${pageSurahName(openPage)})`
+                      : `Save page ${pageNumber(openPage)} (${pageSurahName(openPage)})`}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Tabs */}
           <div className="bm-tabs" role="tablist" {...tourAttr("bookmarks.tabs")}>
+            <button
+              role="tab"
+              aria-selected={activeTab === "pages"}
+              className={`bm-tab ${
+                activeTab === "pages" ? "bm-tab--active" : ""
+              }`}
+              onClick={() => setActiveTab("pages")}
+            >
+              {lang === "ar" ? "الصفحات" : "Pages"}
+              {savedPages.length > 0 && (
+                <span className="bm-tab-count">{savedPages.length}</span>
+              )}
+            </button>
             <button
               role="tab"
               aria-selected={activeTab === "verses"}
@@ -269,7 +387,7 @@ const Bookmarks: React.FC = () => {
               }`}
               onClick={() => setActiveTab("sessions")}
             >
-              {lang === "ar" ? "جلسات التلاوة" : "Recitation Sessions"}
+              {lang === "ar" ? "الجلسات" : "Sessions"}
               {sessions.length > 0 && (
                 <span className="bm-tab-count">{sessions.length}</span>
               )}
@@ -277,6 +395,70 @@ const Bookmarks: React.FC = () => {
           </div>
 
           <div className="bm-body">
+            {/* Pages Tab */}
+            {activeTab === "pages" && (
+              <section className="bm-section">
+                <div className="bm-section-header">
+                  <span className="bm-section-icon">📖</span>
+                  <h2 className="bm-section-title">
+                    {lang === "ar" ? "الصفحات المحفوظة" : "Saved Pages"}
+                  </h2>
+                  <span className="bm-section-count">{savedPages.length}</span>
+                </div>
+
+                {savedPages.length === 0 ? (
+                  <div className="bm-empty">
+                    <span>📖</span>
+                    <p>
+                      {lang === "ar"
+                        ? "لا توجد صفحات محفوظة بعد. احفظ الصفحة التي توقفت عندها من الزر في الأعلى."
+                        : "No saved pages yet. Use the button above to save the page you stopped at."}
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="bm-list">
+                    {savedPages.map(({ page, savedAt }) => (
+                      <li key={page} className="bm-row">
+                        <button
+                          className="bm-row-main"
+                          onClick={() => goToPage(page)}
+                        >
+                          <div className="bm-row-icon bm-row-icon--verse">
+                            <RibbonIcon filled />
+                          </div>
+                          <div className="bm-row-info">
+                            <span className="bm-row-primary">
+                              {lang === "ar"
+                                ? `صفحة ${pageNumber(page)}`
+                                : `Page ${pageNumber(page)}`}
+                            </span>
+                            <span className="bm-row-secondary">
+                              {pageSurahName(page)}
+                            </span>
+                            <span className="bm-row-meta">
+                              {formatRecordedAt(savedAt, lang)}
+                            </span>
+                          </div>
+                          <RowChevron isRTL={isRTL} />
+                        </button>
+                        <button
+                          className="bm-row-delete"
+                          onClick={() => handleRemovePage(page)}
+                          aria-label={
+                            lang === "ar"
+                              ? `حذف الصفحة ${pageNumber(page)}`
+                              : `Remove page ${pageNumber(page)}`
+                          }
+                        >
+                          <RemoveIcon />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
             {/* Verses Tab */}
             {activeTab === "verses" && (
               <section className="bm-section">
@@ -334,38 +516,14 @@ const Bookmarks: React.FC = () => {
                                   : `Verse ${aya} • Page ${page}`}
                               </span>
                             </div>
-                            <svg
-                              className="bm-row-chevron"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              {isRTL ? (
-                                <path d="M15 18l-6-6 6-6" />
-                              ) : (
-                                <path d="M9 18l6-6-6-6" />
-                              )}
-                            </svg>
+                            <RowChevron isRTL={isRTL} />
                           </button>
                           <button
                             className="bm-row-delete"
                             onClick={() => handleRemoveBookmark(vk)}
                             aria-label={lang === "ar" ? "حذف" : "Remove"}
                           >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <line x1="18" y1="6" x2="6" y2="18" />
-                              <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
+                            <RemoveIcon />
                           </button>
                         </li>
                       );
@@ -459,38 +617,14 @@ const Bookmarks: React.FC = () => {
                                 {formatRecordedAt(session.recordedAt, lang)}
                               </span>
                             </div>
-                            <svg
-                              className="bm-row-chevron"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              {isRTL ? (
-                                <path d="M15 18l-6-6 6-6" />
-                              ) : (
-                                <path d="M9 18l6-6-6-6" />
-                              )}
-                            </svg>
+                            <RowChevron isRTL={isRTL} />
                           </button>
                           <button
                             className="bm-row-delete"
                             onClick={() => handleRemoveSession(session.id)}
                             aria-label={lang === "ar" ? "حذف" : "Remove"}
                           >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <line x1="18" y1="6" x2="6" y2="18" />
-                              <line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
+                            <RemoveIcon />
                           </button>
                         </li>
                       );

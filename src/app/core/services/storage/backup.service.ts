@@ -43,6 +43,7 @@ export const BACKED_UP_KEYS: readonly string[] = [
   // User-created content
   "rafiq_notes_v1",
   "rafiq_bookmarks_v1",
+  "rafiq_page_bookmarks_v1",
   "rafiq_hidden_verses_v1",
   "rafiq_recitation_history_v1",
   // Hifz plan + streak
@@ -86,6 +87,7 @@ export class BackupError extends Error {
 /** Human-readable summary of what a backup holds, for the confirm dialog. */
 export interface BackupSummary {
   notes: number;
+  /** Saved verses and saved pages together. */
   bookmarks: number;
   hifzStreakDays: number;
   hasHifzPlan: boolean;
@@ -109,7 +111,9 @@ export function summarizeBackup(backup: BackupFile): BackupSummary {
   const d = backup.data ?? {};
   return {
     notes: countJsonEntries(d["rafiq_notes_v1"]),
-    bookmarks: countJsonEntries(d["rafiq_bookmarks_v1"]),
+    bookmarks:
+      countJsonEntries(d["rafiq_bookmarks_v1"]) +
+      countJsonEntries(d["rafiq_page_bookmarks_v1"]),
     hifzStreakDays: countJsonEntries(d["rafiq_hifz_streak_dates_v1"]),
     hasHifzPlan: !!d["rafiq_hifz_v2"],
     trackerDays: countJsonEntries(d["rafeeq.tracker.days"]),

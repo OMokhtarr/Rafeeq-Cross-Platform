@@ -22,7 +22,7 @@ import { useTheme } from "../../../core/context/ThemeContext";
 import InlineSelect from "../inline-select/InlineSelect";
 import { toHindiNumbers } from "../../../core/utils/arabic.util";
 import {
-  isPageBookmarked,
+  isVerseBookmarked,
   toggleBookmark,
 } from "../../../core/services/storage/notes.service";
 import { getPlayableUrl } from "../../../core/services/audio/audio-cache.service";
@@ -140,7 +140,7 @@ const VerseActionSheet: React.FC<Props> = ({
   const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
-    if (open && activeKey) setBookmarked(isPageBookmarked(activeKey));
+    if (open && activeKey) setBookmarked(isVerseBookmarked(activeKey));
   }, [open, activeKey]);
 
   const handleBookmark = useCallback(() => {

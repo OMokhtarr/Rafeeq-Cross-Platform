@@ -86,6 +86,18 @@ ion-content::part(scroll) {
   margin: 0;
 }
 
+/* ── Save the open page ── */
+.bm-save {
+  padding: var(--space-3) 16px 0;
+  flex-shrink: 0;
+}
+
+.bm-save-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 /* ── Body ── */
 .bm-body {
   flex: 1;
@@ -98,6 +110,9 @@ ion-content::part(scroll) {
 
 /* ── Section ── */
 .bm-section {
+  /* overflow: hidden lets a flex item shrink below its content: without this a
+     long list was cut off at the screen's height instead of scrolling. */
+  flex-shrink: 0;
   background: var(--color-bg-card);
   border: 1.5px solid var(--color-border-card);
   border-radius: var(--radius-xl);
@@ -321,7 +336,7 @@ ion-content::part(scroll) {
 
 .bm-tab {
   flex: 1;
-  padding: 12px 16px;
+  padding: 12px 8px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
