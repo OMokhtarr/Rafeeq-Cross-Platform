@@ -24,7 +24,6 @@ jest.mock("@ionic/react", () => {
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
 jest.mock("../ShowTimesSheet", () => () => null);
 jest.mock("../PrayerMenuSheet", () => () => null);
-jest.mock("../WidgetSettingsSheet", () => () => null);
 
 let mockGranted = true;
 let mockPlace: string | null = "Cairo";
@@ -54,7 +53,6 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => {
         mockPlaceListener = null;
       };
     },
-    getWidgetInfo: async () => ({ supported: false, placed: 0 }),
   };
 });
 jest.mock("../../../core/services/prayer/qibla.service", () => ({

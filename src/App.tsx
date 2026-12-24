@@ -44,6 +44,7 @@ import AkmelAlNehayatSetup from "./app/features/quiz/quizzes/akmel-alnehayat/pag
 import AkmelAlNehayat from "./app/features/quiz/quizzes/akmel-alnehayat/pages/test/AkmelAlNehayat";
 import Settings from "./app/features/settings/Settings";
 import MushafSettings from "./app/features/settings/MushafSettings";
+import Widgets from "./app/features/settings/Widgets";
 import PlaybackSettings from "./app/features/playback/PlaybackSettings";
 import Account from "./app/features/account/Account";
 import Bookmarks from "./app/features/bookmarks/Bookmarks";
@@ -261,6 +262,7 @@ const MainRouterOutlet: React.FC = () => {
       <Route exact path="/bookmarks" component={Bookmarks} />
       <Route exact path="/settings" component={Settings} />
       <Route exact path="/mushaf-settings" component={MushafSettings} />
+      <Route exact path="/widgets" component={Widgets} />
       <Route exact path="/playback" component={PlaybackSettings} />
       <Route exact path="/tafsir-settings" component={TafsirSettings} />
       <Redirect exact from="/home" to="/" />

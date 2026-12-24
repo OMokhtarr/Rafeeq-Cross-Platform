@@ -25,7 +25,6 @@ jest.mock("@ionic/react", () => {
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
 jest.mock("../ShowTimesSheet", () => () => null);
 jest.mock("../PrayerMenuSheet", () => () => null);
-jest.mock("../WidgetSettingsSheet", () => () => null);
 
 let mockGranted = false;
 jest.mock("../../../core/services/prayer/prayer-times.service", () => {
@@ -48,7 +47,6 @@ jest.mock("../../../core/services/prayer/prayer-times.service", () => {
     getVisibleTimes: async () => ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"],
     getPlace: async () => "Cairo",
     onPlaceChanged: () => () => {},
-    getWidgetInfo: async () => ({ supported: false, placed: 0 }),
   };
 });
 jest.mock("../../../core/services/prayer/qibla.service", () => ({
@@ -106,7 +104,6 @@ it("explains the location button, then once a location is granted walks next pra
   act(() => primary().click());
   expect(cardTitle()).toBe(t.qibla.title);
   act(() => primary().click());
-  // No widget on the web, so the options step without widget settings.
   expect(document.querySelector(".ob-card-body")?.textContent).toBe(t.options.body);
   expect(primary().textContent).toBe(copy.controls.done);
   act(() => primary().click());

@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import com.rafeeq.quranquiz.R
 import com.rafeeq.quranquiz.prayer.PrayerDeck
 import com.rafeeq.quranquiz.prayer.PrayerName
+import com.rafeeq.quranquiz.prayer.PrayerWidgetConfig
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
@@ -28,6 +29,9 @@ class AzkarWidget : AppWidgetProvider() {
         ids.forEach { render(ctx, mgr, it) }
         DailyWidgets.scheduleRoll(ctx)
     }
+
+    /** The launcher reuses widget ids, so a removed widget's look must go with it. */
+    override fun onDeleted(ctx: Context, ids: IntArray) = ids.forEach { PrayerWidgetConfig.clear(ctx, it) }
 
     override fun onEnabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
 
@@ -60,11 +64,17 @@ class AzkarWidget : AppWidgetProvider() {
         }
 
         private fun render(ctx: Context, mgr: AppWidgetManager, widgetId: Int) {
+            mgr.updateAppWidget(widgetId, build(ctx, WidgetLook.of(ctx, widgetId, WidgetKind.AZKAR), widgetId))
+        }
+
+        /** The widget painted with [look]. A null [widgetId] is a preview, which no tap acts on. */
+        internal fun build(ctx: Context, look: WidgetLook, widgetId: Int?): RemoteViews {
             val views = RemoteViews(ctx.packageName, R.layout.widget_azkar)
-            val look = WidgetLook.of(ctx)
             look.paintSurface(views, R.id.az_root)
             views.setTextColor(R.id.az_title, look.text)
             views.setTextColor(R.id.az_until, look.subtext)
+            look.textSize(views, R.id.az_title, 14)
+            look.textSize(views, R.id.az_until, 12)
 
             val now = Date()
             val tz = TimeZone.getDefault()
@@ -78,7 +88,7 @@ class AzkarWidget : AppWidgetProvider() {
                 R.id.az_icon,
                 if (slot == Slot.MORNING) R.drawable.widget_ic_sun else R.drawable.widget_ic_moon,
             )
-            views.setInt(R.id.az_icon, "setColorFilter", look.gold)
+            views.setInt(R.id.az_icon, "setColorFilter", look.accent)
             views.setTextViewText(
                 R.id.az_title,
                 res.getString(if (slot == Slot.MORNING) R.string.azkar_widget_morning else R.string.azkar_widget_evening),
@@ -105,8 +115,10 @@ class AzkarWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.az_until, untilText)
 
             val link = if (slot == Slot.MORNING) "rafeeq://azkar/morning" else "rafeeq://azkar/evening"
-            views.setOnClickPendingIntent(R.id.az_root, WidgetLook.openLink(ctx, link, widgetId))
-            mgr.updateAppWidget(widgetId, views)
+            if (widgetId != null) {
+                views.setOnClickPendingIntent(R.id.az_root, WidgetLook.openLink(ctx, link, widgetId))
+            }
+            return views
         }
     }
 }

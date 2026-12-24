@@ -10,6 +10,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.rafeeq.quranquiz.R
 import com.rafeeq.quranquiz.prayer.PrayerName
+import com.rafeeq.quranquiz.prayer.PrayerWidgetConfig
 import com.rafeeq.quranquiz.prayer.PrayerWidgetProvider
 import java.util.Date
 import java.util.TimeZone
@@ -37,6 +38,9 @@ class TrackerWidget : AppWidgetProvider() {
         ids.forEach { render(ctx, mgr, it) }
         DailyWidgets.scheduleRoll(ctx)
     }
+
+    /** The launcher reuses widget ids, so a removed widget's look must go with it. */
+    override fun onDeleted(ctx: Context, ids: IntArray) = ids.forEach { PrayerWidgetConfig.clear(ctx, it) }
 
     override fun onEnabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
 
@@ -108,8 +112,12 @@ class TrackerWidget : AppWidgetProvider() {
             previousDay || at == null || !now.before(at)
 
         private fun render(ctx: Context, mgr: AppWidgetManager, widgetId: Int) {
+            mgr.updateAppWidget(widgetId, build(ctx, WidgetLook.of(ctx, widgetId, WidgetKind.TRACKER), widgetId))
+        }
+
+        /** The widget painted with [look]. A null [widgetId] is a preview, which no tap acts on. */
+        internal fun build(ctx: Context, look: WidgetLook, widgetId: Int?): RemoteViews {
             val views = RemoteViews(ctx.packageName, R.layout.widget_tracker)
-            val look = WidgetLook.of(ctx)
             look.paintSurface(views, R.id.tw_root)
 
             val now = Date()
@@ -132,6 +140,7 @@ class TrackerWidget : AppWidgetProvider() {
                 val at = times?.get(name)
                 // Jumu'ah on a Friday, as the prayer widgets name it.
                 views.setTextViewText(cell.label, PrayerWidgetProvider.nameLabel(ctx, name, at ?: now, tz))
+                look.textSize(views, cell.label, 11)
 
                 val isDone = item in done
                 val open = isOpen(at, now, previousDay)
@@ -145,7 +154,7 @@ class TrackerWidget : AppWidgetProvider() {
                     }
                     else -> {
                         views.setImageViewResource(cell.mark, R.drawable.widget_ic_circle_open)
-                        views.setInt(cell.mark, "setColorFilter", if (open) look.gold else look.subtext)
+                        views.setInt(cell.mark, "setColorFilter", if (open) look.accent else look.mutedIcon)
                         // Faded while the prayer's time has not come.
                         views.setInt(cell.mark, "setImageAlpha", if (open) 255 else 90)
                         views.setTextColor(cell.label, if (open) look.text else look.subtext)
@@ -153,6 +162,7 @@ class TrackerWidget : AppWidgetProvider() {
                     }
                 }
 
+                if (widgetId == null) return@forEachIndexed
                 val requestCode = CODE_BASE + widgetId * 10 + index
                 val click = if (open || isDone) {
                     PendingIntent.getBroadcast(
@@ -170,7 +180,7 @@ class TrackerWidget : AppWidgetProvider() {
                 views.setOnClickPendingIntent(cell.root, click)
             }
 
-            mgr.updateAppWidget(widgetId, views)
+            return views
         }
     }
 }

@@ -38,9 +38,6 @@ const PLATFORM = Capacitor.getPlatform();
 
 const HAS_WIDGET = ["android", "ios"];
 const NO_WIDGET = ["web"];
-/** Only Android's widget has an appearance screen, opened from the prayer menu. */
-const HAS_WIDGET_SETTINGS = ["android"];
-const NO_WIDGET_SETTINGS = ["ios", "web"];
 
 export interface TourStep extends PlatformLimited {
   key: string;
@@ -157,8 +154,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
     // iOS lets the compass start only from a tap; the button shows until then.
     { key: "compass", platforms: ["ios"] },
     { key: "qibla" },
-    { key: "menu", platforms: HAS_WIDGET_SETTINGS },
-    { key: "options", platforms: NO_WIDGET_SETTINGS },
+    { key: "options" },
   ],
   // Announced in 1.2.0. Its own id so existing users, who have seen the tour
   // above, still get it from "Show me".
@@ -182,8 +178,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   ],
   "settings.mushaf": [{ key: "select" }],
   "settings.fasting": [{ key: "switch" }],
-  // Android: Add/Show buttons, absent where the launcher can't pin widgets
-  // (the step is then skipped). iOS: how to add one by hand.
+  // The row that opens the Widgets page; absent in a browser.
   "settings.widgets": [{ key: "section" }],
   mushafType: [{ key: "cards" }],
   tafsirLibrary: [{ key: "library" }, { key: "downloaded" }],

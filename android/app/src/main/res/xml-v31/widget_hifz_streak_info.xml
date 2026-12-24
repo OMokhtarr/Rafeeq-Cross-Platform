@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ copy of xml/widget_hifz_streak_info.xml: the same widget, plus its
+  settings screen on a long press. It stays out of the base file because older
+  versions ignore configuration_optional and would open the screen every time
+  the widget is placed. WidgetInfoParityTest keeps the two alike.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_hifz_streak"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_hifz_streak"
+    android:description="@string/hifz_widget_desc"
+    android:updatePeriodMillis="1800000"
+    android:configure="com.rafeeq.quranquiz.prayer.PrayerWidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

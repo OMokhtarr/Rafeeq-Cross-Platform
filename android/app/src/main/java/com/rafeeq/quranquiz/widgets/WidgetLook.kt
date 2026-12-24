@@ -6,9 +6,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.rafeeq.quranquiz.MainActivity
 import com.rafeeq.quranquiz.prayer.PrayerConfig
+import com.rafeeq.quranquiz.prayer.PrayerWidgetConfig
 
 /**
  * Colours for the daily widgets (verse, Hifz, azkar, tracker), taken from
@@ -20,20 +22,45 @@ import com.rafeeq.quranquiz.prayer.PrayerConfig
  * The surface matches the prayer widgets' own default, so all of Rafeeq's
  * widgets side by side are one colour.
  *
- * Unlike the prayer widgets these have no per-widget appearance screen, so
- * they need no night layout variant: every colour is painted at render time.
+ * [custom] is what the user chose for this widget on its settings screen
+ * (PrayerWidgetConfigActivity); anything left on Auto comes from the theme.
+ * Every colour is painted at render time, so there is no night layout variant.
  */
-internal data class WidgetLook(val night: Boolean) {
-    val background: Int = if (night) 0xFF1A1A1A.toInt() else 0xFFFFFFFF.toInt()
-    val text: Int = if (night) 0xFFE8E8E8.toInt() else 0xFF111111.toInt()
-    val subtext: Int = if (night) 0xFFB0A898.toInt() else 0xFF3A3A3A.toInt()
-    val gold: Int = if (night) 0xFFD4B48C.toInt() else 0xFFB8860B.toInt()
+internal data class WidgetLook(
+    val night: Boolean,
+    val custom: PrayerWidgetConfig.Appearance? = null,
+    /** How far the chosen text size is from the widget's default, in sp. */
+    val fontDelta: Int = 0,
+) {
+    /**
+     * Whether Auto colours are the dark theme's. A chosen background decides
+     * it over the app's theme, or Auto text would be white on white.
+     */
+    private val dark: Boolean = custom?.background?.let(PrayerWidgetConfig::isDark) ?: night
 
-    /** The faint gold fill behind pills and done ticks. */
-    val goldFaint: Int = (gold and 0x00FFFFFF) or (if (night) 0x33000000 else 0x22000000)
+    val background: Int = PrayerWidgetConfig.withTransparency(
+        custom?.background ?: if (night) 0xFF1A1A1A.toInt() else 0xFFFFFFFF.toInt(),
+        custom?.transparency ?: 0,
+    )
+    val text: Int = custom?.textColor ?: if (dark) 0xFFE8E8E8.toInt() else 0xFF111111.toInt()
 
-    /** The freeze blue the Hifz page uses for a day kept by a freeze. */
-    val freeze: Int = if (night) 0xFF3D8FD1.toInt() else 0xFF2F7FC4.toInt()
+    /** Secondary text: a chosen text colour, slightly faded. */
+    val subtext: Int = custom?.textColor?.let { (it and 0x00FFFFFF) or SUBTEXT_ALPHA }
+        ?: if (dark) 0xFFB0A898.toInt() else 0xFF3A3A3A.toInt()
+
+    /** [subtext] for icons. Opaque: a see-through tint lets the icon's own white show. */
+    val mutedIcon: Int = custom?.textColor ?: subtext
+
+    /** The accent: gold unless another was chosen. */
+    val accent: Int = custom?.accent ?: if (dark) 0xFFD4B48C.toInt() else 0xFFB8860B.toInt()
+
+    /** The faint accent fill behind pills. */
+    val accentFaint: Int = (accent and 0x00FFFFFF) or (if (dark) 0x33000000 else 0x22000000)
+
+    /** Sets [viewId]'s text size: [baseSp], the layout's own, moved by the user's choice. */
+    fun textSize(views: RemoteViews, viewId: Int, baseSp: Int) {
+        views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, (baseSp + fontDelta).toFloat())
+    }
 
     /**
      * Paints [viewId]'s rounded background.
@@ -58,7 +85,15 @@ internal data class WidgetLook(val night: Boolean) {
     }
 
     companion object {
-        fun of(ctx: Context): WidgetLook = WidgetLook(PrayerConfig.appNight(ctx))
+        private const val SUBTEXT_ALPHA = 0xB8000000.toInt()
+
+        /** The look stored for a placed widget. */
+        fun of(ctx: Context, widgetId: Int, kind: WidgetKind): WidgetLook =
+            of(ctx, PrayerWidgetConfig.appearance(ctx, widgetId, kind.fonts), kind)
+
+        /** The look for [custom], which the settings screen previews before saving. */
+        fun of(ctx: Context, custom: PrayerWidgetConfig.Appearance, kind: WidgetKind): WidgetLook =
+            WidgetLook(PrayerConfig.appNight(ctx), custom, custom.fontSp - kind.fonts.default)
 
         /**
          * Opens the app on a `rafeeq://` link, which App.tsx routes. The

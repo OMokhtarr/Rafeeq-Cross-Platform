@@ -1,0 +1,89 @@
+/* WIDGETS PAGE
+   The header is the Mushaf type screen's and the rows are Settings'; only the
+   gear and the permission steps are new. */
+
+.wdg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 16px 0;
+}
+
+.wdg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.wdg-gear {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-gold);
+  cursor: pointer;
+}
+
+.wdg-gear:active {
+  background: var(--color-gold-faint);
+}
+
+.wdg-gear:focus-visible {
+  outline: 2px solid var(--color-gold);
+}
+
+/* ── Permission steps ─────────────────────────── */
+.settings-row.wdg-blocked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.settings-row.wdg-blocked:active {
+  background: none;
+}
+
+.wdg-steps-list {
+  margin: 0 0 14px;
+  padding-inline-start: 22px;
+  font-family: var(--font-arabic);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+
+.wdg-steps-list li {
+  margin-bottom: 6px;
+  padding-inline-start: 4px;
+}
+
+.wdg-steps-list li::marker {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+
+.wdg-steps-note {
+  margin: 12px 0 0;
+  font-family: var(--font-arabic);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.wdg-chevron {
+  transition: transform var(--transition-fast);
+}
+
+.wdg-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wdg-chevron {
+    transition: none;
+  }
+}

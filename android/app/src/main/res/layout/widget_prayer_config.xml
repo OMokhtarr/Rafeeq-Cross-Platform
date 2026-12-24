@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The widget's configuration screen: opened by the launcher when the widget is
-  placed, and again from the prayer times page.
+  placed, and again from the app's Widgets page. It serves every widget.
 
   A live preview sits on top, over a checkerboard so transparency is visible
   for what it is rather than reading as "white". Below it, one labelled row per
@@ -35,6 +35,15 @@
              findViewById(R.id.widget_root) return null. The activity reaches
              the preview through widget_root itself. -->
         <include layout="@layout/widget_prayer_times" />
+
+        <!-- Every other widget is previewed as itself: the activity applies
+             the widget's own RemoteViews in here and hides the strip above. -->
+        <FrameLayout
+            android:id="@+id/config_preview_holder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
     </FrameLayout>
 
     <ScrollView
@@ -94,8 +103,9 @@
                 android:id="@+id/config_text_swatches"
                 style="@style/WidgetConfigSwatches" />
 
-            <!-- ── Prayer card colour ───────────────────────────── -->
+            <!-- ── Accent colour (the prayer card, on the strip) ── -->
             <TextView
+                android:id="@+id/config_accent_label"
                 style="@style/WidgetConfigSectionLabel"
                 android:text="@string/widget_config_accent" />
 
@@ -126,8 +136,11 @@
             <!-- ── Time format ───────────────────────────────
                  Global rather than per widget, like the rest of the app's
                  clock: two widgets showing the same timetable in different
-                 clocks would read as a bug. Saved with the rest. -->
-            <LinearLayout style="@style/WidgetConfigRow">
+                 clocks would read as a bug. Saved with the rest. Hidden for a
+                 widget that shows no clock. -->
+            <LinearLayout
+                android:id="@+id/config_time_row"
+                style="@style/WidgetConfigRow">
 
                 <TextView
                     style="@style/WidgetConfigRowLabel"

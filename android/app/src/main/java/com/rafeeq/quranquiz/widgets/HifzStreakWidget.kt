@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.rafeeq.quranquiz.R
 import com.rafeeq.quranquiz.prayer.PrayerConfig
+import com.rafeeq.quranquiz.prayer.PrayerWidgetConfig
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -27,6 +28,9 @@ class HifzStreakWidget : AppWidgetProvider() {
         DailyWidgets.scheduleRoll(ctx)
     }
 
+    /** The launcher reuses widget ids, so a removed widget's look must go with it. */
+    override fun onDeleted(ctx: Context, ids: IntArray) = ids.forEach { PrayerWidgetConfig.clear(ctx, it) }
+
     override fun onEnabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
 
     override fun onDisabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
@@ -42,21 +46,32 @@ class HifzStreakWidget : AppWidgetProvider() {
         }
 
         private fun render(ctx: Context, mgr: AppWidgetManager, widgetId: Int) {
+            mgr.updateAppWidget(widgetId, build(ctx, WidgetLook.of(ctx, widgetId, WidgetKind.HIFZ), widgetId))
+        }
+
+        /** The widget painted with [look]. A null [widgetId] is a preview, which no tap acts on. */
+        internal fun build(ctx: Context, look: WidgetLook, widgetId: Int?): RemoteViews {
             val views = RemoteViews(ctx.packageName, R.layout.widget_hifz_streak)
-            val look = WidgetLook.of(ctx)
             // Strings in the device's language, as the prayer widgets use.
             val res = ctx.resources
             val arabic = PrayerConfig.widgetLocale().language == "ar"
 
             look.paintSurface(views, R.id.hz_root)
-            views.setTextColor(R.id.hz_title, look.gold)
-            views.setTextColor(R.id.hz_count, look.gold)
+            views.setTextColor(R.id.hz_title, look.accent)
+            views.setTextColor(R.id.hz_count, look.accent)
             views.setTextColor(R.id.hz_days, look.subtext)
             views.setTextColor(R.id.hz_status, look.text)
             views.setTextColor(R.id.hz_next, look.subtext)
-            views.setTextColor(R.id.hz_continue, look.gold)
-            views.setInt(R.id.hz_icon, "setColorFilter", look.gold)
-            look.tintPill(views, R.id.hz_continue, look.goldFaint)
+            views.setTextColor(R.id.hz_continue, look.accent)
+            views.setInt(R.id.hz_icon, "setColorFilter", look.accent)
+            look.tintPill(views, R.id.hz_continue, look.accentFaint)
+            // The layout's own sizes.
+            look.textSize(views, R.id.hz_title, 12)
+            look.textSize(views, R.id.hz_count, 28)
+            look.textSize(views, R.id.hz_days, 12)
+            look.textSize(views, R.id.hz_status, 12)
+            look.textSize(views, R.id.hz_next, 11)
+            look.textSize(views, R.id.hz_continue, 12)
 
             val snapshot = HifzWidgetState.load(ctx)
             val today = LocalDate.now(ZoneId.systemDefault())
@@ -76,7 +91,7 @@ class HifzStreakWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.hz_status, statusText)
             if (statusIcon != null) {
                 views.setImageViewResource(R.id.hz_status_icon, statusIcon)
-                views.setInt(R.id.hz_status_icon, "setColorFilter", look.gold)
+                views.setInt(R.id.hz_status_icon, "setColorFilter", look.accent)
                 views.setViewVisibility(R.id.hz_status_icon, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.hz_status_icon, View.GONE)
@@ -101,6 +116,7 @@ class HifzStreakWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.hz_continue, res.getString(R.string.hifz_widget_open_mushaf))
             }
 
+            if (widgetId == null) return views
             views.setOnClickPendingIntent(
                 R.id.hz_root,
                 WidgetLook.openLink(ctx, "rafeeq://hifz", widgetId),
@@ -113,7 +129,7 @@ class HifzStreakWidget : AppWidgetProvider() {
                     widgetId + CONTINUE_CODE_OFFSET,
                 ),
             )
-            mgr.updateAppWidget(widgetId, views)
+            return views
         }
 
         private fun nextLabel(res: android.content.res.Resources, from: Int, to: Int, arabic: Boolean): String {

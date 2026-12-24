@@ -57,8 +57,8 @@
   color: var(--color-text-primary);
 }
 
-/* Says what the destination currently holds — the active method, whether a
-   widget is placed — so the menu answers the common question without
+/* Says what the destination currently holds — the active method, how many
+   alarms are on — so the menu answers the common question without
    needing to be opened. */
 .pms-option-value {
   display: block;

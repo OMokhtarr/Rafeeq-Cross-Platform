@@ -10,7 +10,8 @@
   configure is deliberately unset. The launcher would otherwise open the
   appearance screen the moment the widget is dropped, and a first-run colour
   picker in front of someone who just wanted the times is the wrong order.
-  The screen is still reachable from the app and from a long-press.
+  The screen is still reachable from the app, and from a long press on
+  Android 12+ (see xml-v31).
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="180dp"

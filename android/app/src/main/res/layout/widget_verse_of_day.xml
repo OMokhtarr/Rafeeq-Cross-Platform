@@ -58,20 +58,28 @@
             android:maxLines="1" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/vd_text"
+    <!-- VerseOfDayWidget swaps in the widget_verse_text_* view for the size the
+         user chose. This one is the default, and the picker's preview. -->
+    <FrameLayout
+        android:id="@+id/vd_slot"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:textDirection="rtl"
-        android:text="@string/verse_widget_preview_text"
-        android:textColor="#E8E8E8"
-        android:lineSpacingMultiplier="1.2"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="11sp"
-        android:autoSizeMaxTextSize="24sp"
-        android:autoSizeStepGranularity="1sp" />
+        android:layout_marginTop="6dp">
+
+        <TextView
+            android:id="@+id/vd_text"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textDirection="rtl"
+            android:text="@string/verse_widget_preview_text"
+            android:textColor="#E8E8E8"
+            android:lineSpacingMultiplier="1.2"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="24sp"
+            android:autoSizeStepGranularity="1sp" />
+    </FrameLayout>
 
 </LinearLayout>

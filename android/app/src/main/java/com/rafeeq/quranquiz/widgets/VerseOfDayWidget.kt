@@ -9,6 +9,7 @@ import android.widget.RemoteViews
 import com.rafeeq.quranquiz.R
 import com.rafeeq.quranquiz.auto.RafeeqContentDefaults
 import com.rafeeq.quranquiz.prayer.PrayerConfig
+import com.rafeeq.quranquiz.prayer.PrayerWidgetConfig
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -34,6 +35,9 @@ class VerseOfDayWidget : AppWidgetProvider() {
         DailyWidgets.scheduleRoll(ctx)
     }
 
+    /** The launcher reuses widget ids, so a removed widget's look must go with it. */
+    override fun onDeleted(ctx: Context, ids: IntArray) = ids.forEach { PrayerWidgetConfig.clear(ctx, it) }
+
     override fun onEnabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
 
     override fun onDisabled(ctx: Context) = DailyWidgets.scheduleRoll(ctx)
@@ -55,35 +59,59 @@ class VerseOfDayWidget : AppWidgetProvider() {
         }
 
         private fun render(ctx: Context, mgr: AppWidgetManager, widgetId: Int) {
+            mgr.updateAppWidget(widgetId, build(ctx, WidgetLook.of(ctx, widgetId, WidgetKind.VERSE), widgetId))
+        }
+
+        /** The widget painted with [look]. A null [widgetId] is a preview, which no tap acts on. */
+        internal fun build(ctx: Context, look: WidgetLook, widgetId: Int?): RemoteViews {
             val views = RemoteViews(ctx.packageName, R.layout.widget_verse_of_day)
-            val look = WidgetLook.of(ctx)
             look.paintSurface(views, R.id.vd_root)
-            views.setInt(R.id.vd_icon, "setColorFilter", look.gold)
-            views.setTextColor(R.id.vd_title, look.gold)
+            views.setInt(R.id.vd_icon, "setColorFilter", look.accent)
+            views.setTextColor(R.id.vd_title, look.accent)
             views.setTextColor(R.id.vd_ref, look.subtext)
+
+            // The verse autosizes and RemoteViews cannot change an autosizing
+            // view's limits, so each size offered is a layout of its own,
+            // swapped into the slot. Cleared first: the launcher reapplies
+            // updates onto the views already there.
+            views.removeAllViews(R.id.vd_slot)
+            views.addView(R.id.vd_slot, RemoteViews(ctx.packageName, verseLayout(look)))
             views.setTextColor(R.id.vd_text, look.text)
 
             val verse = pick(verses(ctx), DailyWidgets.fajrDay(ctx))
             if (verse == null) {
                 // Only if the asset is missing or broken: keep the sample text
                 // rather than a blank card, and open the Mushaf on a tap.
-                views.setOnClickPendingIntent(
-                    R.id.vd_root,
-                    WidgetLook.openLink(ctx, "rafeeq://page", widgetId),
-                )
-                mgr.updateAppWidget(widgetId, views)
-                return
+                if (widgetId != null) {
+                    views.setOnClickPendingIntent(
+                        R.id.vd_root,
+                        WidgetLook.openLink(ctx, "rafeeq://page", widgetId),
+                    )
+                }
+                return views
             }
 
             val arabic = PrayerConfig.widgetLocale().language == "ar"
             views.setTextViewText(R.id.vd_text, verse.text)
             views.setTextViewText(R.id.vd_ref, referenceLabel(verse, arabic))
-            views.setOnClickPendingIntent(
-                R.id.vd_root,
-                WidgetLook.openLink(ctx, "rafeeq://verse/${verse.surah}:${verse.from}", widgetId),
-            )
-            mgr.updateAppWidget(widgetId, views)
+            if (widgetId != null) {
+                views.setOnClickPendingIntent(
+                    R.id.vd_root,
+                    WidgetLook.openLink(ctx, "rafeeq://verse/${verse.surah}:${verse.from}", widgetId),
+                )
+            }
+            return views
         }
+
+        /** The verse view whose largest size is the one chosen. Long verses still shrink below it. */
+        private fun verseLayout(look: WidgetLook): Int =
+            when (WidgetKind.VERSE.fonts.default + look.fontDelta) {
+                16 -> R.layout.widget_verse_text_16
+                20 -> R.layout.widget_verse_text_20
+                28 -> R.layout.widget_verse_text_28
+                32 -> R.layout.widget_verse_text_32
+                else -> R.layout.widget_verse_text_24
+            }
 
         /** The verse shown on [day]. Null only for an empty list. Pure, for tests. */
         internal fun pick(verses: List<Verse>, day: LocalDate): Verse? {

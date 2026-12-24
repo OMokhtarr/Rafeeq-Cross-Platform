@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ copy of xml/widget_timetable_vertical_info.xml: the same widget, plus its
+  settings screen on a long press. It stays out of the base file because older
+  versions ignore configuration_optional and would open the screen every time
+  the widget is placed. WidgetInfoParityTest keeps the two alike.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_timetable_vertical"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_timetable_vertical_preview"
+    android:description="@string/prayer_widget_desc_vertical"
+    android:updatePeriodMillis="1800000"
+    android:configure="com.rafeeq.quranquiz.prayer.PrayerWidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />
