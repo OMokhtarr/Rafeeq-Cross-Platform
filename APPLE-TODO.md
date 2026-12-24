@@ -103,7 +103,7 @@ All of this is written and merged. The app opens and works on an iPhone
 | Home-screen widgets | Swift (`ios/App/RafeeqWidgets`, `ios/App/RafeeqCore`) over the App Group; same content and colours as Android. Ticking a prayer on the widget needs iOS 17+. No appearance screen and no prayer arrows | All five, day and night, a tick reaching the tracker, the times staying right for a day with the app closed |
 | App icon shortcuts | `UIApplicationShortcutItems`, opened by `SceneDelegate.swift` | Each one with the app closed and open, the Arabic names |
 | Recitation player | AVPlayer (`Recitation.swift`, `RecitationPlayer.swift`; rules in `RafeeqCore/RecitationSession.swift`). The page decides while on screen; locked or in the background the native side carries on and hands the session back on return | Lock-screen buttons and scrubbing, a long surah locked, verse repeat / range repeat / pause between verses while locked, returning mid-surah, a phone call, unplugging headphones, speed, a downloaded surah with the network off |
-| Prayer times and Qibla | JS engine `prayer-engine.ts` (`adhan` npm, same rules as adhan-java) over `prayer-local.ts`; compass via `webkitCompassHeading` behind a "Turn on compass" button | Location prompt, times against a local timetable, the compass (the onboarding compass step shows before access is granted) |
+| Prayer times and Qibla | JS engine `prayer-engine.ts` (`adhan` npm, same rules as adhan-java) over `prayer-local.ts`; compass via `webkitCompassHeading` behind a "Turn on compass" button | Location prompt, times against a local timetable, the compass: the Kaaba keeps up as you turn and settles in under half a second (the onboarding compass step shows before access is granted) |
 | Place name | Apple's CLGeocoder through `@capgo/nativegeocoder` (MPL-2.0: credit it if a licences screen is ever added) | English and Arabic names, kept within 5 km |
 | In-app update prompt | None: the App Store updates the app | It never shows |
 | Landscape viewer (`useViewerRotation.ts`) | Rotates to a full-width page | It rotates, or lock it to portrait |
@@ -122,6 +122,10 @@ Checks that apply everywhere:
       (`docs/webview-compat-audit.md`) behave on the oldest supported iOS.
 - [ ] **Safe areas**: notch / Dynamic Island / home indicator against the
       fixed `BottomNavBar` and the mushaf.
+- [ ] **Quiz keyboard** (Complete the Ayah and Mutashabihat): the keyboard
+      stays closed when a question appears. Tap the answer box: the progress
+      bar and buttons stay on screen, on a long verse too, and the box sits
+      just above the keyboard. Submitting closes the keyboard and shows Next.
 - [ ] **Tajweed colours**: QF's V4 "colrv1" fonts are COLR **version 0** +
       CPAL, which Safari draws, except 17.0–17.1 (WebKit bug 262223, fixed in
       17.2). Every glyph also has a plain outline, so where colour fails the
