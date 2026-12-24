@@ -15,8 +15,6 @@ In this order:
 
 **Can be done at any time:**
 
-- [ ] Decide the **App Privacy** answer for the place-name lookup, then fill
-      `NSPrivacyCollectedDataTypes` in `PrivacyInfo.xcprivacy` (§6).
 - [ ] Optional: run the web build in Playwright's WebKit (it runs on Windows)
       at iPhone size to catch layout, font and tajweed-colour problems before
       spending Codemagic minutes. Not a stand-in for the device checks:
@@ -162,13 +160,17 @@ Checks that apply everywhere:
       `REACT_APP_GOOGLE_WEB_CLIENT_ID`, `REACT_APP_GOOGLE_IOS_CLIENT_ID` and
       `REACT_APP_PRO_GATE` (unused now, safe to delete). Update it whenever
       `.env.production` changes.
-- [ ] **App Privacy** answers in App Store Connect (mirror Play's Data
-      safety: name, email, user id, user content for sync).
-      Recite audio stays on the phone, so it is not declared. Decide how to answer for the
-      place-name lookup: coordinates go to Apple's geocoder (an OS service)
-      when a location is set, never to Rafeeq's servers. Once decided, list the
-      same data types under `NSPrivacyCollectedDataTypes` in
-      `ios/App/App/PrivacyInfo.xcprivacy` (empty for now).
+- [ ] **App Privacy** answers in App Store Connect. Give the same answers as
+      `NSPrivacyCollectedDataTypes` in `ios/App/App/PrivacyInfo.xcprivacy`, and
+      change both together. Every type is for **App Functionality** only, and
+      none is used for tracking:
+  - Linked to the user: Name, Email Address, User ID, Other User Content
+    (notes), Sensitive Info (synced prayers and fasts), Search History (synced
+    recent searches), Product Interaction (synced quiz, Hifz and reading
+    activity).
+  - Not linked: Coarse Location. Rounded coordinates go to Apple's geocoder for
+    the town name, never to Rafeeq's servers.
+  - Not declared: recite audio, which stays on the phone.
 - [ ] **Store listing**: paste the copy, review notes and age-rating answers
       from `APP-STORE-LISTING.md` into App Store Connect, and the reviewer
       account's sign-in into App Review Information.

@@ -309,8 +309,13 @@ function pickPlaceName(address: Address | undefined): string | null {
   return name?.trim() ?? null;
 }
 
+/** Two decimals, about 1 km: enough to name a town. */
+const coarse = (degrees: number) => Math.round(degrees * 100) / 100;
+
 /**
- * One reverse lookup through Apple's geocoder. A failure is null: offline is
+ * One reverse lookup through Apple's geocoder. It gets rounded coordinates:
+ * the App Store privacy answers declare approximate location only, which
+ * Apple defines as fewer than three decimal places. A failure is null: offline is
  * a normal outcome, and the page then shows its own title. The plugin is
  * loaded here, on first use, because only iOS ever needs it.
  */
@@ -318,8 +323,8 @@ async function lookUpPlaceName(lat: number, lng: number, locale: string): Promis
   try {
     const { NativeGeocoder } = await import("@capgo/nativegeocoder");
     const { addresses } = await NativeGeocoder.reverseGeocode({
-      latitude: lat,
-      longitude: lng,
+      latitude: coarse(lat),
+      longitude: coarse(lng),
       defaultLocale: locale,
       maxResults: 1,
     });
