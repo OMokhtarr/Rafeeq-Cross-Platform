@@ -151,6 +151,17 @@
   }
 }
 
+/* What a scrolling page keeps free at its end: the tab bar plus a little air. */
+:root {
+  --page-bottom-space: calc(var(--bottom-nav-height) + var(--space-2));
+}
+
+/* The keyboard covers the tab bar and the home indicator (useKeyboardFit). */
+:root[data-keyboard-open] {
+  --bottom-nav-height: 0px;
+  --safe-inset-bottom: 0px;
+}
+
 /* ─────────────────────────────────────────────────────
    NIGHT THEME (default — pure black)
    Per design system chat — user pivoted to pure black night,

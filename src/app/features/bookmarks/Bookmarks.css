@@ -102,7 +102,7 @@ ion-content::part(scroll) {
 .bm-body {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-4) 16px calc(var(--bottom-nav-height) + var(--space-6));
+  padding: var(--space-4) 16px var(--page-bottom-space);
   display: flex;
   flex-direction: column;
   gap: 14px;

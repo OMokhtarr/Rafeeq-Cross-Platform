@@ -451,7 +451,7 @@ const AkmelAlAyah: React.FC = () => {
   return (
     <IonPage>
       <IonContent>
-        <div className="aa-test-page-wrapper" ref={answerInput.pageRef}>
+        <div className="aa-test-page-wrapper">
           <div className="aa-container">
             {/* Header – becomes minimal when immersive */}
             <div
@@ -646,7 +646,6 @@ const AkmelAlAyah: React.FC = () => {
                             e.key === "Enter" && !answered && handleSubmit()
                           }
                           onFocus={answerInput.onFocus}
-                          onBlur={answerInput.onBlur}
                           readOnly={answered}
                           placeholder={tt.inputPlaceholder}
                           className={`aa-input ${answered ? "answered" : ""}`}

@@ -17,7 +17,9 @@ import {
 } from "../../../core/services/data/metadata.service";
 import { usePageTour } from "../../onboarding/usePageTour";
 import { tourAttr } from "../../onboarding/tourCatalog";
-import { ensureSurahNamesFont } from "../../../core/services/api/font.loader";
+import SurahCalligraphy, {
+  useSurahNamesFontReady,
+} from "../../../shared/components/surah-calligraphy/SurahCalligraphy";
 import { loadPickerTab, savePickerTab, type PickerTab } from "../lastPickerTab";
 import "./SurahJuzSelection.css";
 
@@ -31,26 +33,6 @@ interface RubItem {
   startAya: number;
 }
 
-/**
- * A surah's name in the mushaf's calligraphy: the font turns the three-digit
- * surah number into the name. Render only once the font is ready, or the
- * digits show.
- */
-const SurahCalligraphy: React.FC<{ sura: number; className?: string }> = ({
-  sura,
-  className = "",
-}) => (
-  <span
-    className={`sjs-name-calligraphy ${className}`.trim()}
-    role="img"
-    aria-label={getSurahNameArabic(sura)}
-    lang="ar"
-    translate="no"
-  >
-    {String(sura).padStart(3, "0")}
-  </span>
-);
-
 const SurahJuzSelection: React.FC = () => {
   usePageTour(["surahJuz"]);
   const history = useHistory();
@@ -63,18 +45,7 @@ const SurahJuzSelection: React.FC = () => {
     setTab(next);
     savePickerTab(next);
   };
-  // Until the calligraphic font is usable the names show as plain text: its
-  // glyphs are picked by typing digits, which would otherwise be visible.
-  const [nameFontReady, setNameFontReady] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    ensureSurahNamesFont().then((loaded) => {
-      if (!cancelled) setNameFontReady(loaded);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const nameFontReady = useSurahNamesFontReady();
   const [pendingJuzNum, setPendingJuzNum] = useState<number | null>(null);
   const [pendingSurahNum, setPendingSurahNum] = useState<number | null>(null);
 
@@ -270,7 +241,7 @@ const SurahJuzSelection: React.FC = () => {
   const arabicVerseLabel = (sura: number, aya: number) => (
     <span className="sjs-verse-ref">
       {nameFontReady ? (
-        <SurahCalligraphy sura={sura} className="sjs-name-calligraphy--inline" />
+        <SurahCalligraphy sura={sura} className="sjs-name-calligraphy sjs-name-calligraphy--inline" />
       ) : (
         getSurahNameArabic(sura)
       )}
@@ -297,7 +268,7 @@ const SurahJuzSelection: React.FC = () => {
     ) : (
       <>
         {nameFontReady && (
-          <SurahCalligraphy sura={sura} className="sjs-name-calligraphy--rub" />
+          <SurahCalligraphy sura={sura} className="sjs-name-calligraphy sjs-name-calligraphy--rub" />
         )}
         <span className="sjs-rub-verse-en">
           {`${getSurahNameEnglish(sura)} : ${aya}`}
@@ -399,7 +370,7 @@ const SurahJuzSelection: React.FC = () => {
                       </span>
                       <span className="sjs-row-main">
                         {nameFontReady ? (
-                          <SurahCalligraphy sura={s.num} />
+                          <SurahCalligraphy sura={s.num} className="sjs-name-calligraphy" />
                         ) : (
                           <span className="sjs-name-ar" lang="ar">
                             {s.ar}

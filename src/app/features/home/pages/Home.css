@@ -58,7 +58,7 @@ ion-content::part(scroll) {
 /* ── Top wordmark — small, faint, anchored to top of stage ── */
 .home-wordmark {
   position: absolute;
-  top: max(2rem, var(--safe-inset-top));
+  top: 2rem;
   left: 0;
   right: 0;
   display: flex;

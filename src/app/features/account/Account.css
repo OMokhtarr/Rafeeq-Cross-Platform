@@ -21,9 +21,8 @@ ion-content::part(scroll) {
 }
 
 /* ── Body — IonContent handles the scroll, so this just stacks cards ── */
-/* No page header here, so the body clears the status bar itself. */
 .account-body {
-  padding: max(16px, var(--safe-inset-top)) 16px 0;
+  padding: 16px 16px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -445,7 +444,7 @@ ion-content::part(scroll) {
 
 /* ── Bottom spacer ── */
 .ac-bottom-spacer {
-  height: calc(var(--bottom-nav-height) + var(--space-6));
+  height: var(--page-bottom-space);
   flex-shrink: 0;
 }
 

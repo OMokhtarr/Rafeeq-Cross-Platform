@@ -37,7 +37,7 @@ ion-content::part(scroll) {
   flex-direction: column;
   /* The fixed nav bar overlays the bottom of IonContent, so the scroll
      region must reserve its height or the last rows sit underneath it. */
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -47,9 +47,8 @@ ion-content::part(scroll) {
   margin: 18px 16px 0;
 }
 
-/* No page header here, so the first section clears the status bar itself. */
 .settings-section:first-child {
-  margin-top: max(18px, var(--safe-inset-top));
+  margin-top: 18px;
 }
 
 .settings-section-title {

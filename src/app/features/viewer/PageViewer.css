@@ -668,6 +668,14 @@
   min-width: 0;
 }
 
+/* The same calligraphy as the page's own banner. */
+.pill-surah-calligraphy {
+  font-size: 1.45rem;
+  line-height: 1;
+  color: inherit;
+  flex-shrink: 0;
+}
+
 .pill-surah-en {
   font-family: var(--font-latin, sans-serif);
   font-size: 0.68rem;
@@ -723,6 +731,37 @@
     min-width: 158px;
     margin: 0 6px;
     padding-inline: 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The reveal arrows take the search button's place: there is no room for
+     both on a phone, and it used to hang half off the screen. */
+  .top-toolbar--revealing .search-button {
+    display: none;
+  }
+}
+
+/* Too narrow for page, juz and hizb beside every button: the hizb gives way
+   (the strip at the top of the page still shows it). */
+@media (max-width: 380px) {
+  .top-toolbar--revealing .toolbar-center-pill {
+    min-width: 124px;
+  }
+  .top-toolbar--revealing .pill-meta > :nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .toolbar-center-pill {
+    min-width: 112px;
+  }
+  .pill-meta > :nth-child(n + 4) {
+    display: none;
+  }
+  .top-toolbar--revealing .bookmark-button {
+    display: none;
   }
 }
 

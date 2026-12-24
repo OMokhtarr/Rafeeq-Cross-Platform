@@ -22,13 +22,12 @@ ion-content::part(scroll) {
 }
 
 /* ── Content container ── */
-/* No page header here, so the cards clear the status bar themselves. */
 .ql-container {
   display: flex;
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  padding: max(var(--space-4), var(--safe-inset-top))
+  padding: var(--space-4)
     16px 0;
   box-sizing: border-box;
 }
@@ -132,6 +131,6 @@ ion-content::part(scroll) {
 
 /* ── Bottom spacer ── */
 .ql-bottom-spacer {
-  height: calc(var(--bottom-nav-height) + var(--space-6));
+  height: var(--page-bottom-space);
   flex-shrink: 0;
 }

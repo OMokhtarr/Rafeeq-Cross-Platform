@@ -24,7 +24,7 @@
   overflow-y: auto;
   box-sizing: border-box;
   /* The fixed nav bar overlays the bottom of IonContent. */
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
 }
 
 /* ── Header ───────────────────────────────────── */
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: max(12px, var(--safe-inset-top)) 16px 4px;
+  padding: 12px 16px 4px;
 }
 
 .mts-back {

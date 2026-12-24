@@ -124,6 +124,12 @@ Checks that apply everywhere:
       stays closed when a question appears. Tap the answer box: the progress
       bar and buttons stay on screen, on a long verse too, and the box sits
       just above the keyboard. Submitting closes the keyboard and shows Next.
+- [ ] **Keyboard everywhere** (Search, quizzes, Hifz, a verse note): the page
+      does not slide up, the tab bar is hidden while typing and comes back
+      when the keyboard closes. Check on Android too.
+- [ ] **Page gaps**: no page leaves a double gap under the status bar or a
+      band above the tab bar (Prayer Times, Settings, Worship Tracker, Search,
+      surah list), and tracker cards do not scroll under the clock.
 - [ ] **Tajweed colours**: QF's V4 "colrv1" fonts are COLR **version 0** +
       CPAL, which Safari draws, except 17.0–17.1 (WebKit bug 262223, fixed in
       17.2). Every glyph also has a plain outline, so where colour fails the

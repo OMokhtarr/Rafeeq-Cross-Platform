@@ -335,12 +335,9 @@ ion-content::part(scroll) {
   margin-bottom: 7px;
   overflow: hidden;
 }
-/* iOS keyboard open (useQuizAnswerInput): the card scrolls down to the answer
+/* Keyboard open (useKeyboardFit): the card scrolls down to the answer
    box, so the buttons stay pinned above it. The shadow covers the card's own
    5px top padding, where the verse would show through. */
-[data-keyboard-open].aa-test-page-wrapper {
-  position: relative;
-}
 [data-keyboard-open] .aa-actions {
   position: sticky;
   top: 0;

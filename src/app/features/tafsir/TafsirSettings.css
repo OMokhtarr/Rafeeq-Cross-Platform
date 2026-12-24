@@ -103,7 +103,7 @@ ion-content::part(scroll) {
 .tfs-content {
   width: 100%;
   flex: 1;
-  padding-bottom: calc(var(--bottom-nav-height) + var(--space-6));
+  padding-bottom: var(--page-bottom-space);
   box-sizing: border-box;
 }
 

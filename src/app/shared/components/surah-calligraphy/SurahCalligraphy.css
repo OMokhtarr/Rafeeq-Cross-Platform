@@ -1,0 +1,12 @@
+/* Surah name in the mushaf's own calligraphy. The text is the three-digit
+   surah number; the font's ligatures turn it into the name (@font-face is in
+   MushafPage.css). */
+.surah-calligraphy {
+  font-family: "SurahNames";
+  font-weight: 400;
+  font-variant-ligatures: common-ligatures;
+  font-feature-settings: "liga" 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}

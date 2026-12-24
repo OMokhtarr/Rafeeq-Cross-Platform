@@ -12,6 +12,7 @@ import { Capacitor } from "@capacitor/core";
 import { IonPage, IonContent, useIonViewWillEnter } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useTheme } from "../../core/context/ThemeContext";
+import { useAppInfo, versionLabel } from "../../core/hooks/useAppInfo";
 import { useLang } from "../../core/context/LanguageContext";
 import { useSyncRefresh } from "../../core/hooks/useSyncRefresh";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
@@ -384,6 +385,7 @@ const Settings: React.FC = () => {
   const history = useHistory();
   const { isNight, setTheme } = useTheme();
   const { lang, setLang, t, isRTL } = useLang();
+  const appInfo = useAppInfo();
   const [s, setS] = useState<AppSettings>(loadSettings);
   const [saved, setSaved] = useState(false);
   const [tajweedInfoOpen, setTajweedInfoOpen] = useState(false);
@@ -1124,7 +1126,11 @@ const Settings: React.FC = () => {
               <p>
                 <strong>{t.appName}</strong>
               </p>
-              <p>{ts.version}</p>
+              {appInfo && (
+                <p>
+                  {ts.version} <bdi dir="ltr">{versionLabel(appInfo)}</bdi>
+                </p>
+              )}
             </div>
           </div>
         </div>
