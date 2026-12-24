@@ -82,13 +82,13 @@ interface RafeeqPrayerPlugin extends PrayerAlarmPlugin {
   requestExactAlarm(): Promise<{ granted: boolean }>;
   getVisibleTimes(): Promise<{ times: string[] }>;
   setVisibleTimes(options: { times: string[] }): Promise<void>;
-  getWidgetInfo(options?: { kind?: WidgetKind }): Promise<{ supported: boolean; placed: number }>;
+  getWidgetInfo(options?: { kind?: WidgetKind }): Promise<WidgetInfo>;
   requestPinWidget(options?: {
     kind?: WidgetKind;
   }): Promise<{ requested: boolean; alreadyPlaced: boolean }>;
   openAppSettings(): Promise<{ opened: boolean }>;
   openHomeScreen(): Promise<{ opened: boolean }>;
-  openWidgetSettings(): Promise<{ opened: boolean }>;
+  openWidgetSettings(options?: { kind?: WidgetKind }): Promise<{ opened: boolean }>;
   getPlace(): Promise<{ name: string | null }>;
   /** Fired when a place name resolves after setLocation has returned. */
   addListener(
@@ -671,7 +671,21 @@ export async function setVisibleTimes(times: PrayerKey[]): Promise<void> {
  * the daily widgets (verse of the day, Hifz streak, morning/evening azkar,
  * worship tracker). Matches RafeeqPrayerPlugin.widgetProvider.
  */
-export type WidgetKind = "prayer" | "verse" | "hifz" | "azkar" | "tracker";
+export type WidgetKind =
+  | "prayer"
+  | "prayerList"
+  | "prayerWide"
+  | "verse"
+  | "hifz"
+  | "azkar"
+  | "tracker";
+
+export interface WidgetInfo {
+  supported: boolean;
+  placed: number;
+  /** The phone's maker, lowercase. Absent off-device. */
+  maker?: string;
+}
 
 /**
  * Whether a home-screen widget can be offered from inside the app, and how
@@ -682,10 +696,7 @@ export type WidgetKind = "prayer" | "verse" | "hifz" | "azkar" | "tracker";
  * answer off-device too — a browser has no home screen — and the page renders
  * that by omitting its button rather than showing a dead control.
  */
-export async function getWidgetInfo(kind: WidgetKind = "prayer"): Promise<{
-  supported: boolean;
-  placed: number;
-}> {
+export async function getWidgetInfo(kind: WidgetKind = "prayer"): Promise<WidgetInfo> {
   if (!isNative) return { supported: false, placed: 0 };
 
   try {
@@ -774,12 +785,12 @@ export async function openHomeScreen(): Promise<boolean> {
   }
 }
 
-/** Open the placed widget's appearance settings. False when none is placed. */
-export async function openWidgetSettings(): Promise<boolean> {
+/** Open a placed widget's appearance settings. False when none is placed. */
+export async function openWidgetSettings(kind: WidgetKind = "prayer"): Promise<boolean> {
   if (!isNative) return false;
 
   try {
-    const { opened } = await RafeeqPrayer.openWidgetSettings();
+    const { opened } = await RafeeqPrayer.openWidgetSettings({ kind });
     return opened;
   } catch {
     return false;

@@ -142,32 +142,9 @@ export interface AppStrings {
     locationUpdatedTo: (place: string) => string;
     locationServicesOff: string;
     locationServicesOffDesc: string;
-    /** Button that asks the launcher to pin the home-screen widget. */
-    addWidget: string;
-    /** Shown beneath it once at least one copy is already on the home screen. */
-    widgetAdded: string;
-    /**
-     * Shown when the launcher refused the request without prompting — MIUI
-     * and some other skins gate widget pinning behind a per-app permission
-     * the app cannot request, so the user has to grant it or place the
-     * widget by hand.
-     */
-    widgetBlocked: string;
-    /** Opens the app's system settings page, where that permission lives. */
-    widgetOpenSettings: string;
-    /** Button shown in place of "add" once the widget is on the home screen. */
-    widgetShowOnHome: string;
-    /** Opens the placed widget's appearance settings. */
-    widgetAppearance: string;
     /** The ⋮ menu that gathers the page's settings destinations. */
     menuTitle: string;
     menuLabel: string;
-    /** Widget destination: its menu row, and the sheet it opens. */
-    widgetSettings: string;
-    widgetSettingsDesc: string;
-    /** Summary under the widget menu row, standing in for a value. */
-    widgetPlacedStatus: string;
-    widgetNotPlacedStatus: string;
     /** Calculation destination: method and madhab together. */
     calculationTitle: string;
     calculationDesc: string;
@@ -611,24 +588,36 @@ export interface AppStrings {
     attributionTajweedFormer: string;
     attributionTajweedFormerDesc: string;
     sectionSync: string;
-    /** The home-screen widgets: buttons that add them on Android, how to add one on iPhone. */
-    sectionWidgets: string;
-    widgetHowTo: string;
-    widgetHowToDesc: string;
-    widgetPrayer: string;
-    widgetPrayerDesc: string;
-    widgetVerse: string;
-    widgetVerseDesc: string;
-    widgetHifz: string;
-    widgetHifzDesc: string;
-    widgetAzkar: string;
-    widgetAzkarDesc: string;
-    widgetTracker: string;
-    widgetTrackerDesc: string;
-    /** Asks the launcher to add the widget. */
-    widgetAdd: string;
-    /** Shown instead once it is placed: leaves the app for the home screen. */
-    widgetShow: string;
+    /** The Widgets page, and the Settings row that opens it. */
+    widgets: {
+      title: string;
+      rowDesc: string;
+      rowDescIos: string;
+      back: string;
+      kinds: Record<
+        "verse" | "hifz" | "tracker" | "azkar" | "prayer" | "prayerList" | "prayerWide",
+        { label: string; desc: string }
+      >;
+      /** Asks the launcher to add the widget. */
+      add: string;
+      /** Shown instead once it is placed: leaves the app for the home screen. */
+      show: string;
+      placed: string;
+      /** The gear's name for screen readers, followed by the widget's. */
+      customise: string;
+      /** Adding one by hand: iPhone, and launchers that take no requests. */
+      howTo: string;
+      howToDesc: string;
+      /** The launcher refused; the steps below it say how to allow it. */
+      blocked: string;
+      helpTitle: string;
+      helpDesc: string;
+      /** The path to the permission. Menu names differ between makers. */
+      steps: string[];
+      stepsXiaomi: string[];
+      openAppSettings: string;
+      stepsFallback: string;
+    };
     syncLastSynced: string;
     syncNever: string;
     syncNow: string;
@@ -1061,19 +1050,8 @@ const ar: AppStrings = {
     locationUpdatedTo: (place) => `تم تحديث الموقع: ${place}`,
     locationServicesOff: "خدمات الموقع متوقفة",
     locationServicesOffDesc: "شغّل خدمات الموقع في إعدادات الجهاز ثم حاول مرة أخرى.",
-    addWidget: "إضافة الأداة إلى الشاشة الرئيسية",
-    widgetAdded: "الأداة مضافة بالفعل",
-    widgetBlocked:
-      "تعذّرت إضافة الأداة عبر المشغّل. تأكد من السماح بـ«اختصارات الشاشة الرئيسية» في إعدادات التطبيق، أو أضف الأداة بالضغط المطوّل على الشاشة الرئيسية.",
-    widgetOpenSettings: "فتح إعدادات التطبيق",
-    widgetShowOnHome: "عرض الأداة على الشاشة الرئيسية",
-    widgetAppearance: "مظهر الأداة",
     menuTitle: "الخيارات",
     menuLabel: "خيارات مواقيت الصلاة",
-    widgetSettings: "إعدادات الأداة",
-    widgetSettingsDesc: "أداة المواقيت على الشاشة الرئيسية",
-    widgetPlacedStatus: "مضافة إلى الشاشة الرئيسية",
-    widgetNotPlacedStatus: "غير مضافة بعد",
     calculationTitle: "طريقة الحساب والمذهب",
     calculationDesc: "تؤثر على المواقيت المعروضة",
     methodHint:
@@ -1513,22 +1491,46 @@ const ar: AppStrings = {
     attributionTajweedFormer: "Quran Lab TajweedFormer",
     attributionTajweedFormerDesc: "قد تخطئ الملاحظات",
     sectionSync: "المحتوى دون اتصال",
-    sectionWidgets: "أدوات الشاشة الرئيسية",
-    widgetHowTo: "أضف أداة من رفيق",
-    widgetHowToDesc:
-      "اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اختر إضافة أداة وابحث عن رفيق (Rafeeq). ستجد مواقيت الصلاة وآية اليوم وسلسلة المواظبة ومتابعة العبادات والأذكار.",
-    widgetPrayer: "مواقيت الصلاة",
-    widgetPrayerDesc: "الصلاة القادمة مع العدّ التنازلي",
-    widgetVerse: "آية اليوم",
-    widgetVerseDesc: "آية للتدبّر، تتجدّد كل يوم عند الفجر",
-    widgetHifz: "سلسلة المواظبة",
-    widgetHifzDesc: "سلسلتك، ومراجعة اليوم، ومتابعة القراءة",
-    widgetAzkar: "أذكار الصباح والمساء",
-    widgetAzkarDesc: "أذكار الصباح من الفجر، وأذكار المساء من العصر",
-    widgetTracker: "متابعة العبادات",
-    widgetTrackerDesc: "سجّل صلوات اليوم من الشاشة الرئيسية",
-    widgetAdd: "إضافة",
-    widgetShow: "عرض",
+    widgets: {
+      title: "أدوات الشاشة الرئيسية",
+      rowDesc: "أضفها وغيّر ألوانها وحجم خطها",
+      rowDescIos: "كيف تضيفها إلى شاشتك الرئيسية",
+      back: "رجوع",
+      kinds: {
+        verse: { label: "آية اليوم", desc: "آية للتدبّر، تتجدّد كل يوم عند الفجر" },
+        hifz: { label: "سلسلة المواظبة", desc: "سلسلتك، ومراجعة اليوم، ومتابعة القراءة" },
+        tracker: { label: "متابعة العبادات", desc: "سجّل صلوات اليوم من الشاشة الرئيسية" },
+        azkar: { label: "أذكار الصباح والمساء", desc: "أذكار الصباح من الفجر، وأذكار المساء من العصر" },
+        prayer: { label: "مواقيت الصلاة", desc: "الصلاة القادمة مع العدّ التنازلي" },
+        prayerList: { label: "مواقيت الصلاة: قائمة", desc: "كل المواقيت في قائمة رأسية" },
+        prayerWide: { label: "مواقيت الصلاة: عريضة", desc: "كل المواقيت في صف واحد" },
+      },
+      add: "إضافة",
+      show: "عرض",
+      placed: "مضافة إلى الشاشة الرئيسية",
+      customise: "تخصيص المظهر",
+      howTo: "أضف أداة من رفيق",
+      howToDesc:
+        "اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اختر إضافة أداة وابحث عن رفيق (Rafeeq). ستجد مواقيت الصلاة وآية اليوم وسلسلة المواظبة ومتابعة العبادات والأذكار.",
+      blocked: "منع هاتفك إضافة الأداة. اسمح بها أولًا بهذه الخطوات:",
+      helpTitle: "لم تظهر الأداة؟",
+      helpDesc: "بعض الهواتف تطلب إذنًا قبل إضافة الأدوات",
+      steps: [
+        "اضغط «فتح إعدادات رفيق» بالأسفل، أو افتح إعدادات الهاتف ← التطبيقات ← رفيق.",
+        "افتح «الأذونات»، وابحث عن «اختصارات الشاشة الرئيسية». قد تجدها ضمن «أذونات أخرى».",
+        "اختر السماح.",
+        "ارجع إلى هنا واضغط «إضافة» مرة أخرى.",
+      ],
+      stepsXiaomi: [
+        "اضغط «فتح إعدادات رفيق» بالأسفل، أو افتح إعدادات الهاتف ← التطبيقات ← إدارة التطبيقات ← رفيق.",
+        "افتح «أذونات أخرى».",
+        "اضغط «اختصارات الشاشة الرئيسية» واختر السماح دائمًا.",
+        "ارجع إلى هنا واضغط «إضافة» مرة أخرى.",
+      ],
+      openAppSettings: "فتح إعدادات رفيق",
+      stepsFallback:
+        "لا تجد هذا الإذن؟ أضف الأداة بنفسك: اضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات وابحث عن رفيق، واسحب الأداة إلى الشاشة.",
+    },
     syncLastSynced: "آخر مزامنة",
     syncNever: "لم تتم المزامنة بعد",
     syncNow: "مزامنة الآن",
@@ -1975,19 +1977,8 @@ const en: AppStrings = {
     locationUpdatedTo: (place) => `Location updated: ${place}`,
     locationServicesOff: "Location services are off",
     locationServicesOffDesc: "Turn on location in your device settings, then try again.",
-    addWidget: "Add widget to home screen",
-    widgetAdded: "Widget already added",
-    widgetBlocked:
-      "Your launcher would not add the widget. Check that “Home screen shortcuts” is allowed in app settings, or add the widget by long-pressing the home screen.",
-    widgetOpenSettings: "Open app settings",
-    widgetShowOnHome: "Show widget on home screen",
-    widgetAppearance: "Widget appearance",
     menuTitle: "Options",
     menuLabel: "Prayer times options",
-    widgetSettings: "Widget settings",
-    widgetSettingsDesc: "The prayer times widget on your home screen",
-    widgetPlacedStatus: "On your home screen",
-    widgetNotPlacedStatus: "Not added yet",
     calculationTitle: "Calculation and madhab",
     calculationDesc: "Changes the times shown",
     methodHint:
@@ -2421,22 +2412,46 @@ const en: AppStrings = {
     attributionTilawaDesc: "Offline recitation engine",
     attributionTajweedFormer: "Quran Lab TajweedFormer",
     attributionTajweedFormerDesc: "Feedback can be wrong",
-    sectionWidgets: "Home-screen widgets",
-    widgetHowTo: "Add a Rafeeq widget",
-    widgetHowToDesc:
-      "Touch and hold an empty spot on your Home Screen, choose to add a widget, and search for Rafeeq. There are widgets for prayer times, the verse of the day, your Hifz streak, the worship tracker and azkar.",
-    widgetPrayer: "Prayer times",
-    widgetPrayerDesc: "The next prayer, with a countdown",
-    widgetVerse: "Verse of the day",
-    widgetVerseDesc: "A verse to reflect on, new each day at Fajr",
-    widgetHifz: "Hifz streak",
-    widgetHifzDesc: "Your streak, today's review and where you stopped reading",
-    widgetAzkar: "Morning and evening azkar",
-    widgetAzkarDesc: "Morning azkar from Fajr, evening azkar from Asr",
-    widgetTracker: "Worship tracker",
-    widgetTrackerDesc: "Tick today's prayers from your home screen",
-    widgetAdd: "Add",
-    widgetShow: "Show",
+    widgets: {
+      title: "Widgets",
+      rowDesc: "Add them, and change their colours and text size",
+      rowDescIos: "How to add them to your Home Screen",
+      back: "Back",
+      kinds: {
+        verse: { label: "Verse of the day", desc: "A verse to reflect on, new each day at Fajr" },
+        hifz: { label: "Hifz streak", desc: "Your streak, today's review and where you stopped reading" },
+        tracker: { label: "Worship tracker", desc: "Tick today's prayers from your home screen" },
+        azkar: { label: "Morning and evening azkar", desc: "Morning azkar from Fajr, evening azkar from Asr" },
+        prayer: { label: "Prayer times", desc: "The next prayer, with a countdown" },
+        prayerList: { label: "Prayer times: list", desc: "All times in a vertical list" },
+        prayerWide: { label: "Prayer times: wide", desc: "All times in one row" },
+      },
+      add: "Add",
+      show: "Show",
+      placed: "On your home screen",
+      customise: "Customise",
+      howTo: "Add a Rafeeq widget",
+      howToDesc:
+        "Touch and hold an empty spot on your Home Screen, choose to add a widget, and search for Rafeeq. There are widgets for prayer times, the verse of the day, your Hifz streak, the worship tracker and azkar.",
+      blocked: "Your phone blocked the widget. Allow it first:",
+      helpTitle: "Widget didn't appear?",
+      helpDesc: "Some phones ask for a permission before adding widgets",
+      steps: [
+        "Tap “Open Rafeeq's settings” below, or go to your phone's Settings › Apps › Rafeeq.",
+        "Open Permissions and look for “Home screen shortcuts”. It may be under “Other permissions”.",
+        "Choose Allow.",
+        "Come back here and tap Add again.",
+      ],
+      stepsXiaomi: [
+        "Tap “Open Rafeeq's settings” below, or go to your phone's Settings › Apps › Manage apps › Rafeeq.",
+        "Open “Other permissions”.",
+        "Tap “Home screen shortcuts” and choose Always allow.",
+        "Come back here and tap Add again.",
+      ],
+      openAppSettings: "Open Rafeeq's settings",
+      stepsFallback:
+        "Can't find that permission? Add the widget yourself: touch and hold an empty spot on your home screen, choose Widgets, search for Rafeeq, and drag the widget out.",
+    },
     sectionSync: "Offline content",
     syncLastSynced: "Last synced",
     syncNever: "Not synced yet",

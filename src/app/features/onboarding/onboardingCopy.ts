@@ -206,7 +206,6 @@ const ar: OnboardingCopy = {
       next: { title: "الصلاة القادمة", body: "الوقت المتبقي حتى الصلاة القادمة." },
       compass: { title: "شغّل البوصلة", body: "اضغط هنا واسمح بالوصول حين يسألك الآيفون، ليشير المؤشر إلى الكعبة." },
       qibla: { title: "القبلة", body: "أدر هاتفك حتى يشير المؤشر إلى الكعبة." },
-      menu: { title: "الخيارات", body: "طريقة الحساب والمذهب، والمواقيت المعروضة، وإعدادات الأداة." },
       options: { title: "الخيارات", body: "طريقة الحساب والمذهب، والمواقيت المعروضة." },
     },
     "prayerTimes.alarms": {
@@ -317,7 +316,7 @@ const ar: OnboardingCopy = {
     },
     homeWidgets: {
       title: "أدوات جديدة للشاشة الرئيسية",
-      body: "آية اليوم، وسلسلة المواظبة، ومتابعة العبادات، وأذكار الصباح والمساء. أضفها من الإعدادات، واضغط مطوّلًا على أيقونة رفيق للاختصارات.",
+      body: "آية اليوم، وسلسلة المواظبة، ومتابعة العبادات، وأذكار الصباح والمساء. أضفها من الإعدادات ← أدوات الشاشة الرئيسية، واضغط مطوّلًا على أيقونة رفيق للاختصارات.",
     },
     feelingsLonelyGuilty: {
       title: "مشاعر جديدة",
@@ -509,7 +508,6 @@ const en: OnboardingCopy = {
       next: { title: "Next prayer", body: "Time left until the next prayer." },
       compass: { title: "Turn on the compass", body: "Tap here and allow access when your iPhone asks, so the needle can point to the Kaaba." },
       qibla: { title: "Qibla", body: "Turn your phone until the needle points to the Kaaba." },
-      menu: { title: "Options", body: "Calculation method, madhab, which times to show, and widget settings." },
       options: { title: "Options", body: "Calculation method, madhab and which times to show." },
     },
     "prayerTimes.alarms": {
@@ -620,7 +618,7 @@ const en: OnboardingCopy = {
     },
     homeWidgets: {
       title: "New home-screen widgets",
-      body: "Verse of the day, Hifz streak, worship tracker, and morning & evening azkar. Add them from Settings, and long-press Rafeeq's icon for shortcuts.",
+      body: "Verse of the day, Hifz streak, worship tracker, and morning & evening azkar. Add them from Settings › Widgets, and long-press Rafeeq's icon for shortcuts.",
     },
     feelingsLonelyGuilty: {
       title: "New feelings",

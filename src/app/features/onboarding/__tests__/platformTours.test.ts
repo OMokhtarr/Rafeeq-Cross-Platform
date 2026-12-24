@@ -19,7 +19,7 @@ const featureKeys = (c: Catalog) => c.RELEASES.flatMap((r) => r.features.map((f)
 describe("on iOS", () => {
   const ios = catalogOn("ios");
 
-  it("asks for the compass first and leaves widget settings out of the prayer options", () => {
+  it("asks for the compass before the Qibla step", () => {
     expect(stepKeys(ios, "prayerTimes")).toEqual(["next", "compass", "qibla", "options"]);
   });
 
@@ -41,8 +41,8 @@ describe("on iOS", () => {
 describe("on Android", () => {
   const android = catalogOn("android");
 
-  it("keeps the widget settings and no compass step", () => {
-    expect(stepKeys(android, "prayerTimes")).toEqual(["next", "qibla", "menu"]);
+  it("has no compass step", () => {
+    expect(stepKeys(android, "prayerTimes")).toEqual(["next", "qibla", "options"]);
   });
 
   it("keeps the plain reminders step", () => {

@@ -5,11 +5,11 @@
  * countdown and the timetable.
  *
  * Each row carries the current value beneath its label — the active
- * calculation method, whether a widget is placed — so the menu answers "what
+ * calculation method, how many alarms are on — so the menu answers "what
  * is it set to" without being opened further.
  *
- * The widget and alarm rows are absent where the platform has no widget or
- * cannot ring alarms (web, iOS), rather than present and inert.
+ * The alarm row is absent where the platform cannot ring alarms (web), rather
+ * than present and inert.
  */
 
 import React, { useEffect } from "react";
@@ -18,7 +18,7 @@ import { registerOverlay } from "../../core/utils/overlay-registry";
 import "./PrayerSheet.css";
 import "./PrayerMenuSheet.css";
 
-export type PrayerMenuTarget = "shown" | "widget" | "calculation" | "alarms";
+export type PrayerMenuTarget = "shown" | "calculation" | "alarms";
 
 interface Props {
   open: boolean;
@@ -26,8 +26,6 @@ interface Props {
   onSelect: (target: PrayerMenuTarget) => void;
   /** Localized name of the active calculation method, shown under its row. */
   methodLabel: string;
-  /** Absent where the platform has no home-screen widget. */
-  widgetStatus: string | null;
   /** Absent where alarms cannot ring (in a browser). */
   alarmsStatus: string | null;
 }
@@ -47,20 +45,6 @@ const EyeIcon = () => (
       strokeLinejoin="round"
     />
     <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-const WidgetIcon = () => (
-  <svg
-    className="pms-option-icon"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    aria-hidden="true"
-  >
-    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-    <rect x="6" y="9" width="12" height="6" rx="1.5" fill="currentColor" stroke="none" />
   </svg>
 );
 
@@ -113,7 +97,6 @@ const PrayerMenuSheet: React.FC<Props> = ({
   onClose,
   onSelect,
   methodLabel,
-  widgetStatus,
   alarmsStatus,
 }) => {
   const { t, isRTL } = useLang();
@@ -175,21 +158,6 @@ const PrayerMenuSheet: React.FC<Props> = ({
               <span className="pms-option-text">
                 <span className="pms-option-label">{t.prayerAlarms.menuLabel}</span>
                 <span className="pms-option-value">{alarmsStatus}</span>
-              </span>
-              <Chevron />
-            </button>
-          )}
-
-          {widgetStatus !== null && (
-            <button
-              type="button"
-              className="pms-option"
-              onClick={() => onSelect("widget")}
-            >
-              <WidgetIcon />
-              <span className="pms-option-text">
-                <span className="pms-option-label">{tp.widgetSettings}</span>
-                <span className="pms-option-value">{widgetStatus}</span>
               </span>
               <Chevron />
             </button>

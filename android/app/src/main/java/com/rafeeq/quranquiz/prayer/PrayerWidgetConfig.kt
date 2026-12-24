@@ -28,6 +28,12 @@ object PrayerWidgetConfig {
     const val MIN_FONT_SP = 10
     const val MAX_FONT_SP = 22
 
+    /** The sizes one kind of widget offers, in sp, and the one it starts at. */
+    data class FontRange(val min: Int, val max: Int, val default: Int, val step: Int = 1)
+
+    /** The prayer widgets' sizes. */
+    val PRAYER_FONTS = FontRange(MIN_FONT_SP, MAX_FONT_SP, DEFAULT_FONT_SP)
+
     private fun prefs(ctx: Context) =
         ctx.getSharedPreferences(PrayerConfig.PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -102,29 +108,37 @@ object PrayerWidgetConfig {
         /** 0 = opaque, 100 = fully transparent. */
         val transparency: Int,
         val textColor: Int?,
-        val accentColor: Int,
+        /** null = the widget's own default accent. */
+        val accent: Int?,
         val fontSp: Int,
-    )
+    ) {
+        /** The accent the prayer widgets paint: the app's gold unless one was chosen. */
+        val accentColor: Int get() = accent ?: DEFAULT_ACCENT
+    }
 
-    fun appearance(ctx: Context, widgetId: Int): Appearance {
+    fun appearance(ctx: Context, widgetId: Int, fonts: FontRange = PRAYER_FONTS): Appearance {
         val p = prefs(ctx)
         return Appearance(
             background = if (p.contains(bgKey(widgetId))) p.getInt(bgKey(widgetId), 0) else null,
             transparency = p.getInt(alphaKey(widgetId), 0).coerceIn(0, 100),
             textColor = if (p.contains(textKey(widgetId))) p.getInt(textKey(widgetId), 0) else null,
-            accentColor = p.getInt(accentKey(widgetId), DEFAULT_ACCENT),
-            fontSp = p.getInt(fontKey(widgetId), DEFAULT_FONT_SP)
-                .coerceIn(MIN_FONT_SP, MAX_FONT_SP),
+            accent = if (p.contains(accentKey(widgetId))) p.getInt(accentKey(widgetId), 0) else null,
+            fontSp = p.getInt(fontKey(widgetId), fonts.default).coerceIn(fonts.min, fonts.max),
         )
     }
 
-    fun setAppearance(ctx: Context, widgetId: Int, a: Appearance) {
+    fun setAppearance(
+        ctx: Context,
+        widgetId: Int,
+        a: Appearance,
+        fonts: FontRange = PRAYER_FONTS,
+    ) {
         val e = prefs(ctx).edit()
         if (a.background == null) e.remove(bgKey(widgetId)) else e.putInt(bgKey(widgetId), a.background)
         if (a.textColor == null) e.remove(textKey(widgetId)) else e.putInt(textKey(widgetId), a.textColor)
         e.putInt(alphaKey(widgetId), a.transparency.coerceIn(0, 100))
-        e.putInt(accentKey(widgetId), a.accentColor)
-        e.putInt(fontKey(widgetId), a.fontSp.coerceIn(MIN_FONT_SP, MAX_FONT_SP))
+        if (a.accent == null) e.remove(accentKey(widgetId)) else e.putInt(accentKey(widgetId), a.accent)
+        e.putInt(fontKey(widgetId), a.fontSp.coerceIn(fonts.min, fonts.max))
         e.apply()
     }
 
@@ -158,7 +172,10 @@ object PrayerWidgetConfig {
      * coefficients rather than a plain RGB average, which would call pure blue
      * light and pure green dark.
      */
-    fun contrastOn(background: Int): Int {
+    fun contrastOn(background: Int): Int = if (isDark(background)) WHITE else BLACK
+
+    /** Whether light text is the readable choice on [background]. */
+    fun isDark(background: Int): Boolean {
         // Channels unpacked by hand for the same reason as withTransparency:
         // Color is stubbed to 0 under unit tests, which would make every
         // background look black and this function always answer white.
@@ -166,7 +183,7 @@ object PrayerWidgetConfig {
         val green = (background shr 8) and 0xFF
         val blue = background and 0xFF
         val luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-        return if (luminance > 140) BLACK else WHITE
+        return luminance <= 140
     }
 
     /**

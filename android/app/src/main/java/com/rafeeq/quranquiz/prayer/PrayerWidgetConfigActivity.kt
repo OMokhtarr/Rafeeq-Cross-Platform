@@ -8,9 +8,11 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.View
 import android.widget.Button
 import android.widget.Chronometer
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioGroup
@@ -19,35 +21,38 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.rafeeq.quranquiz.R
+import com.rafeeq.quranquiz.widgets.WidgetKind
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * The widget's appearance settings.
+ * The appearance settings of any of the app's widgets (see [WidgetKind]).
  *
- * Opened by the launcher when the widget is placed (it is declared with
- * `ACTION_APPWIDGET_CONFIGURE`) and again from the prayer times page, so a
- * widget can be restyled without removing and re-adding it.
+ * Opened from the gear on the app's Widgets page, by a double tap on the
+ * prayer strip, and on Android 12+ by the launcher's own long-press edit, so
+ * a widget can be restyled without removing and re-adding it.
  *
  * Settings are stored per widget id: two widgets on the same home screen are
  * independent, and one may be transparent over a photo wallpaper while
  * another sits opaque in a dock.
  *
- * The preview at the top inflates the *real* widget layout and paints it from
- * the same values, so it cannot drift from what the home screen shows. It
+ * The preview at the top is the widget itself ([WidgetKind.preview]), so it
+ * cannot drift from what the home screen shows. Only the strip is painted by
+ * hand here, because its card deck cannot run outside a launcher. The preview
  * sits on a checkerboard because a transparent widget over a plain colour
  * would read as that colour rather than as transparent.
  */
 class PrayerWidgetConfigActivity : Activity() {
 
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var kind = WidgetKind.PRAYER
 
-    /** null = follow the device theme. */
+    /** null = follow the app's theme. */
     private var background: Int? = null
     private var textColor: Int? = null
-    private var accent = PrayerWidgetConfig.DEFAULT_ACCENT
+    private var accent: Int? = null
 
     private lateinit var bgSwatches: LinearLayout
     private lateinit var textSwatches: LinearLayout
@@ -57,6 +62,7 @@ class PrayerWidgetConfigActivity : Activity() {
     private lateinit var font: SeekBar
     private lateinit var fontValue: TextView
     private lateinit var preview: View
+    private lateinit var previewHolder: FrameLayout
     private lateinit var timeFormat: RadioGroup
 
     /**
@@ -65,11 +71,12 @@ class PrayerWidgetConfigActivity : Activity() {
      * device like the widget does — while the rest of this screen, being part
      * of the app, follows the app's language (see [attachBaseContext]).
      */
-    private val widgetRes by lazy {
+    private val widgetContext: Context by lazy {
         val config = android.content.res.Configuration(resources.configuration)
         config.setLocale(PrayerConfig.widgetLocale())
-        createConfigurationContext(config).resources
+        createConfigurationContext(config)
     }
+    private val widgetRes get() = widgetContext.resources
 
     // This screen is part of the app, so it speaks the app's language rather
     // than the device's. The web layer mirrors that language into
@@ -113,11 +120,6 @@ class PrayerWidgetConfigActivity : Activity() {
         )
         super.onCreate(savedInstanceState)
 
-        // Assume cancelled: the launcher deletes a widget whose configuration
-        // activity finishes without RESULT_OK, so backing out of this screen
-        // must not leave a half-configured widget on the home screen.
-        setResult(RESULT_CANCELED)
-
         widgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID,
@@ -127,6 +129,18 @@ class PrayerWidgetConfigActivity : Activity() {
             finish()
             return
         }
+
+        // OK from the start, even if the user backs out: a launcher that opens
+        // this screen on placement deletes the widget on anything else, and an
+        // untouched widget already looks right.
+        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+
+        val placed = WidgetKind.ofPlaced(this, widgetId)
+        if (placed == null) {
+            finish()
+            return
+        }
+        kind = placed
 
         setContentView(R.layout.widget_prayer_config)
 
@@ -152,20 +166,36 @@ class PrayerWidgetConfigActivity : Activity() {
         // above it — see widget_prayer_config.xml.
         preview = findViewById(R.id.widget_root)
 
-        val look = PrayerWidgetConfig.appearance(this, widgetId)
+        previewHolder = findViewById(R.id.config_preview_holder)
+        if (kind != WidgetKind.PRAYER) {
+            preview.visibility = View.GONE
+            previewHolder.visibility = View.VISIBLE
+            previewHolder.layoutParams = previewHolder.layoutParams.apply {
+                if (kind.previewWidth > 0) width = dp(kind.previewWidth)
+                height = dp(kind.previewHeight)
+            }
+            // The widget reads in the device's language, whatever this screen's is.
+            previewHolder.layoutDirection =
+                TextUtils.getLayoutDirectionFromLocale(PrayerConfig.widgetLocale())
+        }
+        findViewById<TextView>(R.id.config_accent_label).setText(accentLabel())
+
+        val look = PrayerWidgetConfig.appearance(this, widgetId, kind.fonts)
         background = look.background
         textColor = look.textColor
-        accent = look.accentColor
+        accent = look.accent
 
         transparency.progress = look.transparency
         transparency.setOnSeekBarChangeListener(onSeek { refresh() })
 
         // The SeekBar is 0-based, so the stored sp range is shifted onto it
-        // rather than exposing sizes below MIN_FONT_SP as a dead left edge.
-        font.max = PrayerWidgetConfig.MAX_FONT_SP - PrayerWidgetConfig.MIN_FONT_SP
-        font.progress = look.fontSp - PrayerWidgetConfig.MIN_FONT_SP
+        // rather than exposing sizes below the smallest as a dead left edge.
+        font.max = (kind.fonts.max - kind.fonts.min) / kind.fonts.step
+        font.progress = fontProgress(look.fontSp)
         font.setOnSeekBarChangeListener(onSeek { refresh() })
 
+        findViewById<View>(R.id.config_time_row).visibility =
+            if (kind.showsClock) View.VISIBLE else View.GONE
         timeFormat = findViewById(R.id.config_time_format)
         timeFormat.check(
             if (PrayerConfig.use24Hour(this)) R.id.config_time_24 else R.id.config_time_12
@@ -185,7 +215,15 @@ class PrayerWidgetConfigActivity : Activity() {
     }
 
     /** The current font size in sp, mapped back off the 0-based SeekBar. */
-    private fun currentFontSp() = font.progress + PrayerWidgetConfig.MIN_FONT_SP
+    private fun currentFontSp() = kind.fonts.min + font.progress * kind.fonts.step
+
+    private fun fontProgress(sp: Int) = (sp - kind.fonts.min) / kind.fonts.step
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun accentLabel() =
+        if (kind == WidgetKind.PRAYER) R.string.widget_config_accent
+        else R.string.widget_config_accent_colour
 
     /** Repaints every control and the preview from the working values. */
     private fun refresh() {
@@ -198,22 +236,30 @@ class PrayerWidgetConfigActivity : Activity() {
         fillSwatches(textSwatches, R.string.widget_config_text_color, INKS, textColor, allowAuto = true) {
             textColor = it
         }
-        fillSwatches(accentSwatches, R.string.widget_config_accent, ACCENTS, accent, allowAuto = false) {
-            accent = it ?: PrayerWidgetConfig.DEFAULT_ACCENT
+        val shownAccent = if (kind.autoAccent) accent else accent ?: PrayerWidgetConfig.DEFAULT_ACCENT
+        fillSwatches(accentSwatches, accentLabel(), ACCENTS, shownAccent, allowAuto = kind.autoAccent) {
+            accent = it
         }
 
-        renderPreview()
+        if (kind == WidgetKind.PRAYER) renderStripPreview() else renderPreview()
+    }
+
+    /** Draws the widget itself with the values currently on screen. */
+    private fun renderPreview() {
+        val views = kind.preview(widgetContext, working()) ?: return
+        previewHolder.removeAllViews()
+        previewHolder.addView(views.apply(widgetContext, previewHolder))
     }
 
     /**
-     * Paints the preview with the values currently on screen.
+     * Paints the strip's preview with the values currently on screen.
      *
      * Deliberately mirrors PrayerWidgetProvider.applyAppearance rather than
      * calling it: that one speaks RemoteViews, this one has real Views. The
      * duplication is the price of a preview that updates as the sliders move;
      * the two are kept honest by both reading the same Appearance fields.
      */
-    private fun renderPreview() {
+    private fun renderStripPreview() {
         val look = working()
         // The same fallbacks the widget uses: Rafeeq's own day/night theme,
         // not a fixed dark surface, so an unconfigured preview matches the
@@ -294,7 +340,7 @@ class PrayerWidgetConfigActivity : Activity() {
         background = background,
         transparency = transparency.progress,
         textColor = textColor,
-        accentColor = accent,
+        accent = accent,
         fontSp = currentFontSp(),
     )
 
@@ -355,28 +401,24 @@ class PrayerWidgetConfigActivity : Activity() {
     }
 
     private fun save() {
-        PrayerWidgetConfig.setAppearance(this, widgetId, working())
+        PrayerWidgetConfig.setAppearance(this, widgetId, working(), kind.fonts)
         val formatChanged = use24Hour() != PrayerConfig.use24Hour(this)
         PrayerConfig.setUse24Hour(this, use24Hour())
         // The clock is global, so a change repaints every widget; otherwise
         // only this one has changed.
         if (formatChanged) PrayerWidgetProvider.refresh(this)
-        else PrayerWidgetProvider.refreshOne(this, widgetId)
+        else kind.redraw(this, widgetId)
 
-        setResult(
-            RESULT_OK,
-            Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId),
-        )
         finish()
     }
 
-    /** Back to the unconfigured look: device theme, opaque, app gold. */
+    /** Back to the unconfigured look: the app's theme, opaque, gold. */
     private fun reset() {
         background = null
         textColor = null
-        accent = PrayerWidgetConfig.DEFAULT_ACCENT
+        accent = null
         transparency.progress = 0
-        font.progress = PrayerWidgetConfig.DEFAULT_FONT_SP - PrayerWidgetConfig.MIN_FONT_SP
+        font.progress = fontProgress(kind.fonts.default)
         refresh()
     }
 

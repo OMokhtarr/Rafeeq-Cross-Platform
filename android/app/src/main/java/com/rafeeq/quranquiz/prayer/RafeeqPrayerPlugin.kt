@@ -34,12 +34,11 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
-import com.rafeeq.quranquiz.widgets.AzkarWidget
 import com.rafeeq.quranquiz.widgets.HifzStreakWidget
 import com.rafeeq.quranquiz.widgets.HifzWidgetState
 import com.rafeeq.quranquiz.widgets.TrackerWidget
 import com.rafeeq.quranquiz.widgets.TrackerWidgetState
-import com.rafeeq.quranquiz.widgets.VerseOfDayWidget
+import com.rafeeq.quranquiz.widgets.WidgetKind
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,7 +68,7 @@ import java.util.TimeZone
  *   takeTrackerWidgetChanges()           — prayers ticked on the tracker widget since the last take
  *   openAppSettings()                    — this app's settings page, for launcher-gated permissions
  *   openHomeScreen()                     — leaves the app so the placed widget is visible
- *   openWidgetSettings()                 — the placed widget's appearance screen
+ *   openWidgetSettings({ kind? })        — the placed widget's appearance screen
  *   promptEnableLocation()               — the system dialog that turns location on in place
  *   getAlarms() / saveAlarm(alarm) / deleteAlarm({ id }) — the ringing prayer alarms
  *   setAlarmSettings({...})              — sound, snooze, vibration and Ramadan start, shared by all alarms
@@ -790,21 +789,15 @@ class RafeeqPrayerPlugin : Plugin() {
             "placed",
             mgr.getAppWidgetIds(ComponentName(context, widgetProvider(call))).size,
         )
+        // The permission that lets an app add widgets sits in a different
+        // place on each maker's phones; the page words its steps to match.
+        result.put("maker", Build.MANUFACTURER.lowercase(java.util.Locale.ROOT))
         call.resolve(result)
     }
 
-    /**
-     * The widget a call is about: `kind` is "verse", "hifz", "azkar" or
-     * "tracker" for the daily widgets, and anything else (or nothing, as the
-     * prayer times page sends) means the prayer strip.
-     */
-    private fun widgetProvider(call: PluginCall): Class<*> = when (call.getString("kind")) {
-        "verse" -> VerseOfDayWidget::class.java
-        "hifz" -> HifzStreakWidget::class.java
-        "azkar" -> AzkarWidget::class.java
-        "tracker" -> TrackerWidget::class.java
-        else -> PrayerWidgetProvider::class.java
-    }
+    /** The widget a call is about, from its `kind` (see [WidgetKind]). */
+    private fun widgetProvider(call: PluginCall): Class<*> =
+        WidgetKind.ofKey(call.getString("kind")).provider
 
     /**
      * Asks the launcher to pin a widget (see [widgetProvider]) to the home
@@ -919,7 +912,7 @@ class RafeeqPrayerPlugin : Plugin() {
     }
 
     /**
-     * Opens the appearance settings for the placed widget.
+     * Opens the appearance settings for the placed widget of a `kind`.
      *
      * Configures the first placed instance: the pin path allows only one, so
      * "the widget" is unambiguous in practice, and a user who added extras by
@@ -930,7 +923,7 @@ class RafeeqPrayerPlugin : Plugin() {
         val result = JSObject()
         val mgr = AppWidgetManager.getInstance(context)
         val ids = mgr?.getAppWidgetIds(
-            ComponentName(context, PrayerWidgetProvider::class.java),
+            ComponentName(context, widgetProvider(call)),
         )
         val widgetId = ids?.firstOrNull()
         if (widgetId == null) {

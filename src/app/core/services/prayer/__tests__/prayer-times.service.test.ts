@@ -499,7 +499,8 @@ describe("the home-screen widget", () => {
   it("opens the placed widget's appearance settings", async () => {
     openWidgetSettings.mockResolvedValue({ opened: true });
 
-    expect(await service.openWidgetSettings()).toBe(true);
+    expect(await service.openWidgetSettings("hifz")).toBe(true);
+    expect(openWidgetSettings).toHaveBeenCalledWith({ kind: "hifz" });
   });
 
   it("reports false when no widget is placed to configure", async () => {

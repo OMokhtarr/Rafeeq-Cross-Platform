@@ -56,7 +56,6 @@ import { Switch } from "../../shared/components/controls/Switch";
 import { useStreakReminder } from "../hifz/useStreakReminder";
 import { StreakReminderTime } from "../hifz/StreakReminderRow";
 import "./Settings.css";
-import WidgetsSection from "./WidgetsSection";
 import { isAndroid, useEngineAvailability } from "./useEngineAvailability";
 
 /** The "Offline content" section is a diagnostics readout: content sync runs
@@ -82,6 +81,13 @@ const SvgIcon: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const ICONS = {
+  widgets: (
+    <SvgIcon>
+      <rect x="3" y="3" width="8" height="8" rx="2" />
+      <rect x="13" y="3" width="8" height="8" rx="2" />
+      <rect x="3" y="13" width="18" height="8" rx="2" />
+    </SvgIcon>
+  ),
   fontSize: (
     <SvgIcon>
       <polyline points="4 7 4 4 20 4 20 7" />
@@ -644,6 +650,17 @@ const Settings: React.FC = () => {
                   checked={isNight}
                   onChange={(v) => setTheme(v ? "night" : "day")}
                 />
+                {/* A browser has no home screen to put a widget on. */}
+                {Capacitor.getPlatform() !== "web" && (
+                  <NavRow
+                    icon={ICONS.widgets}
+                    label={ts.widgets.title}
+                    value={Capacitor.getPlatform() === "ios" ? ts.widgets.rowDescIos : ts.widgets.rowDesc}
+                    onClick={() => history.push("/widgets")}
+                    isRTL={isRTL}
+                    tour="settings.widgets.section"
+                  />
+                )}
               </div>
             </div>
 
@@ -919,9 +936,6 @@ const Settings: React.FC = () => {
                 )}
               </div>
             </div>
-
-            {/* ── Home-screen widgets (Android) ── */}
-            <WidgetsSection tour="settings.widgets.section" />
 
             {/* ── Tours & tips ── */}
             <div className="settings-section" {...tourAttr("settings.tours")}>

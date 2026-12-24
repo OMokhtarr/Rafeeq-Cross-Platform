@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The verse at a largest size of 24sp; longer verses shrink to fit. One of a
+     set (16 to 32), because RemoteViews cannot change an autosizing view's
+     limits. VerseOfDayWidget picks one and sets its text and colour. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/vd_text"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:textDirection="rtl"
+    android:lineSpacingMultiplier="1.2"
+    android:autoSizeTextType="uniform"
+    android:autoSizeMinTextSize="11sp"
+    android:autoSizeMaxTextSize="24sp"
+    android:autoSizeStepGranularity="1sp" />

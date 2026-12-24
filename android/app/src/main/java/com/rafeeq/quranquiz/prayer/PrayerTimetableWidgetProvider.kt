@@ -63,9 +63,12 @@ abstract class PrayerTimetableWidgetProvider : AppWidgetProvider() {
         PrayerAlarmScheduler.scheduleMidnightRoll(ctx)
     }
 
+    /** The launcher reuses widget ids, so a removed widget's look must go with it. */
+    override fun onDeleted(ctx: Context, widgetIds: IntArray) =
+        widgetIds.forEach { PrayerWidgetConfig.clear(ctx, it) }
+
     private fun render(ctx: Context, mgr: AppWidgetManager, widgetId: Int) {
-        val views = RemoteViews(ctx.packageName, layoutRes)
-        val look = PrayerWidgetConfig.appearance(ctx, widgetId)
+        val views = build(ctx, PrayerWidgetConfig.appearance(ctx, widgetId))
 
         // The whole widget opens the app. Unlike the strip there are no
         // arrows to mis-hit, so there is no reason to restrict the target to
@@ -81,7 +84,12 @@ abstract class PrayerTimetableWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ),
         )
+        mgr.updateAppWidget(widgetId, views)
+    }
 
+    /** The widget painted with [look], with no taps attached: its settings screen previews it. */
+    internal fun build(ctx: Context, look: PrayerWidgetConfig.Appearance): RemoteViews {
+        val views = RemoteViews(ctx.packageName, layoutRes)
         applyAppearance(ctx, views, look)
 
         val tz = TimeZone.getDefault()
@@ -108,8 +116,7 @@ abstract class PrayerTimetableWidgetProvider : AppWidgetProvider() {
             // instead, and stop before touching the engine at all.
             views.setViewVisibility(R.id.tt_prompt, android.view.View.VISIBLE)
             views.setViewVisibility(R.id.tt_rows, android.view.View.GONE)
-            mgr.updateAppWidget(widgetId, views)
-            return
+            return views
         }
 
         views.setViewVisibility(R.id.tt_prompt, android.view.View.GONE)
@@ -152,7 +159,7 @@ abstract class PrayerTimetableWidgetProvider : AppWidgetProvider() {
             tintRow(views, row.time, if (isNext) look.accentColor else TRANSPARENT)
         }
 
-        mgr.updateAppWidget(widgetId, views)
+        return views
     }
 
     /**

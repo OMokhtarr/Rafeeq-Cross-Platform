@@ -6,7 +6,7 @@
  * nothing is hidden behind a tab.
  *
  * Settings do not live on the page. The ⋮ opens a menu sheet, and each of its
- * rows opens a sheet of its own — shown times, widget, calculation. They are
+ * rows opens a sheet of its own — shown times, alarms, calculation. They are
  * set once and rarely revisited, so a permanent place here cost more
  * attention than they earned, and the timetable is what the page is for.
  *
@@ -28,7 +28,6 @@ import QiblaHeader from "./QiblaHeader";
 import ShowTimesSheet from "./ShowTimesSheet";
 import PrayerMenuSheet, { AlarmIcon, type PrayerMenuTarget } from "./PrayerMenuSheet";
 import AlarmsSheet from "./AlarmsSheet";
-import WidgetSettingsSheet from "./WidgetSettingsSheet";
 import CalculationSheet, { METHOD_LABEL_KEY, MADHABS } from "./CalculationSheet";
 import HijriCalendarSheet from "./HijriCalendarSheet";
 import {
@@ -39,7 +38,6 @@ import {
   getVisibleTimes,
   getPlace,
   onPlaceChanged,
-  getWidgetInfo,
 } from "../../core/services/prayer/prayer-times.service";
 import {
   ADDITIONAL_KEYS,
@@ -122,10 +120,6 @@ const PrayerTimes: React.FC = () => {
   // sheet: they are steps in a single stack, never open at once, and a flag
   // each would let two of them be true.
   const [sheet, setSheet] = useState<"menu" | "calendar" | PrayerMenuTarget | null>(null);
-  const [widget, setWidget] = useState<{
-    supported: boolean;
-    placed: number;
-  } | null>(null);
   const [alarmData, setAlarmData] = useState<{
     alarms: PrayerAlarmWithNext[];
     settings: AlarmSettings;
@@ -150,21 +144,16 @@ const PrayerTimes: React.FC = () => {
   }, []);
 
   const load = useCallback(async () => {
-    const [cfg, d, v, p, w] = await Promise.all([
+    const [cfg, d, v, p] = await Promise.all([
       getPrayerConfig(),
       loadPrayerDay(),
       getVisibleTimes(),
       getPlace(),
-      // Re-read on every load, not once on mount: the widget is added and
-      // removed on the home screen, outside this page entirely, so the count
-      // is only ever right as of the moment the page is entered.
-      getWidgetInfo(),
     ]);
     setConfig({ method: cfg.method, madhab: cfg.madhab });
     setDay(d);
     setVisible(v);
     setPlace(p);
-    setWidget(w);
     // Next ring times depend on today's prayer times, so they are re-read
     // with them.
     loadAlarmData();
@@ -257,14 +246,6 @@ const PrayerTimes: React.FC = () => {
   const methodLabel = config
     ? (tp[METHOD_LABEL_KEY[config.method] as keyof typeof tp] as string)
     : "";
-
-  // Null where the platform has no widget — that keeps the row out of the
-  // menu entirely rather than showing one that leads nowhere.
-  const widgetStatus = !widget?.supported
-    ? null
-    : widget.placed > 0
-    ? tp.widgetPlacedStatus
-    : tp.widgetNotPlacedStatus;
 
   const enabledAlarmPrayers = new Set(
     (alarmData?.alarms ?? []).filter((a) => a.enabled).map((a) => a.prayer)
@@ -405,7 +386,7 @@ const PrayerTimes: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      {...tourAttr("prayerTimes.menu", "prayerTimes.options", "prayerTimes.alarms.menu")}
+                      {...tourAttr("prayerTimes.options", "prayerTimes.alarms.menu")}
                       className="pt-menu-btn"
                       onClick={() => setSheet("menu")}
                       aria-haspopup="dialog"
@@ -472,7 +453,6 @@ const PrayerTimes: React.FC = () => {
                   onClose={closeSheet}
                   onSelect={selectFromMenu}
                   methodLabel={methodLabel}
-                  widgetStatus={widgetStatus}
                   alarmsStatus={alarmsStatus}
                 />
 
@@ -488,18 +468,6 @@ const PrayerTimes: React.FC = () => {
                   onBack={backToMenu}
                   onChanged={load}
                 />
-
-                {/* Mounted only where the platform has a widget at all, which
-                    is the same condition that puts its row in the menu. */}
-                {widget?.supported && (
-                  <WidgetSettingsSheet
-                    open={sheet === "widget"}
-                    onClose={closeSheet}
-                    onBack={backToMenu}
-                    placed={widget.placed}
-                    onChanged={load}
-                  />
-                )}
 
                 {alarmData && (
                   <AlarmsSheet

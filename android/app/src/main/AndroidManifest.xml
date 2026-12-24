@@ -134,9 +134,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- The widget's appearance settings. Opened by the launcher on
-             placement (ACTION_APPWIDGET_CONFIGURE) and again from the prayer
-             times page. Exported because the launcher starts it; it takes no
+        <!-- Every widget's appearance settings. Opened from the app's Widgets
+             page, and by the launcher on a long press (Android 12+, see
+             res/xml-v31). Exported because the launcher starts it; it takes no
              input but a widget id, and writes only that widget's own colours. -->
         <activity
             android:name=".prayer.PrayerWidgetConfigActivity"
