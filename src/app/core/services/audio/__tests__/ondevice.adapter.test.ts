@@ -70,6 +70,10 @@ describe("openOnDeviceStream", () => {
         { word: "ٱلْحَمْدُ", confidence: 1 },
         { word: "لِلَّهِ", confidence: 1 },
       ],
+      places: [
+        { surah: 1, ayah: 2, word: 0, ok: true },
+        { surah: 1, ayah: 2, word: 1, ok: true },
+      ],
     });
   });
 

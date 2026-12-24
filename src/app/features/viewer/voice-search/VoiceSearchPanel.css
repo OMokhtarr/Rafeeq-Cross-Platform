@@ -1,0 +1,77 @@
+.voice-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* `safe`: a short screen with the keyboard open scrolls from the top. */
+  justify-content: safe center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  text-align: center;
+  /* Keeps the mic's ring (z-index: -1) above the page background. */
+  isolation: isolate;
+}
+
+.voice-panel-mic {
+  position: relative;
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-input-bg);
+  color: var(--color-text-muted);
+}
+
+/* The mic is on: green fill, and one ring that keeps leaving it. */
+.voice-panel-mic.is-listening {
+  background: var(--color-quran);
+  color: var(--color-text-on-dark);
+}
+
+.voice-panel-mic.is-listening::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--color-quran);
+  animation: voice-panel-ring 1.8s ease-out infinite;
+}
+
+@keyframes voice-panel-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.voice-panel-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.voice-panel-hint {
+  margin: 0;
+  max-width: 32ch;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-panel-mic.is-listening::before {
+    animation: none;
+    transform: scale(1.2);
+    opacity: 0.25;
+  }
+}
