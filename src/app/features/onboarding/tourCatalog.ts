@@ -310,6 +310,12 @@ export const ALL_RELEASES: Release[] = [
   {
     features: [{ key: "surahCalligraphy", art: "mushaf", route: "/viewer", tourId: "viewer.surahName" }],
   },
+  {
+    features: [
+      // Android Auto and Android's media card; nothing in the app itself to point at.
+      { key: "seekAnywhere", art: "mushaf", route: "/viewer", tourId: "viewer.playbackBar", platforms: ["android"] },
+    ],
+  },
 ];
 
 /**
