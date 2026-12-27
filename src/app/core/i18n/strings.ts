@@ -525,6 +525,10 @@ export interface AppStrings {
     slipMadd: string;
     slipGhunnah: string;
     slipQalqalah: string;
+    reviewCount: (n: number) => string;
+    reviewOpen: string;
+    reviewTitle: string;
+    reviewLimits: string;
     mistakeAyah: (n: string) => string;
     hearAyah: string;
     stopAyah: string;
@@ -1450,6 +1454,15 @@ const ar: AppStrings = {
     slipMadd: "المد قصير",
     slipGhunnah: "لم تُسمع الغنة",
     slipQalqalah: "لم تُسمع القلقلة",
+    reviewCount: (n) => {
+      if (n === 1) return "ملاحظة واحدة";
+      if (n === 2) return "ملاحظتان";
+      const few = n % 100 >= 3 && n % 100 <= 10;
+      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"}`;
+    },
+    reviewOpen: "مراجعة",
+    reviewTitle: "مراجعة التسميع",
+    reviewLimits: "لا يفحص التطبيق كل أحكام التجويد، وقد تفوته بعض الأخطاء.",
     mistakeAyah: (n) => `في الآية ${n}`,
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
@@ -2397,6 +2410,10 @@ const en: AppStrings = {
     slipMadd: "Madd too short",
     slipGhunnah: "Ghunnah not heard",
     slipQalqalah: "Qalqalah not heard",
+    reviewCount: (n) => (n === 1 ? "1 note" : `${n} notes`),
+    reviewOpen: "Review",
+    reviewTitle: "Recitation review",
+    reviewLimits: "The app doesn't check every tajweed rule and may miss some slips.",
     mistakeAyah: (n) => `in ayah ${n}`,
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",

@@ -1,0 +1,80 @@
+/* The frame is VerseActionSheet's; this one is only as tall as its list. */
+.vas-sheet.recite-review-sheet {
+  height: auto;
+}
+
+.recite-review-content {
+  max-width: var(--max-width-mobile, 600px);
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-5);
+}
+
+.recite-review-ayah + .recite-review-ayah {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.recite-review-ayah-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.recite-review-ayah-name {
+  margin: 0;
+  color: var(--color-gold);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.recite-review-hear {
+  flex-shrink: 0;
+  min-height: var(--touch-target);
+}
+.recite-review-hear[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+.recite-review-list {
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+}
+
+.recite-review-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.recite-review-row:active {
+  background: var(--color-gold-faint);
+}
+.recite-review-row:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+
+.recite-review-word {
+  font-size: var(--text-xl);
+  line-height: 2;
+}
+
+.recite-review-limits {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}

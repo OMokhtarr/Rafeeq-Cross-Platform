@@ -1,9 +1,11 @@
 /**
- * HEAR AYAH — plays one ayah in the middle of a recite session.
+ * HEAR AYAH — plays one ayah in the middle of a recite session, or from the
+ * review after it.
  *
  * The microphone is off from the tap until the ayah ends (or is stopped, or
  * fails to play), so recite mode never hears the reciter's voice as the
- * user's. The session keeps its place and its red words.
+ * user's. The session keeps its place and its red words. In the review no
+ * microphone is on, and none is turned on.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,6 +15,8 @@ import { getCachedOrDownload } from "../../core/services/audio/audio-cache.servi
 interface HearAyahOptions {
   /** A recite session is running (its microphone on, or paused by this hook). */
   recording: boolean;
+  /** The review of a finished recording is open. */
+  reviewing?: boolean;
   reciter: string;
   pauseListening: () => void;
   resumeListening: () => void;
@@ -21,6 +25,7 @@ interface HearAyahOptions {
 
 export function useHearAyah({
   recording,
+  reviewing = false,
   reciter,
   pauseListening,
   resumeListening,
@@ -28,14 +33,17 @@ export function useHearAyah({
 }: HearAyahOptions) {
   const { play, stop: stopAudio, isPlaying } = useAudioPlayer();
   const [loading, setLoading] = useState(false);
-  // Holding the microphone off. Each hear() gets a number, so a slow download
+  // An ayah is loading or playing, with the microphone off. Each hear() gets a number, so a slow download
   // that was stopped meanwhile cannot start playing.
   const holdingRef = useRef(false);
   const requestRef = useRef(0);
   const urlRef = useRef<string | null>(null);
+  const wasPlayingRef = useRef(false);
 
   const silence = useCallback(() => {
     requestRef.current += 1;
+    // Stopped, not ended by itself.
+    wasPlayingRef.current = false;
     setLoading(false);
     stopAudio();
     if (urlRef.current?.startsWith("blob:")) URL.revokeObjectURL(urlRef.current);
@@ -46,15 +54,19 @@ export function useHearAyah({
     if (!holdingRef.current) return;
     holdingRef.current = false;
     silence();
-    resumeListening();
-  }, [resumeListening, silence]);
+    if (recording) resumeListening();
+  }, [recording, resumeListening, silence]);
 
   const hear = useCallback(
     async (sura: number, aya: number) => {
-      if (holdingRef.current) return;
+      if (holdingRef.current) {
+        // The review has a button for every ayah: the new one takes over.
+        if (recording) return;
+        silence();
+      }
       holdingRef.current = true;
       const request = ++requestRef.current;
-      pauseListening();
+      if (recording) pauseListening();
       setLoading(true);
       try {
         const url = await getCachedOrDownload(reciter, sura, aya);
@@ -68,23 +80,23 @@ export function useHearAyah({
         finish();
       }
     },
-    [finish, onError, pauseListening, play, reciter],
+    [finish, onError, pauseListening, play, reciter, recording, silence],
   );
 
   // The ayah ended by itself.
-  const wasPlayingRef = useRef(false);
   useEffect(() => {
     const ended = wasPlayingRef.current && !isPlaying;
     wasPlayingRef.current = isPlaying;
     if (ended) finish();
   }, [isPlaying, finish]);
 
-  // The session ended under it: go quiet, and leave the microphone alone.
+  // The session ended or the review closed under it: go quiet, and leave the
+  // microphone alone.
   useEffect(() => {
-    if (recording || !holdingRef.current) return;
+    if (recording || reviewing || !holdingRef.current) return;
     holdingRef.current = false;
     silence();
-  }, [recording, silence]);
+  }, [recording, reviewing, silence]);
 
   return { hear, stop: finish, loading, active: loading || isPlaying };
 }

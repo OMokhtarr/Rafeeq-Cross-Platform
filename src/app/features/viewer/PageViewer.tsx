@@ -49,6 +49,9 @@ import PlaybackSettings from "../playback/PlaybackSettings";
 import type { Verse } from "../../shared/models/verse.model";
 import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteMistakeBar from "./ReciteMistakeBar";
+import ReciteReviewBar from "./ReciteReviewBar";
+import ReciteReviewSheet from "./ReciteReviewSheet";
+import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
 import { useHearAyah } from "./useHearAyah";
 import { notePositionKeys } from "../../core/hooks/recite/shared/tajweedNotes";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
@@ -279,6 +282,13 @@ const PageViewer: React.FC = () => {
   const [playbackVerse, setPlaybackVerse] = useState<string | null>(null);
   // flashVerse: transient flash used for bookmark / URL navigation jumps
   const [flashVerse, setFlashVerse] = useState<string | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout>>();
+  const flashAyah = useCallback((key: string) => {
+    clearTimeout(flashTimer.current);
+    setFlashVerse(key);
+    flashTimer.current = setTimeout(() => setFlashVerse(null), 3000);
+  }, []);
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
   const [greenVerse, setGreenVerse] = useState<string | null>(null);
 
   const lastPlaybackVerse = useRef<string | null>(null);
@@ -306,6 +316,32 @@ const PageViewer: React.FC = () => {
     }
   }, [queue.state.currentVerse, queue.state.isPlaying, queue.state.isLoading]);
 
+  // The review of a recording that has ended: offered in the bottom bar when
+  // there is something to look at. With nothing found nothing is said, since the
+  // app does not hear every slip.
+  const reviewItems = useMemo(
+    () => buildReview(recite.marks, recite.notes),
+    [recite.marks, recite.notes],
+  );
+  const reviewShown =
+    recite.reviewReady && recite.status !== "recording" && reviewItems.length > 0;
+  const [reviewRequested, setReviewRequested] = useState(false);
+  const reviewOpen = reviewShown && reviewRequested;
+  const closeReview = useCallback(() => setReviewRequested(false), []);
+  const goToSlip = useCallback(
+    ({ sura, aya }: ReviewItem) => {
+      closeReview();
+      const page = estimatePageForVerse(sura, aya);
+      if (page) setCurrentPage(page);
+      flashAyah(`${sura}:${aya}`);
+    },
+    [closeReview, flashAyah],
+  );
+  // A new recording must not find the last one's sheet open.
+  useEffect(() => {
+    if (!reviewShown) setReviewRequested(false);
+  }, [reviewShown]);
+
   // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
   const { pauseListening, resumeListening } = recite;
   const resumeWithChime = useCallback(() => {
@@ -314,6 +350,7 @@ const PageViewer: React.FC = () => {
   }, [beep, resumeListening]);
   const hearAyah = useHearAyah({
     recording: recite.status === "recording",
+    reviewing: reviewOpen,
     reciter: settings.reciter,
     pauseListening,
     resumeListening: resumeWithChime,
@@ -324,6 +361,7 @@ const PageViewer: React.FC = () => {
   // While its ayah plays the bar stays on that mistake, with its Stop button,
   // even if the phrase settled by the pause cleared or replaced it.
   const [heardMistake, setHeardMistake] = useState<ReciteMistake | null>(null);
+  const [heardAyah, setHeardAyah] = useState<string | null>(null);
   const shownMistake = hearAyah.active ? heardMistake : recite.latestMistake;
 
   const audio = useAudioPlayer();
@@ -382,9 +420,7 @@ const PageViewer: React.FC = () => {
     }
     const v = params.get("v");
     if (v && /^\d+:\d+$/.test(v)) {
-      setFlashVerse(v);
-      const tid = setTimeout(() => setFlashVerse(null), 3000);
-      return () => clearTimeout(tid);
+      flashAyah(v);
     }
   }, [location.search]);
 
@@ -853,7 +889,7 @@ const PageViewer: React.FC = () => {
 
   // Onboarding. The page tour waits for a quiet page; the contextual tours
   // play the first time their bar or sheet appears.
-  const quietPage = !showPlaybackBar && !isRecording && sheetVerseKey === null && !playbackSheetOpen;
+  const quietPage = !showPlaybackBar && !isRecording && !reviewShown && sheetVerseKey === null && !playbackSheetOpen;
   usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar", "viewer.surahName"], {
     ready: !loading && verses.length > 0 && quietPage,
     onBeforeStart: immersive.showChrome,
@@ -1569,6 +1605,27 @@ const PageViewer: React.FC = () => {
               }}
             />
           )}
+
+          {reviewShown && (
+            <ReciteReviewBar
+              count={reviewItems.length}
+              onOpen={() => setReviewRequested(true)}
+              onClose={recite.dismissReview}
+            />
+          )}
+          <ReciteReviewSheet
+            open={reviewOpen}
+            items={reviewItems}
+            hearing={hearAyah.active ? heardAyah : null}
+            loading={hearAyah.loading}
+            onHear={(sura, aya) => {
+              setHeardAyah(`${sura}:${aya}`);
+              void hearAyah.hear(sura, aya);
+            }}
+            onStopHearing={hearAyah.stop}
+            onGo={goToSlip}
+            onClose={closeReview}
+          />
 
           {/* ── Verse action sheet (long‑press) ── */}
           <VerseActionSheet
