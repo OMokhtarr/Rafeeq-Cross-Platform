@@ -13,6 +13,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { IonPage, IonContent, useIonToast, useIonViewWillEnter } from "@ionic/react";
 import { useHistory, useLocation } from "react-router-dom";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
+import LiveWords from "../../shared/components/live-words/LiveWords";
 import MushafPage from "../../shared/components/mushaf-page/MushafPage";
 import PageEdgeMark from "../../shared/components/mushaf-page/PageEdgeMark";
 import { getPage, prefetchPage } from "../../core/services/data/quran.service";
@@ -965,13 +966,17 @@ const PageViewer: React.FC = () => {
                     recite.noMatchHint ? " recite-recording-transcript--warn" : ""
                   }`}
                 >
-                  {recite.listeningPaused
-                    ? t.mushaf.listeningPaused
-                    : recite.identifying
-                    ? recite.lastChunkText || t.mushaf.identifying
-                    : recite.noMatchHint
-                      ? t.mushaf.noMatch
-                      : recite.lastChunkText || t.mushaf.listening}
+                  {recite.listeningPaused ? (
+                    t.mushaf.listeningPaused
+                  ) : recite.noMatchHint && !recite.identifying ? (
+                    t.mushaf.noMatch
+                  ) : recite.lastChunkText ? (
+                    <LiveWords text={recite.lastChunkText} />
+                  ) : recite.identifying ? (
+                    t.mushaf.identifying
+                  ) : (
+                    t.mushaf.listening
+                  )}
                 </span>
                 {!recite.identifying && (
                   <div

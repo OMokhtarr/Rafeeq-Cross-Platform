@@ -66,8 +66,11 @@ it("swaps the text box for the time and live words, keeping the same button", ()
   expect(container.textContent).toBe("1:05Listening");
   render({ ...idle, isArmed: true, lastChunkText: "words" });
   expect(container.textContent).toBe("0:00words");
+  // The words keep their newest end in view; a message is read from its start.
+  expect(container.querySelector(".live-words")?.textContent).toBe("words");
   render({ ...idle, isArmed: true, lastChunkText: "words", noMatchHint: true });
   expect(container.textContent).toBe("0:00Try again");
+  expect(container.querySelector(".live-words")).toBeNull();
 });
 
 it("turns the mic and submitting off once the question is answered", () => {

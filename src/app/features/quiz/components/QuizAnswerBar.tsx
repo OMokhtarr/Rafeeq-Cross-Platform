@@ -1,4 +1,5 @@
 import React, { RefObject } from "react";
+import LiveWords from "../../../shared/components/live-words/LiveWords";
 import type { UseQuizReciteResult } from "../hooks/useQuizRecite";
 import "./QuizAnswerBar.css";
 
@@ -82,9 +83,13 @@ const QuizAnswerBar: React.FC<Props> = ({
               recite.noMatchHint ? " quiz-answer-transcript--warn" : ""
             }`}
           >
-            {recite.noMatchHint
-              ? labels.reciteNoMatch
-              : recite.lastChunkText || labels.reciteListening}
+            {recite.noMatchHint ? (
+              labels.reciteNoMatch
+            ) : recite.lastChunkText ? (
+              <LiveWords text={recite.lastChunkText} />
+            ) : (
+              labels.reciteListening
+            )}
           </span>
         </>
       ) : (
