@@ -125,7 +125,8 @@ export interface PlaybackControls {
   next: () => void;
   prev: () => void;
   jumpToIndex: (index: number) => void;
-  seekToMs: (positionMs: number) => void;
+  /** False when the verses' lengths aren't known yet, so nothing moved. */
+  seekToMs: (positionMs: number) => boolean;
   /**
    * Called when the native ExoPlayer reports the current track finished (Android).
    * Applies the same repeat/range/page progression the <audio> 'ended' event drives.
@@ -267,7 +268,7 @@ export function usePlaybackQueue(
   const [activeQueue, setActiveQueue] = useState<VerseKey[]>([]);
 
   // Ref to store the playIndex function to break circular dependency
-  const playIndexRef = useRef<(idx: number) => Promise<void>>(async () => {});
+  const playIndexRef = useRef<(idx: number, offsetMs?: number) => Promise<void>>(async () => {});
   // Same for syncFromNative, which start() needs but which is defined after it.
   const syncFromNativeRef = useRef<PlaybackControls["syncFromNative"]>(async () => {});
 
@@ -543,7 +544,8 @@ export function usePlaybackQueue(
   }, [advanceAfterGap]);
 
   const playIndex = useCallback(
-    async (idx: number) => {
+    // [offsetMs] is where in the verse to begin.
+    async (idx: number, offsetMs = 0) => {
       const queue = queueRef.current;
       if (idx < 0 || idx >= queue.length) {
         stop();
@@ -571,7 +573,7 @@ export function usePlaybackQueue(
         // so the notification's position is correct the instant the verse-change sync fires.
         // Without this it briefly shows the PREVIOUS verse's last position (the new verse's
         // first native tick hasn't arrived yet), making the bar appear to reset/jump.
-        positionMs: Math.round(elapsedBeforeCurrentVerseRef.current * 1000),
+        positionMs: Math.round(elapsedBeforeCurrentVerseRef.current * 1000) + offsetMs,
         isLoading: true,
         error: null,
         verseRepeatCount: verseRepeatCountRef.current + 1,
@@ -596,6 +598,7 @@ export function usePlaybackQueue(
           );
           // Another verse took over while this one downloaded; that one sets the state.
           if (played === "superseded") return;
+          if (offsetMs > 0) nativeOutSeek(offsetMs);
           // Set, not added to: unlocking re-syncs twice, and both load this same play of the verse.
           if (indexRef.current === idx) verseRepeatCountRef.current = versePlay;
           isLoadingRef.current = false;
@@ -654,6 +657,8 @@ export function usePlaybackQueue(
           el.addEventListener("error", onError);
           if (el.readyState >= 3) onCanPlay();
         });
+
+        if (offsetMs > 0) el.currentTime = offsetMs / 1000;
 
         verseRepeatCountRef.current += 1;
 
@@ -1175,9 +1180,10 @@ export function usePlaybackQueue(
 
   // Seek to an absolute position (ms) within the range. Finds the verse containing
   // that position, loads it if needed, and seeks within it.
-  const seekToMs = useCallback((positionMs: number) => {
+  const seekToMs = useCallback((positionMs: number): boolean => {
     const queue = queueRef.current;
-    if (queue.length === 0) return;
+    // Without the verses' lengths every position would seem to be in the last verse.
+    if (queue.length === 0 || totalRangeDurationRef.current <= 0) return false;
     const targetSec = positionMs / 1000;
     let elapsed = 0;
     let targetIndex = queue.length - 1;
@@ -1190,8 +1196,8 @@ export function usePlaybackQueue(
       elapsed += dur;
     }
     const offsetSec = Math.max(0, targetSec - elapsed);
-    if (targetIndex === indexRef.current) {
-      // Same verse — just seek within it
+    if (targetIndex === indexRef.current && !isLoadingRef.current) {
+      // Same verse, and it's loaded — just seek within it
       elapsedBeforeCurrentVerseRef.current = elapsed;
       if (isNativeOutput()) {
         nativeOutSeek(Math.round(offsetSec * 1000));
@@ -1200,26 +1206,12 @@ export function usePlaybackQueue(
         if (el) el.currentTime = offsetSec;
       }
     } else {
-      // Different verse — jump to it then seek
+      // Load the verse at that point
       verseRepeatCountRef.current = 0;
       elapsedBeforeCurrentVerseRef.current = elapsed;
-      setState((s) => ({
-        ...s,
-        positionMs: Math.round(elapsed * 1000),
-        durationMs: Math.round(totalRangeDurationRef.current * 1000),
-      }));
-      void (async () => {
-        await playIndexRef.current(targetIndex);
-        if (offsetSec > 0) {
-          if (isNativeOutput()) {
-            nativeOutSeek(Math.round(offsetSec * 1000));
-          } else {
-            const el = audioRef.current;
-            if (el) el.currentTime = offsetSec;
-          }
-        }
-      })();
+      void playIndexRef.current(targetIndex, Math.round(offsetSec * 1000));
     }
+    return true;
   }, []);
 
   // ─── notifyNativePosition (Android) ──────────────────────────────────────────
@@ -1394,8 +1386,7 @@ export function usePlaybackQueue(
       positionMs: Math.round((elapsed + offsetSec) * 1000),
       durationMs: Math.round(totalRangeDurationRef.current * 1000),
     }));
-    await playIndex(idx);
-    if (st.positionMs > 0) nativeOutSeek(Math.round(st.positionMs));
+    await playIndex(idx, Math.max(0, Math.round(st.positionMs)));
   }, [playIndex, stop]);
   syncFromNativeRef.current = syncFromNative;
 

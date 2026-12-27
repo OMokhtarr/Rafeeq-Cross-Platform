@@ -638,6 +638,45 @@ export async function fetchAudioTimestamp(
   return { timestampFrom: from, timestampTo: to };
 }
 
+/**
+ * How long each verse of a surah is, in ms by "sura:aya": `files` for the separate verse files,
+ * which is what plays, and `recording` for the reciter's whole-surah recording. One request each;
+ * one that fails comes back empty.
+ */
+export async function fetchChapterVerseDurations(
+  reciterId: string,
+  sura: number,
+): Promise<{ files: Map<string, number>; recording: Map<string, number> }> {
+  const files = new Map<string, number>();
+  const recording = new Map<string, number>();
+  const readFiles = async () => {
+    const data = await apiFetch<{
+      audio_files?: { verse_key: string; duration?: number | null }[];
+    }>(`/recitations/${encodeURIComponent(reciterId)}/by_chapter/${sura}`, {
+      fields: "duration",
+      per_page: 300,
+    });
+    // Whole seconds, rounded down: half of one keeps a long surah's total right.
+    for (const f of data.audio_files ?? [])
+      if (f.duration != null) files.set(f.verse_key, f.duration * 1000 + 500);
+  };
+  const readRecording = async () => {
+    // From 10 up, a chapter-reciter id is not the same reciter as the recitation id.
+    if (!(Number(reciterId) < 10)) return;
+    const data = await apiFetch<{
+      audio_file?: {
+        timestamps?: { verse_key: string; timestamp_from: number; timestamp_to: number }[];
+      };
+    }>(`/chapter_recitations/${encodeURIComponent(reciterId)}/${sura}`, { segments: "true" });
+    for (const t of data.audio_file?.timestamps ?? []) {
+      const ms = t.timestamp_to - t.timestamp_from;
+      if (ms > 0) recording.set(t.verse_key, ms);
+    }
+  };
+  await Promise.allSettled([readFiles(), readRecording()]);
+  return { files, recording };
+}
+
 // ─── Tafsir ───────────────────────────────────────────────────────────────────
 
 export interface TafsirResource {

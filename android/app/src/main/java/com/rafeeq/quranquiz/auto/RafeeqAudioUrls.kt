@@ -192,6 +192,10 @@ object RafeeqAudioUrls {
         else -> null
     }
 
+    /** True when both name the same reciter: the car uses slugs, the app numeric ids. */
+    fun sameReciter(a: String, b: String): Boolean =
+        a.isNotEmpty() && (a == b || timestampReciterId(a)?.let { it == timestampReciterId(b) } == true)
+
     /** Verse count per surah (1-indexed). Standard Hafs count. */
     val SURAH_VERSE_COUNTS: Map<Int, Int> = mapOf(
         1 to 7, 2 to 286, 3 to 200, 4 to 176, 5 to 120, 6 to 165, 7 to 206, 8 to 75,
