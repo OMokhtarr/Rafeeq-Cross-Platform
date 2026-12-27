@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Verse } from "../../shared/models/verse.model";
 import { getPage } from "../services/data/quran.service";
 import {
@@ -6,12 +6,17 @@ import {
   verseWordCount,
   type RecitePosition,
 } from "../services/quran/recite-matcher.service";
-import { glowKey, markPositionKeys } from "../services/quran/recite-aligner.service";
+import {
+  glowKey,
+  markPositionKeys,
+  type Marks,
+} from "../services/quran/recite-aligner.service";
 import { SILENCE_TIMEOUT_MS, type ReciteDriverDeps } from "./recite/shared/reciteCore";
 import { createGlowQueue } from "./recite/shared/glowQueue";
 import { useRevealAnimator } from "./recite/shared/useRevealAnimator";
 import { useWordGlow } from "./recite/shared/useWordGlow";
 import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestMistake";
+import { applyChanges, visibleNotes, type TajweedNotes } from "./recite/shared/tajweedNotes";
 import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
 
 /**
@@ -62,8 +67,17 @@ export interface UseReciteModeResult {
    *  keys — shown red. Kept after recording stops (for review); cleared when
    *  a new recording starts or recite mode is exited. */
   reciteMistakes: Set<string>;
-  /** The mistake to offer help with: the newest red word, null once it is
-   *  corrected or dismissed. */
+  /** The same red words with their kind, as the review lists them. */
+  marks: Marks;
+  /** Words said with a wrong harakah or without a tajweed rule, apart from the
+   *  red ones. Kept and cleared like `reciteMistakes`. */
+  notes: TajweedNotes;
+  /** True once a recording has ended and its last phrase has been graded. */
+  reviewReady: boolean;
+  /** Put the review aside; the words stay marked. */
+  dismissReview: () => void;
+  /** The mistake to offer help with: the newest red word or note, null once it
+   *  is corrected or dismissed. */
   latestMistake: ReciteMistake | null;
   /** Put the latest mistake aside; its word stays red. */
   dismissMistake: () => void;
@@ -94,8 +108,9 @@ export interface UseReciteModeResult {
   disarm: () => void;
   /** Start mic capture while armed. */
   startRecording: () => void;
-  /** Stop mic capture without leaving recite mode. */
-  stopRecording: () => void;
+  /** Stop mic capture without leaving recite mode. The last phrase is still
+   *  graded for a moment, unless `atOnce` (something else needs the mic). */
+  stopRecording: (opts?: { atOnce?: boolean }) => void;
   /** True while the session is on but its microphone is off (pauseListening). */
   listeningPaused: boolean;
   /** Turn the microphone off without ending the session: the place reached and
@@ -143,19 +158,31 @@ function unrevealedWordPositions(activeVerse: Verse, wordIndex: number): Set<num
   return positions;
 }
 
+const NO_MARKS: Marks = new Map();
+const NO_NOTES: TajweedNotes = new Map();
+
 export function useReciteMode(
   onAdvancePage: (fromPage: number) => void,
   onNavigateToPage: (page: number) => void,
+  { tajweedNotes = true }: { tajweedNotes?: boolean } = {},
 ): UseReciteModeResult {
   const [status, setStatus] = useState<ReciteStatus>("idle");
   const [reciteHidden, setReciteHidden] = useState<Set<string>>(new Set());
   const [recitePartialTarget, setRecitePartialTarget] = useState<
     RecitePartialTarget | undefined
   >(undefined);
-  const [reciteMistakes, setReciteMistakes] = useState<Set<string>>(new Set());
+  const [marks, setMarks] = useState<Marks>(NO_MARKS);
+  const reciteMistakes = useMemo(() => markPositionKeys(marks), [marks]);
+  const [allNotes, setAllNotes] = useState<TajweedNotes>(NO_NOTES);
+  const notes = useMemo(
+    () => visibleNotes(allNotes, marks, tajweedNotes),
+    [allNotes, marks, tajweedNotes],
+  );
+  const [reviewReady, setReviewReady] = useState(false);
   const {
     latest: latestMistake,
     observe: observeMistakes,
+    observeNotes,
     dismiss: dismissMistake,
     clear: clearLatestMistake,
   } = useLatestMistake();
@@ -184,15 +211,19 @@ export function useReciteMode(
   const silenceHeldRef = useRef(false);
   // True between pauseListening and resumeListening.
   const pausedRef = useRef(false);
+  // Changes when a recording starts or recite mode is left, so the end of an
+  // earlier one is not taken for this one's.
+  const sessionRef = useRef(0);
   // Holds the latest stopRecording — lets the silence timer and driver
   // error callbacks auto-stop without a forward reference to a function
   // declared later.
   const stopRecordingRef = useRef<() => void>(() => {});
-  // Holds the driver's .stop() — stopRecording needs to stop it, but the
+  // Hold the driver's .stop() and .finish() — stopRecording needs them, but the
   // driver itself is constructed from driverDeps.stopRecording (via
   // stopRecordingRef above), so it can't be constructed before stopRecording
   // exists. Broken via the same ref-indirection pattern as stopRecordingRef.
   const driverStopRef = useRef<() => void>(() => {});
+  const driverFinishRef = useRef<() => Promise<void>>(() => Promise.resolve());
   // Holds the driver's .moveCursor() for the manual reveal buttons and
   // syncPage, declared before the driver exists (same pattern as above).
   const driverMoveCursorRef = useRef<(pos: RecitePosition) => void>(() => {});
@@ -367,13 +398,29 @@ export function useReciteMode(
     if (!hold) lastSpeechAtRef.current = Date.now();
   }, []);
 
-  const stopRecording = useCallback(() => {
+  const clearSlips = useCallback(() => {
+    sessionRef.current += 1;
+    setMarks(NO_MARKS);
+    setAllNotes(NO_NOTES);
+    setReviewReady(false);
+    clearLatestMistake();
+  }, [clearLatestMistake]);
+
+  const dismissReview = useCallback(() => setReviewReady(false), []);
+
+  const stopRecording = useCallback((opts?: { atOnce?: boolean }) => {
     if (!recordingRef.current) return;
     recordingRef.current = false;
     pausedRef.current = false;
     setListeningPaused(false);
     clearLatestMistake();
-    driverStopRef.current();
+    const session = sessionRef.current;
+    const ended = opts?.atOnce
+      ? Promise.resolve(driverStopRef.current())
+      : driverFinishRef.current();
+    void ended.then(() => {
+      if (session === sessionRef.current) setReviewReady(true);
+    });
     if (durationTimerRef.current !== null) {
       clearInterval(durationTimerRef.current);
       durationTimerRef.current = null;
@@ -385,7 +432,7 @@ export function useReciteMode(
     // over trailing silence (a session usually ends with silence), and
     // revealing unrecited words is the one thing this mode must never do.
     // The held word or two — if genuinely recited — is a tap on the reveal
-    // button away. Red words (reciteMistakes) stay, for review.
+    // button away. Red words and notes stay, for review.
     reveal.stop();
     // Recording no longer owns the page's visibility (the toolbar falls
     // back to the persisted Hifz hide state once armed) — clear recite's
@@ -425,10 +472,11 @@ export function useReciteMode(
     setNoMatchHint,
     touchLastSpeechAt,
     stopRecording: () => stopRecordingRef.current(),
-    setMarks: (marks) => {
-      setReciteMistakes(markPositionKeys(marks));
-      observeMistakes(marks);
+    setMarks: (next) => {
+      setMarks(next);
+      observeMistakes(next);
     },
+    noteTajweed: (changes) => setAllNotes((cur) => applyChanges(cur, changes)),
     glowWords: (words, isFinal) => {
       glowQueue.phraseAccepted(words, isFinal);
       // Words already on screen (a restart over revealed text) glow now;
@@ -439,6 +487,7 @@ export function useReciteMode(
 
   const deepgramDriver = useDeepgramDriver(driverDeps);
   driverStopRef.current = deepgramDriver.stop;
+  driverFinishRef.current = deepgramDriver.finish;
   driverMoveCursorRef.current = deepgramDriver.moveCursor;
 
   const clearDurationTimer = useCallback(() => {
@@ -476,8 +525,7 @@ export function useReciteMode(
     setRecordingSeconds(0);
     setNoMatchHint(false);
     setIdentifying(true);
-    setReciteMistakes(new Set());
-    clearLatestMistake();
+    clearSlips();
     clearGlow();
     // Starting to recite: hide the page and reveal word-by-word as matched.
     reveal.reset(versesRef.current.length ? firstWordPosition(versesRef.current[0]) : null);
@@ -497,7 +545,7 @@ export function useReciteMode(
         stopRecordingRef.current();
       }
     }, 1000);
-  }, [clearGlow, clearLatestMistake, deepgramDriver, hideWholePage, reveal]);
+  }, [clearGlow, clearSlips, deepgramDriver, hideWholePage, reveal]);
 
   const pauseListening = useCallback(() => {
     if (!recordingRef.current || pausedRef.current) return;
@@ -554,13 +602,12 @@ export function useReciteMode(
     recordingRef.current = false;
     pausedRef.current = false;
     setListeningPaused(false);
-    clearLatestMistake();
+    clearSlips();
     deepgramDriver.stop();
     clearDurationTimer();
     reveal.reset(null);
     setReciteHidden(new Set());
     setRecitePartialTarget(undefined);
-    setReciteMistakes(new Set());
     clearGlow();
     setRecordingSeconds(0);
     setLastChunkText("");
@@ -568,7 +615,12 @@ export function useReciteMode(
     setShowingAll(false);
     setIdentifying(false);
     setStatus("idle");
-  }, [clearDurationTimer, clearGlow, clearLatestMistake, deepgramDriver, reveal]);
+  }, [clearDurationTimer, clearGlow, clearSlips, deepgramDriver, reveal]);
+
+  // The bar names notes while reciting; after that the review lists them.
+  useEffect(() => {
+    if (status === "recording") observeNotes(notes);
+  }, [status, notes, observeNotes]);
 
   const micError = deepgramDriver.micError;
   useEffect(() => {
@@ -582,6 +634,7 @@ export function useReciteMode(
     return () => {
       activeRef.current = false;
       recordingRef.current = false;
+      sessionRef.current += 1;
       clearDurationTimer();
       driverStopRef.current();
     };
@@ -592,6 +645,10 @@ export function useReciteMode(
     reciteHidden,
     recitePartialTarget,
     reciteMistakes,
+    marks,
+    notes,
+    reviewReady,
+    dismissReview,
     latestMistake,
     dismissMistake,
     reciteGlow,

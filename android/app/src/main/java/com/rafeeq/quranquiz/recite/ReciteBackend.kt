@@ -18,6 +18,16 @@ interface ReciteBackend {
     /** Close the mic. Nothing more reaches the sink of the run that was stopped. */
     fun stop()
 
+    /**
+     * Close the mic and end the run once what was still being heard has been graded; [done]
+     * is called once, when it has ended, whatever ended it. An engine that grades nothing
+     * after the mic closes just stops.
+     */
+    fun finish(done: () -> Unit) {
+        stop()
+        done()
+    }
+
     /** Free the engine. The backend is not used again. */
     fun release()
 }
@@ -27,8 +37,11 @@ data class Hint(val surah: Int, val ayah: Int, val word: Int)
 
 /** Where a backend sends what it heard, as `reciteEvent` / `reciteError` payloads. */
 interface ReciteSink {
-    /** The words of the current window, in order. A final settles the window. */
-    fun words(words: List<OutWord>, isFinal: Boolean)
+    /**
+     * The words of the current window, in order. A final settles the window, and brings the
+     * words whose harakat or tajweed verdict changed, from an engine that judges those.
+     */
+    fun words(words: List<OutWord>, isFinal: Boolean, tajweed: List<OutNote> = emptyList())
 
     /** A transcript, for an engine that reports text rather than placed words. */
     fun text(text: String, isFinal: Boolean)
@@ -50,6 +63,12 @@ fun reciteErrorMessage(code: String): String = when (code) {
     "no-key" -> "The recitation engine has no key."
     else -> "The recitation engine stopped unexpectedly."
 }
+
+/**
+ * A word whose harakat or tajweed verdict changed. [word] is the engine's own index; [reason]
+ * is vowel, madd, ghunnah or qalqalah, or null to clear an earlier note.
+ */
+data class OutNote(val surah: Int, val ayah: Int, val word: Int, val reason: String?)
 
 /** A word the engine placed in the Qur'an. [word] is the engine's own index. */
 data class OutWord(

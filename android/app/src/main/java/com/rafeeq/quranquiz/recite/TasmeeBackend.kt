@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.goldenquran.tasmee.MistakeReason
 import org.goldenquran.tasmee.TasmeeAutoDetector
 import org.goldenquran.tasmee.TasmeeAyahLocator
 import org.goldenquran.tasmee.TasmeeChecker
@@ -37,9 +38,9 @@ import org.json.JSONObject
  *  - With a hint (the quiz), the session starts at the hinted word.
  *  - Once tracking, every hypothesis is graded on a copy of the committed session; only a
  *    final moves the baseline on, and a partial unchanged for 350 ms has its tail judged.
- *    A take runs on from one ayah into the next until the reciter pauses. [TasmeeChecker]
- *    asks for a fresh stream at each ayah; on a device the first words of an ayah read on
- *    without a pause were lost at that cut, and the lane follows a joined ayah by itself.
+ *  - Like [TasmeeChecker], the take is cut at each ayah's end ([AyahCut]), so its tajweed is
+ *    graded without waiting for a pause. SDK 0.4.9 lost the first words of an ayah read on
+ *    at that cut; since 0.8.1 the engine waits for a gap between two consonants.
  *  - The engine is told which ayah is being recited ([ExpectedAyah]): it reads doubtful sounds
  *    against that ayah and its neighbours. It expects nothing while the place is not known,
  *    nor for the rest of a take the reciter was lost in.
@@ -88,6 +89,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sura = 0
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
+    private var notes: TasmeeNotes? = null
+    private var ayahCut = AyahCut()
     private var pendingPartial = ""
     /** The start of this take that came before the recitation (detector hand-off). */
     private var dropPrefix = HeardPrefix.NONE
@@ -95,6 +98,12 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var finishing: List<TrackedAyah>? = null
     /** Surah 114 is complete: nothing more to grade. */
     private var finished = false
+
+    /** Called when a run that is finishing has ended; null when none is. */
+    private var finishDone: (() -> Unit)? = null
+    /** When a finishing run ends at the latest (elapsedRealtime). */
+    private var finishBy = 0L
+    private val endRun = Runnable { stop() }
 
     private val settle = Runnable { judge(pendingPartial, isFinal = false, judgeTail = true) }
     private val finishWait = Runnable { finishing?.let(::complete) }
@@ -171,6 +180,38 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         micRetried = false
         takeHeard = ""
         detectorSkip = HeardPrefix.NONE
+        main.removeCallbacks(endRun)
+        // Last: whoever waits may start the next run.
+        finishDone.also { finishDone = null }?.invoke()
+    }
+
+    override fun finish(done: () -> Unit) {
+        val engine = engine
+        // Nothing would be graded: not listening yet, place not known, or already finishing.
+        if (engine == null || startJob?.isActive == true || !following() || finishDone != null) {
+            stop()
+            return done()
+        }
+        finishDone = done
+        finishBy = SystemClock.elapsedRealtime() + FINISH_MAX_MS
+        main.postDelayed(endRun, FINISH_MAX_MS)
+        // The mic closes, and what was still being heard arrives as the last finals.
+        runCatching { engine.stop() }.onFailure {
+            Log.w(TAG, "engine failed to stop", it)
+            stop()
+        }
+    }
+
+    /** Something heard now would be graded: the place is known, and the Qur'an not complete. */
+    private fun following() = committed != null
+
+    /** While finishing: end soon after the latest final, or at once when the place is lost. */
+    private fun continueFinishing() {
+        if (finishDone == null) return
+        // A queued final can come before the last one.
+        val wait = if (following()) minOf(FINISH_QUIET_MS, finishBy - SystemClock.elapsedRealtime()) else 0
+        main.removeCallbacks(endRun)
+        main.postDelayed(endRun, maxOf(wait, 0))
     }
 
     override fun release() {
@@ -187,7 +228,12 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         val created = TasmeeEngine(
             ctx,
             onPartial = { if (engine === self) onPartial(it) },
-            onFinal = { if (engine === self) onFinal(it) },
+            onFinal = {
+                if (engine === self) {
+                    onFinal(it)
+                    continueFinishing()
+                }
+            },
             onError = { if (engine === self) onEngineError(it) else if (warm === self) dropWarm(it) },
             onListening = {},
             onLevel = { _, _ -> },
@@ -213,7 +259,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         }
         Log.w(TAG, "engine error: $reason")
         val engine = engine
-        if (reason == "mic-unavailable" && !micRetried && engine != null) {
+        if (reason == "mic-unavailable" && !micRetried && engine != null && finishDone == null) {
             // Most likely the last run's AudioRecord was still closing: try once more.
             micRetried = true
             val id = run
@@ -356,6 +402,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         sura = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah)
+        notes = TasmeeNotes(surah)
+        ayahCut = AyahCut()
         expectCurrentAyah(session)
         return true
     }
@@ -370,6 +418,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         main.removeCallbacks(finishWait)
         committed = null
         window = null
+        notes = null
         pendingPartial = ""
         dropPrefix = HeardPrefix.NONE
         finishing = null
@@ -398,7 +447,13 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             finishing = now
             return
         }
-        if (session.allComplete) nextSurah() else expectCurrentAyah(session)
+        if (session.allComplete) return nextSurah()
+        expectCurrentAyah(session)
+        val current = session.currentAyahIndex()
+        if (ayahCut.isDue(current, begun = now[current].firstUnjudgedIndex > 0)) {
+            Log.d(TAG, "cut before $sura:${now[current].ayahNumber}")
+            engine?.resetStream()
+        }
     }
 
     private fun complete(ayahs: List<TrackedAyah>) {
@@ -422,8 +477,11 @@ class TasmeeBackend(context: Context) : ReciteBackend {
      */
     private fun send(ayahs: List<TrackedAyah>, isFinal: Boolean): Boolean {
         val window = window ?: return true
-        val update = window.update(ayahs.toTWords(), isFinal)
-        if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
+        val words = ayahs.toTWords()
+        val update = window.update(words, isFinal)
+        // A madd, ghunnah or qalqalah is measured in finals only.
+        val changed = if (update.isFinal) notes?.update(words, update.cutAt).orEmpty() else emptyList()
+        if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal, changed)
         if (!update.relocate) return true
         untrack()
         expected?.lost()
@@ -436,7 +494,11 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private fun List<TrackedAyah>.toTWords(): List<TWord> = flatMap { ayah ->
         // Excluded words come before where the session started: never heard, never sent.
         ayah.words.mapIndexedNotNull { i, word ->
-            if (word.excluded) null else TWord(ayah.ayahNumber, i, word.status.toTStatus(), word.spokenText)
+            if (word.excluded) {
+                null
+            } else {
+                TWord(ayah.ayahNumber, i, word.status.toTStatus(), word.spokenText, word.reason.toTReason())
+            }
         }
     }
 
@@ -448,9 +510,21 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         WordMatchStatus.WRONG -> TStatus.WRONG
     }
 
+    private fun MistakeReason.toTReason(): TReason = when (this) {
+        MistakeReason.NONE -> TReason.NONE
+        MistakeReason.VOWEL -> TReason.VOWEL
+        MistakeReason.MADD -> TReason.MADD
+        MistakeReason.GHUNNAH -> TReason.GHUNNAH
+        MistakeReason.QALQALAH -> TReason.QALQALAH
+    }
+
     private companion object {
         const val TAG = "TasmeeBackend"
         const val LAST_SURAH = 114
+
+        /** How long after its latest final a finishing run ends, and after the mic closed at most. */
+        const val FINISH_QUIET_MS = 300L
+        const val FINISH_MAX_MS = 1_500L
     }
 }
 

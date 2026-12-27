@@ -54,16 +54,6 @@
   line-height: 1.7;
 }
 
-/* The same dotted red line that marks the word on the page. */
-.recite-mistake-kind {
-  font-weight: 600;
-  text-decoration: underline dotted #d32f2f 2px;
-  text-underline-offset: 0.35em;
-}
-[data-theme="night"] .recite-mistake-kind {
-  text-decoration-color: #ff6b6b;
-}
-
 .recite-mistake-aya {
   white-space: nowrap;
 }

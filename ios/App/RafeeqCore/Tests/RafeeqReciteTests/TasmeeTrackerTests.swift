@@ -6,8 +6,11 @@ import XCTest
 /// would write them, and once with a real recitation.
 final class TasmeeTrackerTests: XCTestCase {
     private var sent: [(words: [ReciteWord], isFinal: Bool)] = []
+    private var notes: [ReciteNote] = []
     /// What the engine was told to expect, as [surah, ayah].
     private var expected: [[Int]] = []
+    /// How often the engine was told to end its take.
+    private var cuts = 0
     /// The words of every settled window, in order.
     private var settled: [ReciteWord] { sent.filter(\.isFinal).flatMap(\.words) }
 
@@ -21,9 +24,12 @@ final class TasmeeTrackerTests: XCTestCase {
     private func makeTracker(at hint: ReciteHint? = nil) throws -> TasmeeTracker {
         XCTAssertNotNil(TasmeePhonemeSpans.load())
         return TasmeeTracker(
-            hint: hint, lastWords: [:], resetStream: {},
+            hint: hint, lastWords: [:], resetStream: { [weak self] in self?.cuts += 1 },
             expect: { [weak self] surah, ayah in self?.expected.append([surah, ayah]) },
-            onWords: { [weak self] words, isFinal in self?.sent.append((words, isFinal)) })
+            onWords: { [weak self] words, isFinal, changed in
+                self?.sent.append((words, isFinal))
+                self?.notes += changed
+            })
     }
 
     private func sounds(_ surah: Int, _ ayahs: ClosedRange<Int>) throws -> String {
@@ -119,6 +125,18 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertEqual(expected.last?.first, 1)
     }
 
+    func testCutsTheTakeOnceAtTheEndOfAnAyah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 112, ayah: 1, word: 0))
+        let ayah = try sounds(112, 1...1)
+        tracker.heardPartial(ayah)
+        wait { self.cuts > 0 }
+        XCTAssertEqual(cuts, 1)
+        tracker.heardPartial(ayah)
+        wait(upTo: 0.6) { false }
+        XCTAssertEqual(cuts, 1)
+        tracker.end()
+    }
+
     func testExpectsTheNextSurah() throws {
         let tracker = try makeTracker(at: ReciteHint(surah: 112, ayah: 1, word: 0))
         tracker.heardFinal(try sounds(112, 1...4))
@@ -143,6 +161,59 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertEqual(LastWords(file: nil).load(), [:])
     }
 
+    /// Starts on the recording and waits for the first settled words.
+    private func reciteAlIkhlas() throws -> TasmeeReciter {
+        guard let path = ProcessInfo.processInfo.environment["RECITATION"] else {
+            throw XCTSkip("RECITATION is not set")
+        }
+        let reciter = TasmeeReciter(quranText: Self.quranText)
+        reciter.start(
+            hint: ReciteHint(surah: 112, ayah: 1, word: 0),
+            listen: { $0.feedTestWav(URL(fileURLWithPath: path)) },
+            onWords: { words, isFinal, _ in self.sent.append((words, isFinal)) },
+            onFailure: { XCTFail("\($0)") })
+        wait(upTo: 60) { !self.settled.isEmpty }
+        XCTAssertFalse(settled.isEmpty)
+        return reciter
+    }
+
+    func testFinishGradesTheLastPhrase() throws {
+        let reciter = try reciteAlIkhlas()
+        // Into the next phrase, so that something is still being heard.
+        let before = sent.count
+        wait { self.sent.dropFirst(before).last?.isFinal == false }
+        let finals = sent.filter(\.isFinal).count
+        var done = 0
+        reciter.finish { done += 1 }
+        XCTAssertEqual(done, 0)
+        wait(upTo: 2.5) { done > 0 }
+        XCTAssertEqual(done, 1)
+        XCTAssertGreaterThan(sent.filter(\.isFinal).count, finals)
+
+        let after = sent.count
+        wait(upTo: 1) { false }
+        XCTAssertEqual(sent.count, after)
+        XCTAssertEqual(done, 1)
+    }
+
+    func testStopReleasesAWaitingFinish() throws {
+        let reciter = try reciteAlIkhlas()
+        var done = 0
+        reciter.finish { done += 1 }
+        reciter.stop()
+        XCTAssertEqual(done, 1)
+        let after = sent.count
+        wait(upTo: 2) { false }
+        XCTAssertEqual(sent.count, after)
+        XCTAssertEqual(done, 1)
+    }
+
+    func testFinishWithNothingRunning() {
+        var done = 0
+        TasmeeReciter(quranText: nil).finish { done += 1 }
+        XCTAssertEqual(done, 1)
+    }
+
     /// Al-Ikhlas from a real voice, found and followed without a hint. The
     /// recording is fetched by ios-compile.yml.
     func testFollowsARealRecitation() throws {
@@ -153,7 +224,11 @@ final class TasmeeTrackerTests: XCTestCase {
         var failure: TasmeeReciter.Failure?
         reciter.start(
             hint: nil, listen: { $0.feedTestWav(URL(fileURLWithPath: path)) },
-            onWords: { self.sent.append(($0, $1)) }, onFailure: { failure = $0 })
+            onWords: { words, isFinal, changed in
+                self.sent.append((words, isFinal))
+                self.notes += changed
+            },
+            onFailure: { failure = $0 })
         wait(upTo: 60) { failure != nil || self.settled.contains { $0.ayah == 4 && $0.word == 4 } }
         reciter.stop()
 
@@ -164,5 +239,7 @@ final class TasmeeTrackerTests: XCTestCase {
             "112:4:0", "112:4:1", "112:4:2", "112:4:3", "112:4:4",
         ])
         XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
+        // A master reciter: every note would be a false one.
+        XCTAssertEqual(notes.filter { $0.reason != nil }, [])
     }
 }

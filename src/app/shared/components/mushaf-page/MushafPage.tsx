@@ -77,6 +77,8 @@ interface Props {
   /** Recite mode's red words — skipped or said wrongly — as
    *  `sura:aya:position` keys. A hidden word stays hidden. */
   mistakes?: Set<string>;
+  /** Words said without their madd, ghunnah or qalqalah, with the same keys. */
+  tajweedNotes?: Set<string>;
   /** Recite mode's green glow: `sura:aya:position` key -> generation. A new
    *  generation re-keys the overlay, restarting its fade. */
   glow?: ReadonlyMap<string, number>;
@@ -103,6 +105,7 @@ const MushafPage: React.FC<Props> = ({
   grey,
   partialTarget,
   mistakes,
+  tajweedNotes,
   glow,
   onVerseTap,
   onVerseLongPress,
@@ -584,18 +587,14 @@ const MushafPage: React.FC<Props> = ({
       !!partialTarget!.hintedPositions?.has(tw.word.position);
 
     // Recite mistake: skipped or said wrongly — red once revealed.
-    const isMistake =
-      tw.word.charType === "end" &&
-      !isHidden &&
-      !isWordPastReveal &&
-      !!mistakes?.has(`${key}:${tw.word.position}`);
+    const wordKey = `${key}:${tw.word.position}`;
+    const isShownWord = tw.word.charType === "end" && !isHidden && !isWordPastReveal;
+    const isMistake = isShownWord && !!mistakes?.has(wordKey);
+    const isTajweedNote = isShownWord && !isMistake && !!tajweedNotes?.has(wordKey);
 
     // Glow: a green copy of the word laid over it, fading out. Hidden words
     // never get one.
-    const glowGeneration =
-      tw.word.charType === "end" && !isHidden && !isWordPastReveal
-        ? glow?.get(`${key}:${tw.word.position}`)
-        : undefined;
+    const glowGeneration = isShownWord ? glow?.get(wordKey) : undefined;
     const isGlowing = glowGeneration !== undefined;
 
     const isEndMarker =
@@ -633,6 +632,7 @@ const MushafPage: React.FC<Props> = ({
       isWordPastReveal ? "mushaf-verse-hidden" : "",
       isWordHinted ? "mushaf-word-hinted" : "",
       isMistake ? "mushaf-word-mistake" : "",
+      isTajweedNote ? "mushaf-word-tajweed" : "",
       isGlowing ? "mushaf-word--glowing" : "",
       isEndMarker ? "mushaf-verse-end-marker" : "",
     ]

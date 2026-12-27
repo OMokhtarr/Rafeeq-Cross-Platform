@@ -11,6 +11,7 @@ import {
   verseWordCount,
   type RecitePosition,
 } from "../../../services/quran/recite-matcher.service";
+import type { TajweedChange } from "../../../services/audio/speech-to-text-stream.service";
 import type { ExpectedWord, Marks } from "../../../services/quran/recite-aligner.service";
 import type { RevealAnimator } from "./useRevealAnimator";
 
@@ -44,6 +45,9 @@ export interface ReciteDriverDeps {
   stopRecording: () => void;
   /** The session's red words changed (recite mistake detection). */
   setMarks: (marks: Marks) => void;
+  /** Words whose harakat or tajweed verdict changed. They may still come while
+   *  the session is paused or has just stopped, for the last phrase. */
+  noteTajweed: (changes: TajweedChange[]) => void;
   /** Words an interim or final accepted as recited (they glow once shown).
    *  A final ends the phrase, so its words can glow again when re-said. */
   glowWords: (words: ExpectedWord[], isFinal: boolean) => void;
@@ -58,8 +62,11 @@ export interface ReciteDriver {
   micError: string | null;
   /** Begins a fresh recording session (called once per startRecording). */
   start: () => void;
-  /** Ends the session (called from stopRecording/disarm/unmount). */
+  /** Ends the session at once (called from stopRecording/disarm/unmount). */
   stop: () => void;
+  /** Ends the session, still taking the tajweed notes of its last phrase.
+   *  Resolves when no more will come. */
+  finish: () => Promise<void>;
   /** Closes the microphone but keeps the session: the place reached, the red
    *  words and the page. Nothing is heard until `resume`. */
   pause: () => void;

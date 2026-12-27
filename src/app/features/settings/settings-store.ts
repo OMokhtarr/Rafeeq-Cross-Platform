@@ -17,6 +17,8 @@ export interface AppSettings {
   mushaf: MushafKind;
   reciter: string;
   showTajweedColors: boolean;
+  /** Mark madd, ghunnah and qalqalah slips in recite mode. */
+  tajweedNotes: boolean;
   autoNextPage: boolean;
   // Quiz
   quizDifficulty: string;
@@ -37,6 +39,7 @@ export const DEFAULTS: AppSettings = {
   mushaf: DEFAULT_MUSHAF,
   reciter: "husary",
   showTajweedColors: true,
+  tajweedNotes: true,
   autoNextPage: false,
   quizDifficulty: "medium",
   showHintsDefault: true,

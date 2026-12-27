@@ -108,6 +108,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
           word: corpusStartIndex(engine, w),
           ok: w.ok,
         })),
+        ...(e.tajweed ? { tajweed: e.tajweed } : {}),
       };
     };
 
@@ -125,6 +126,22 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       void RafeeqRecite.stop().catch(() => undefined);
     };
 
+    // The mic is closed and the last phrase is being graded: only its tajweed
+    // changes go through, since stopping never reveals anything.
+    let finishing = false;
+    const finish = async () => {
+      if (stopped || finishing) return;
+      finishing = true;
+      await RafeeqRecite.finish().catch(() => {
+        // The mic must close all the same.
+        if (!stopped) return RafeeqRecite.stop().catch(() => undefined);
+      });
+      await chain;
+      // No native stop: another run may have begun.
+      stopped = true;
+      removeListeners();
+    };
+
     // From here, not from the native start: a session cancelled while its
     // listeners are being added must not go on to open the mic.
     let cancel: () => void = () => undefined;
@@ -137,24 +154,39 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     cancelPending = cancel;
 
     let errored = false;
+    // Events carry no run number, so until the native side has answered this
+    // start they belong to an earlier run that is still finishing.
+    let started = false;
     let chain: Promise<void> = Promise.resolve();
 
     const reportError = (message: string) => {
-      if (stopped || errored) return;
+      if (stopped || errored || finishing) return;
       errored = true;
       console.log(`[recite-stream] ${engine} error`, logText(message));
       onError(message);
+    };
+
+    const sendNotes = (e: NativeReciteEvent) => {
+      if (e.tajweed) onEvent({ text: "", isFinal: e.isFinal, tajweed: e.tajweed });
     };
 
     // One promise chain keeps events and errors in arrival order across the
     // async corpus lookups, so a final queued before an error is sent first.
     const added = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
+        if (!started) return;
+        if (e.tajweed) {
+          const notes = e.tajweed.map((n) => `${n.surah}:${n.ayah}:${n.word} ${n.reason ?? "ok"}`);
+          console.log(`[recite-stream] ${engine} notes`, notes.join(", "));
+        }
         chain = chain.then(async () => {
           if (stopped || errored) return;
+          if (finishing) return sendNotes(e);
           try {
             const event = await toEvent(e);
             if (!event || stopped) return;
+            // It began while the words were looked up.
+            if (finishing) return sendNotes(e);
             console.log(
               `[recite-stream] ${engine}`,
               event.isFinal ? "final" : "interim",
@@ -184,6 +216,8 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         RafeeqRecite.start({
           engine,
           ...(nativeHint ? { hint: nativeHint } : {}),
+        }).then(() => {
+          started = true;
         }),
         cancelled,
       ]);
@@ -195,6 +229,6 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       if (cancelPending === cancel) cancelPending = null;
     }
 
-    return { stop };
+    return { stop, finish };
   };
 }

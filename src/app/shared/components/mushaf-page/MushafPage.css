@@ -238,6 +238,19 @@
   text-decoration-color: #ff6b6b;
 }
 
+/* Tajweed note: a word said without its madd, ghunnah or qalqalah. The
+   mistake's dotted line, in orange. */
+.mushaf-word-tajweed {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: #b45309;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+[data-theme="night"] .mushaf-word-tajweed {
+  text-decoration-color: #ffb74d;
+}
+
 /* Recite glow: a green copy of the word (own all-green font palette, set
    inline) laid over it that holds, then fades. Never intercepts taps. */
 .mushaf-word--glowing {

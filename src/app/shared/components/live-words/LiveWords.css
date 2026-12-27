@@ -1,0 +1,18 @@
+/* Arabic whatever the app's language, so the line fills from the right and its
+   newest end is on the left. Flex-end lets the text run out past the right edge;
+   the auto margin takes over while it still fits, and keeps it at the right. */
+.live-words {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  direction: rtl;
+  /* The oldest words fade out here; text that fits stays clear of it. */
+  padding-inline-start: 16px;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 16px);
+  mask-image: linear-gradient(to left, transparent, #000 16px);
+}
+.live-words-text {
+  flex-shrink: 0;
+  margin-inline-end: auto;
+  white-space: nowrap;
+}

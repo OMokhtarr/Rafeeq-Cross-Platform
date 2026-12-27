@@ -37,7 +37,8 @@ ikhfa shafawi, heavy and light ر and ل. Hafs only.
 ## Goals
 
 - A wrong harakah is shown as a mistake. Today it counts as correct.
-- A madd, ghunnah or qalqalah note appears on its word when the reciter pauses.
+- A madd, ghunnah or qalqalah note appears on its word at the end of its ayah, or
+  sooner when the reciter pauses.
 - After stopping, all slips are listed, and each leads to its ayah.
 - Same behaviour on Android and iPhone, offline.
 
@@ -153,7 +154,7 @@ A new hook, `useTajweedNotes`, in `hooks/recite/shared/`, holds
 |---|---|---|
 | Wrong or missed word (today) | dotted underline | `#d32f2f` / `#ff6b6b` |
 | Wrong harakah | dotted underline | the same red |
-| Madd, ghunnah, qalqalah | solid underline | `#b45309` / `#ffb74d` |
+| Madd, ghunnah, qalqalah | dotted underline (owner's choice after the phone test) | `#b45309` / `#ffb74d` |
 
 The line style differs as well as the colour, for colour-blind readers. The
 glyphs keep their own colours, since the tajweed mushaf uses orange for a madd.

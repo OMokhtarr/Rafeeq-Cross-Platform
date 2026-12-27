@@ -20,6 +20,19 @@ export interface SttPlace {
   ok: boolean;
 }
 
+/** What a word was read without, or with a wrong harakah. */
+export type TajweedReason = "vowel" | "madd" | "ghunnah" | "qalqalah";
+
+/** A word whose harakat or tajweed verdict changed. `word` is the page's
+ *  0-based word index, not the bundled corpus's; a null `reason` clears an
+ *  earlier note. */
+export interface TajweedChange {
+  surah: number;
+  ayah: number;
+  word: number;
+  reason: TajweedReason | null;
+}
+
 export interface SttStreamEvent {
   /** Transcript of the current utterance window. Interims are cumulative
    *  revisions of this window (each one replaces the last); a final settles
@@ -31,11 +44,17 @@ export interface SttStreamEvent {
   words?: SttWord[];
   /** The same words' places in the Quran, from the engines that report them. */
   places?: SttPlace[];
+  /** Harakat and tajweed verdicts that changed, from the engine that judges them. */
+  tajweed?: TajweedChange[];
 }
 
 export interface SttStreamHandle {
   /** Closes the socket and releases the mic. Safe to call more than once. */
   stop: () => void;
+  /** Closes the mic, then delivers what the last phrase still changes in
+   *  `tajweed` and nothing else. Resolves when nothing more will come. Only
+   *  the on-device engines have it. */
+  finish?: () => Promise<void>;
 }
 
 export interface OpenStreamOptions {

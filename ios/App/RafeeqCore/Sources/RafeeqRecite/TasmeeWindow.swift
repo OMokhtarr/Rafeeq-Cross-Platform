@@ -44,12 +44,21 @@ struct TasmeeWindow {
         let index: Int
         let status: WordMatchStatus
         var spoken = ""
+        /// Why the word is harakat.
+        var reason = MistakeReason.none
+    }
+
+    struct Place: Hashable {
+        let ayah: Int
+        let index: Int
     }
 
     struct Update: Equatable {
         let window: [ReciteWord]
         let isFinal: Bool
         let relocate: Bool
+        /// The first word a relocation leaves out.
+        let cutAt: Place?
     }
 
     /// Wrong words in a row that mean the reciter is no longer where Tasmee thinks.
@@ -85,7 +94,8 @@ struct TasmeeWindow {
                 surah: surah, ayah: word.ayah, word: word.index, ok: word.status != .wrong,
                 heard: heard.isEmpty ? nil : heard)
         }
-        return Update(window: window, isFinal: settles, relocate: relocate)
+        let cutAt = cut.map { Place(ayah: judged[$0].ayah, index: judged[$0].index) }
+        return Update(window: window, isFinal: settles, relocate: relocate, cutAt: cutAt)
     }
 
     private func isAfterSettled(_ word: Word) -> Bool {

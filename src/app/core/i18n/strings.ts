@@ -521,6 +521,14 @@ export interface AppStrings {
     listeningPaused: string;
     mistakeWrong: string;
     mistakeMissed: string;
+    slipVowel: string;
+    slipMadd: string;
+    slipGhunnah: string;
+    slipQalqalah: string;
+    reviewCount: (n: number) => string;
+    reviewOpen: string;
+    reviewTitle: string;
+    reviewLimits: string;
     mistakeAyah: (n: string) => string;
     hearAyah: string;
     stopAyah: string;
@@ -659,6 +667,8 @@ export interface AppStrings {
     reciterDesc: string;
     tajweed: string;
     tajweedDesc: string;
+    tajweedNotes: string;
+    tajweedNotesDesc: string;
     mushafType: string;
     mushafScreen: {
       title: string;
@@ -1440,6 +1450,19 @@ const ar: AppStrings = {
     listeningPaused: "المايكروفون متوقف حتى تنتهي الآية",
     mistakeWrong: "كلمة خاطئة",
     mistakeMissed: "كلمة ناقصة",
+    slipVowel: "حركة خاطئة",
+    slipMadd: "المد قصير",
+    slipGhunnah: "لم تُسمع الغنة",
+    slipQalqalah: "لم تُسمع القلقلة",
+    reviewCount: (n) => {
+      if (n === 1) return "ملاحظة واحدة";
+      if (n === 2) return "ملاحظتان";
+      const few = n % 100 >= 3 && n % 100 <= 10;
+      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"}`;
+    },
+    reviewOpen: "مراجعة",
+    reviewTitle: "مراجعة التسميع",
+    reviewLimits: "لا يفحص التطبيق كل أحكام التجويد، وقد تفوته بعض الأخطاء.",
     mistakeAyah: (n) => `في الآية ${n}`,
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
@@ -1589,6 +1612,8 @@ const ar: AppStrings = {
     reciterDesc: "الصوت المستخدم في التلاوة",
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
+    tajweedNotes: "ملاحظات التجويد",
+    tajweedNotesDesc: "تُظهر أخطاء المد والغنة والقلقلة أثناء التسميع",
     mushafType: "نوع المصحف",
     mushafScreen: {
       title: "نوع المصحف",
@@ -2381,6 +2406,14 @@ const en: AppStrings = {
     listeningPaused: "Microphone off until the ayah ends",
     mistakeWrong: "Wrong word",
     mistakeMissed: "Missed word",
+    slipVowel: "Wrong harakah",
+    slipMadd: "Madd too short",
+    slipGhunnah: "Ghunnah not heard",
+    slipQalqalah: "Qalqalah not heard",
+    reviewCount: (n) => (n === 1 ? "1 note" : `${n} notes`),
+    reviewOpen: "Review",
+    reviewTitle: "Recitation review",
+    reviewLimits: "The app doesn't check every tajweed rule and may miss some slips.",
     mistakeAyah: (n) => `in ayah ${n}`,
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",
@@ -2528,6 +2561,8 @@ const en: AppStrings = {
     reciterDesc: "Voice used for recitation",
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
+    tajweedNotes: "Tajweed notes",
+    tajweedNotesDesc: "Shows madd, ghunnah and qalqalah slips while you recite",
     mushafType: "Mushaf type",
     mushafScreen: {
       title: "Mushaf type",

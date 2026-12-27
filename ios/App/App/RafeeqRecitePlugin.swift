@@ -10,7 +10,7 @@ import UIKit
 class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "RafeeqRecitePlugin"
     let jsName = "RafeeqRecite"
-    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop"]
+    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop", "finish"]
         .map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // Main queue only from here down.
@@ -81,10 +81,19 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Closes the microphone and resolves once the run has ended; until then its
+    /// last finals still arrive.
+    @objc func finish(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.latestStart += 1
+            self.reciter.finish { call.resolve() }
+        }
+    }
+
     private func listen(from hint: ReciteHint?) {
         reciter.start(
             hint: hint,
-            onWords: { [weak self] words, isFinal in
+            onWords: { [weak self] words, isFinal, notes in
                 let list = words.map { word -> [String: Any] in
                     var item: [String: Any] = [
                         "surah": word.surah, "ayah": word.ayah, "word": word.word, "ok": word.ok,
@@ -92,7 +101,16 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
                     item["heard"] = word.heard
                     return item
                 }
-                self?.notifyListeners("reciteEvent", data: ["isFinal": isFinal, "words": list])
+                var event: [String: Any] = ["isFinal": isFinal, "words": list]
+                if !notes.isEmpty {
+                    event["tajweed"] = notes.map { note -> [String: Any] in
+                        [
+                            "surah": note.surah, "ayah": note.ayah, "word": note.word,
+                            "reason": note.reason.map { $0 as Any } ?? NSNull(),
+                        ]
+                    }
+                }
+                self?.notifyListeners("reciteEvent", data: event)
             },
             onFailure: { [weak self] failure in
                 guard let self else { return }

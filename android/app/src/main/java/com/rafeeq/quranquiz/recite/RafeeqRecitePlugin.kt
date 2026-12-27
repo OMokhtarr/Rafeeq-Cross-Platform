@@ -14,6 +14,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import org.json.JSONObject
 
 /**
  * RafeeqRecitePlugin — on-device recitation engines for recite mode (Android).
@@ -30,9 +31,14 @@ import com.getcapacitor.annotation.PermissionCallback
  *                             A backend that throws while starting rejects with engine-crashed
  *   stop()                  — also cancels a start still waiting for the microphone permission,
  *                             which then rejects with cancelled
+ *   finish()                — closes the mic and resolves once the run has ended; until then its
+ *                             last finals still arrive. A stop or a new start ends it at once
  *
  * Native → JS events:
- *   reciteEvent    { isFinal, words?: [{ surah, ayah, word, ok, heard? }], text? }
+ *   reciteEvent    { isFinal, words?: [{ surah, ayah, word, ok, heard? }], text?,
+ *                    tajweed?: [{ surah, ayah, word, reason }] }; tajweed holds the words whose
+ *                    verdict changed, on finals only; reason is vowel, madd, ghunnah, qalqalah,
+ *                    or null to clear an earlier note
  *   reciteError    { code, message }
  *   reciteProgress { loaded, total }
  *
@@ -135,6 +141,23 @@ class RafeeqRecitePlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun finish(call: PluginCall) {
+        awaitingMic = null
+        onMain {
+            val backend = active ?: return@onMain call.resolve()
+            val id = run
+            backend.finish {
+                // Ended by itself: after a stop or a new start the run is no longer this one.
+                if (id == run) {
+                    run++
+                    active = null
+                }
+                call.resolve()
+            }
+        }
+    }
+
     override fun handleOnDestroy() {
         awaitingMic = null
         onMain {
@@ -203,7 +226,7 @@ class RafeeqRecitePlugin : Plugin() {
 
     /** Where run [id] reports. Calls from a run that is no longer current are dropped. */
     private fun sinkFor(id: Int) = object : ReciteSink {
-        override fun words(words: List<OutWord>, isFinal: Boolean) {
+        override fun words(words: List<OutWord>, isFinal: Boolean, tajweed: List<OutNote>) {
             val list = JSArray()
             for (w in words) {
                 val item = JSObject()
@@ -214,7 +237,9 @@ class RafeeqRecitePlugin : Plugin() {
                 if (w.heard != null) item.put("heard", w.heard)
                 list.put(item)
             }
-            emit(id, "reciteEvent", JSObject().put("isFinal", isFinal).put("words", list))
+            val event = JSObject().put("isFinal", isFinal).put("words", list)
+            if (tajweed.isNotEmpty()) event.put("tajweed", notes(tajweed))
+            emit(id, "reciteEvent", event)
         }
 
         override fun text(text: String, isFinal: Boolean) {
@@ -224,6 +249,17 @@ class RafeeqRecitePlugin : Plugin() {
         override fun error(code: String, message: String) {
             emit(id, "reciteError", JSObject().put("code", code).put("message", message))
         }
+    }
+
+    private fun notes(tajweed: List<OutNote>): JSArray {
+        val list = JSArray()
+        for (note in tajweed) {
+            val item = JSObject().put("surah", note.surah).put("ayah", note.ayah).put("word", note.word)
+            // A plain null would drop the key.
+            item.put("reason", note.reason ?: JSONObject.NULL)
+            list.put(item)
+        }
+        return list
     }
 
     private fun emit(id: Int, event: String, data: JSObject) {

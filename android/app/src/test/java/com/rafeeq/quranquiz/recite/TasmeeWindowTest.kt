@@ -150,6 +150,21 @@ class TasmeeWindowTest {
     }
 
     @Test
+    fun namesTheFirstWordARelocationLeavesOut() {
+        val lost = TasmeeWindow(surah = 1).update(
+            listOf(
+                w(2, 3, TStatus.CORRECT),
+                w(3, 1, TStatus.WRONG, "a"), w(3, 2, TStatus.WRONG, "b"), w(3, 3, TStatus.WRONG, "c"),
+            ),
+            isFinal = false,
+        )
+        assertEquals(3 to 1, lost.cutAt)
+
+        val found = TasmeeWindow(surah = 1).update(listOf(w(2, 3, TStatus.CORRECT)), isFinal = true)
+        assertNull(found.cutAt)
+    }
+
+    @Test
     fun resetForgetsTheSettledWordsAndTheRun() {
         val window = TasmeeWindow(surah = 1)
         window.update(

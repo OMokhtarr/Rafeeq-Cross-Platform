@@ -13,35 +13,39 @@ The release name is only shown in Play Console, never to users.
 **Release name:** `33 (1.1.0)`
 
 The production release of everything since 29. These notes therefore sum up
-30, 31 and 32, which only reached closed testing. New since 32 (PR #168):
-seeking in the car and on the media card lands on the chosen second. No new
-plugin. Checked on an emulator, not yet in a car: pick a long surah, seek
+30, 31 and 32, which only reached closed testing. New since 32: seeking in the
+car and on the media card lands on the chosen second (PR #168); tajweed notes
+in recite mode, on Tasmee 0.8.1 (PR #172 and the tajweed notes PR); the mic in
+the quiz answer bar and the page staying put with the keyboard open (PR #170);
+the right hizb in quizzes (PR #171). Rebuilt with the same versionCode, as 33
+had not been uploaded. No new plugin. Checked on an emulator, not yet in a car: pick a long surah, seek
 straight away, then into the middle of a long verse, with the phone locked.
 Before production, go through "Free release" in `TODO.md` (store forms and
 texts); turn off the subscriptions once this build is live.
-The in-app What's new deck gets one card: moving within a surah.
+The in-app What's new deck gets two cards: tajweed notes, and moving within a
+surah.
 
 ```
 <en-US>
 • Rafeeq is now completely free, no subscription
 • Recite mode works on your phone, offline
+• New: tajweed notes hint at missed madd, ghunnah and qalqalah as you recite, with a review after you stop
 • Search by reciting part of a verse
 • Free sync of your notes, Hifz and settings
 • Save mushaf pages in Bookmarks
 • Customise every home-screen widget
-• Surah names in the mushaf's calligraphy
-• Move to any point of a surah in the car or on the media card, even mid-verse; no more jumps to the wrong place
+• Move to any point of a surah in the car or on the media card
 • Pages fit your screen better, plus many fixes
 </en-US>
 <ar>
 • رفيق الآن مجاني بالكامل، بلا اشتراك
 • وضع التسميع يعمل داخل هاتفك ودون اتصال
+• جديد: ملاحظات التجويد تنبّهك إلى المد والغنة والقلقلة الناقصة أثناء التسميع، مع مراجعة بعد التوقف
 • البحث بتلاوة جزء من آية
 • مزامنة ملاحظاتك وحفظك وإعداداتك مجانًا
 • حفظ صفحات المصحف في المحفوظات
 • تخصيص كل أدوات الشاشة الرئيسية
-• أسماء السور بخط المصحف
-• انتقل إلى أي موضع من السورة في السيارة أو من بطاقة التشغيل، ولو في وسط الآية، دون القفز إلى موضع خاطئ
+• انتقل إلى أي موضع من السورة في السيارة أو من بطاقة التشغيل
 • الصفحات أرتب في شاشتك، مع إصلاحات كثيرة
 </ar>
 ```

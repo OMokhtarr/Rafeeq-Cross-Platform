@@ -86,6 +86,16 @@ final class TasmeeWindowTests: XCTestCase {
         XCTAssertEqual(update.window.map(\.word), [0, 1])
     }
 
+    func testNamesTheFirstWordARelocationLeavesOut() {
+        var window = TasmeeWindow(surah: 1)
+        let lost = window.update(
+            [w(2, 3, .correct), w(3, 1, .wrong, "a"), w(3, 2, .wrong, "b"), w(3, 3, .wrong, "c")], isFinal: false)
+        XCTAssertEqual(lost.cutAt, TasmeeWindow.Place(ayah: 3, index: 1))
+
+        var other = TasmeeWindow(surah: 1)
+        XCTAssertNil(other.update([w(2, 3, .correct)], isFinal: true).cutAt)
+    }
+
     func testWrongWithNothingHeard() {
         var window = TasmeeWindow(surah: 1)
         let update = window.update([w(1, 0, .wrong), w(1, 1, .wrong, "  ")], isFinal: false)

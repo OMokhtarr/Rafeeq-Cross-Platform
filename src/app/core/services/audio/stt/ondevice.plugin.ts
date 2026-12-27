@@ -6,6 +6,7 @@
 
 import { registerPlugin } from "@capacitor/core";
 import type { PluginListenerHandle } from "@capacitor/core";
+import type { TajweedChange } from "./types";
 
 /** A word the engine placed in the Qur'an. `word` is the engine's own index. */
 export interface NativeWord {
@@ -20,6 +21,8 @@ export interface NativeReciteEvent {
   isFinal: boolean;
   words?: NativeWord[];
   text?: string;
+  /** On finals, from Tasmee only. */
+  tajweed?: TajweedChange[];
 }
 
 export interface NativeReciteError {
@@ -56,6 +59,9 @@ export interface RafeeqRecitePlugin {
     },
   ): Promise<void>;
   stop(): Promise<void>;
+  /** Closes the mic and resolves once the run has ended; its last finals still
+   *  arrive until then. A stop or a new start ends it at once. */
+  finish(): Promise<void>;
   addListener(
     name: "reciteEvent",
     cb: (e: NativeReciteEvent) => void,
