@@ -25,6 +25,28 @@ class ExpectedAyahTest {
     }
 
     @Test
+    fun keepsStillAfterLosingThePlaceUntilTheTakeEnds() {
+        expected.at(67, 4)
+        expected.lost()
+        expected.at(67, 3)
+        expected.at(67, 4)
+        assertEquals(listOf(67 to 4, 0 to 0), told)
+        expected.takeEnded()
+        expected.at(67, 5)
+        assertEquals(listOf(67 to 4, 0 to 0, 67 to 4, 67 to 5), told)
+    }
+
+    @Test
+    fun aTakeThatEndsWithThePlaceStillLostTellsNothing() {
+        expected.at(67, 4)
+        expected.lost()
+        expected.takeEnded()
+        assertEquals(listOf(67 to 4, 0 to 0), told)
+        expected.at(67, 3)
+        assertEquals(67 to 3, told.last())
+    }
+
+    @Test
     fun tellsANewRunThatNothingIsKnown() {
         expected.unknown()
         assertEquals(listOf(0 to 0), told)

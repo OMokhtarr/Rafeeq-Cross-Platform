@@ -41,7 +41,8 @@ import org.json.JSONObject
  *    asks for a fresh stream at each ayah; on a device the first words of an ayah read on
  *    without a pause were lost at that cut, and the lane follows a joined ayah by itself.
  *  - The engine is told which ayah is being recited ([ExpectedAyah]): it reads doubtful sounds
- *    against that ayah and its neighbours. It expects nothing while the place is not known.
+ *    against that ayah and its neighbours. It expects nothing while the place is not known,
+ *    nor for the rest of a take the reciter was lost in.
  *  - [TasmeeWindow] turns each grade into the window JS gets. Three WRONG words in a row
  *    (a repeated ayah, a jump) drop the session and go back to the detector.
  *  - At the end of a surah the next one opens from ayah 1; after surah 114 it stays done.
@@ -274,6 +275,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         // The next take starts empty: nothing of it was heard before a relocation.
         takeHeard = ""
         detectorSkip = HeardPrefix.NONE
+        expected?.takeEnded()
     }
 
     // ---- finding the place ------------------------------------------------------------------
@@ -424,7 +426,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
         if (!update.relocate) return true
         untrack()
-        expected?.unknown()
+        expected?.lost()
         // The rest of this take reaches the detector without what was already heard of it.
         detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector?.reset()

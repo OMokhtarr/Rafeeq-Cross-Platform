@@ -15,7 +15,8 @@ import TasmeeEngine
 ///    pause were lost at the cut.
 ///  - The engine is told which ayah is being recited (`ExpectedAyah`): it reads
 ///    doubtful sounds against that ayah and its neighbours. It expects nothing
-///    while the place is not known.
+///    while the place is not known, nor for the rest of a take the reciter was
+///    lost in.
 ///  - Three wrong words in a row drop the session and look for the place again.
 ///  - At the end of a surah the next one opens from ayah 1.
 ///
@@ -112,6 +113,7 @@ final class TasmeeTracker {
         // The next take starts empty: nothing of it was heard before a relocation.
         takeHeard = ""
         detectorSkip = .none
+        expected.takeEnded()
     }
 
     private func trackPartial(_ text: String) {
@@ -237,7 +239,7 @@ final class TasmeeTracker {
         if !update.window.isEmpty || update.isFinal { onWords(update.window, update.isFinal) }
         if !update.relocate { return true }
         untrack()
-        expected.unknown()
+        expected.lost()
         // The rest of this take reaches the detector without what was already heard of it.
         detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector.reset()

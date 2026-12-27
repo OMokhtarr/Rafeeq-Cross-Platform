@@ -64,7 +64,8 @@ restart does not wait for it.
   1. Start in the middle of a page.
   2. The isti'adhah and basmala, then an ayah, in one breath: its first word
      must not be red.
-  3. Repeat an ayah without pausing: no burst of red words.
+  3. Repeat an ayah without pausing, then go back one ayah without pausing:
+     no burst of red words, and the ayah's first words are not red.
   4. Jump to another ayah on the page, then to another page.
   5. Cross into a new surah, with the basmala.
   6. One wrong word and one skipped word: both red, nothing else.
