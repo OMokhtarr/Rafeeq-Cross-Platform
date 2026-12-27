@@ -16,11 +16,8 @@ import TasmeeEngine
 ///  - Three wrong words in a row drop the session and look for the place again.
 ///  - At the end of a surah the next one opens from ayah 1.
 ///
-/// Main queue only, like the SDK. Offsets into heard text count Unicode
-/// scalars, as the SDK's do: a Swift Character would swallow the vowel signs.
+/// Main queue only, like the SDK.
 final class TasmeeTracker {
-    private typealias Letters = [Unicode.Scalar]
-
     private let lastWords: [String: String]
     private let resetStream: () -> Void
     private let onWords: ([ReciteWord], Bool) -> Void
@@ -29,18 +26,18 @@ final class TasmeeTracker {
     private var ended = false
 
     /// The current take's text so far; empty between takes.
-    private var takeHeard = Letters()
-    /// Leading letters of the take the detector must not see: heard before a
+    private var takeHeard = ""
+    /// The start of the take that the detector must not see: heard before a
     /// relocation and already graded at the place that was lost.
-    private var detectorSkip = 0
+    private var detectorSkip = HeardPrefix.none
 
     // The session being graded; nil while the place is not known.
     private var surah = 0
     private var committed: [TrackedAyah]?
     private var window: TasmeeWindow?
     private var pendingPartial = ""
-    /// Leading letters of the take that came before the recitation.
-    private var dropPrefix = 0
+    /// The start of the take that came before the recitation.
+    private var dropPrefix = HeardPrefix.none
     /// What a partial completed, while the take's own final is still to come.
     private var finishing: [TrackedAyah]?
     /// Surah 114 is complete: nothing more to grade.
@@ -82,9 +79,9 @@ final class TasmeeTracker {
 
     func heardPartial(_ text: String) {
         if ended || finished { return }
-        takeHeard = letters(text)
+        takeHeard = text
         if committed == nil {
-            detector.onPartial(string(takeHeard.dropFirst(detectorSkip)))
+            detector.onPartial(HeardText.drop(takeHeard, detectorSkip))
         } else {
             trackPartial(text)
         }
@@ -92,39 +89,34 @@ final class TasmeeTracker {
 
     func heardFinal(_ text: String) {
         if ended || finished { return }
-        takeHeard = letters(text)
+        takeHeard = text
         if committed == nil {
-            detector.onFinal(string(takeHeard.dropFirst(detectorSkip)))
+            detector.onFinal(HeardText.drop(takeHeard, detectorSkip))
         } else {
             settle?.cancel()
             pendingPartial = ""
-            let heard = withoutPrefix(text)
-            dropPrefix = 0
+            let heard = HeardText.drop(text, dropPrefix)
+            dropPrefix = .none
             judge(heard, isFinal: true, judgeTail: true)
             // The take's final did not complete the session: the partial's verdicts stand.
             if let finishing { complete(finishing) }
         }
         // The next take starts empty: nothing of it was heard before a relocation.
-        takeHeard = []
-        detectorSkip = 0
+        takeHeard = ""
+        detectorSkip = .none
     }
 
     private func trackPartial(_ text: String) {
         if finishing != nil { return }
-        let heard = withoutPrefix(text)
+        let heard = HeardText.drop(text, dropPrefix)
         pendingPartial = heard
         judge(heard, isFinal: false, judgeTail: false)
         settle?.cancel()
-        if committed != nil, !letters(heard).isEmpty {
+        if committed != nil, HeardText.letterCount(heard) > 0 {
             settle = after(TasmeeChecker.TAIL_SETTLE_MS) { tracker in
                 tracker.judge(tracker.pendingPartial, isFinal: false, judgeTail: true)
             }
         }
-    }
-
-    /// The take's text from where the recitation began.
-    private func withoutPrefix(_ text: String) -> String {
-        dropPrefix == 0 ? text : string(letters(text).dropFirst(dropPrefix))
     }
 
     // MARK: - Finding the place
@@ -138,12 +130,13 @@ final class TasmeeTracker {
         }
         let handOff = detector.handOff(hit.heardStart)
         // The detector's open segment is the take less detectorSkip; the session grades the take.
-        let skip = detectorSkip + handOff.dropPrefix
-        detectorSkip = 0
+        let skipped = HeardText.letterCount(takeHeard) - HeardText.letterCount(HeardText.drop(takeHeard, detectorSkip))
+        let before = skipped + handOff.dropPrefix
+        detectorSkip = .none
         if let final = handOff.final { judge(final, isFinal: true, judgeTail: true) }
         if committed == nil { return }
-        dropPrefix = skip
-        if takeHeard.count > dropPrefix { trackPartial(string(takeHeard[...])) }
+        dropPrefix = HeardText.prefix(takeHeard, before)
+        if HeardText.letterCount(takeHeard) > before { trackPartial(takeHeard) }
     }
 
     // MARK: - Grading
@@ -178,7 +171,7 @@ final class TasmeeTracker {
         committed = nil
         window = nil
         pendingPartial = ""
-        dropPrefix = 0
+        dropPrefix = .none
         finishing = nil
         lane.reset()
     }
@@ -231,7 +224,7 @@ final class TasmeeTracker {
         if !update.relocate { return true }
         untrack()
         // The rest of this take reaches the detector without what was already heard of it.
-        detectorSkip = takeHeard.count
+        detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector.reset()
         return false
     }
@@ -255,16 +248,6 @@ final class TasmeeTracker {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(milliseconds), execute: item)
         return item
-    }
-
-    private func letters(_ text: String) -> Letters {
-        text.unicodeScalars.filter { !$0.properties.isWhitespace }
-    }
-
-    private func string(_ letters: ArraySlice<Unicode.Scalar>) -> String {
-        var view = String.UnicodeScalarView()
-        view.append(contentsOf: letters)
-        return String(view)
     }
 }
 

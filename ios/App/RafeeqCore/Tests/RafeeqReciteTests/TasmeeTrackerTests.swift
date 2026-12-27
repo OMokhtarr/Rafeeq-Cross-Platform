@@ -67,6 +67,41 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
     }
 
+    /// A basmala is measured on a partial and cut from the final, which starts with
+    /// a sign and holds its madds for as long as they were heard: longer or shorter.
+    func testCutsAFinalAsItsPartialWasMeasured() throws {
+        let basmala = try sounds(1, 1...1)
+        let ayahs = try sounds(112, 1...2)
+        for held in [1, 8] {
+            sent = []
+            let tracker = try makeTracker()
+            tracker.heardPartial(basmala + ayahs)
+            wait { self.sent.contains { $0.words.contains { $0.surah == 112 } } }
+            tracker.heardFinal("\u{06DF}" + holdingMadds(of: basmala, for: held) + ayahs)
+
+            XCTAssertEqual(settled.first.map { places([$0]) }, ["112:1:0"], "held for \(held)")
+            XCTAssertGreaterThanOrEqual(settled.count, 5, "\(places(settled))")
+            XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
+            tracker.end()
+        }
+    }
+
+    /// `sounds` with every madd written `letters` long.
+    private func holdingMadds(of sounds: String, for letters: Int) -> String {
+        let madds: Set<Unicode.Scalar> = ["\u{0627}", "\u{06E5}", "\u{06E6}"]
+        var held = String.UnicodeScalarView()
+        var last: Unicode.Scalar?
+        for letter in sounds.unicodeScalars {
+            if !madds.contains(letter) {
+                held.append(letter)
+            } else if letter != last {
+                held.append(contentsOf: repeatElement(letter, count: letters))
+            }
+            last = letter
+        }
+        return String(held)
+    }
+
     func testNothingIsReportedAfterTheEnd() throws {
         let tracker = try makeTracker(at: ReciteHint(surah: 1, ayah: 1, word: 0))
         tracker.heardPartial(try sounds(1, 1...1))

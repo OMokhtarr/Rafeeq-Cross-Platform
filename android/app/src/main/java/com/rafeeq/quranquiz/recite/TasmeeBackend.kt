@@ -70,21 +70,21 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     /** This run has already retried a mic-unavailable. */
     private var micRetried = false
 
-    /** The current take's text so far, whitespace removed; empty between takes. */
+    /** The current take's text so far; empty between takes. */
     private var takeHeard = ""
     /**
-     * Leading characters of the current take the detector must not see: what was heard before
-     * a relocation, already graded at the place that was lost.
+     * The start of the current take that the detector must not see: what was heard before a
+     * relocation, already graded at the place that was lost.
      */
-    private var detectorSkip = 0
+    private var detectorSkip = HeardPrefix.NONE
 
     // The session being graded; null while the place is not known.
     private var sura = 0
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
     private var pendingPartial = ""
-    /** Leading characters of this take's text that came before the recitation (detector hand-off). */
-    private var dropPrefix = 0
+    /** The start of this take that came before the recitation (detector hand-off). */
+    private var dropPrefix = HeardPrefix.NONE
     /** What a partial completed, while the take's own final is still to come. */
     private var finishing: List<TrackedAyah>? = null
     /** Surah 114 is complete: nothing more to grade. */
@@ -162,7 +162,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         finished = false
         micRetried = false
         takeHeard = ""
-        detectorSkip = 0
+        detectorSkip = HeardPrefix.NONE
     }
 
     override fun release() {
@@ -233,9 +233,9 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onPartial(text: String) {
         if (finished) return
-        takeHeard = text.filterNot { it.isWhitespace() }
+        takeHeard = text
         if (committed == null) {
-            detector?.onPartial(takeHeard.drop(detectorSkip))
+            detector?.onPartial(HeardText.drop(takeHeard, detectorSkip))
             return
         }
         trackPartial(text)
@@ -243,7 +243,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun trackPartial(text: String) {
         if (finishing != null) return
-        val heard = withoutPrefix(text)
+        val heard = HeardText.drop(text, dropPrefix)
         pendingPartial = heard
         judge(heard, isFinal = false, judgeTail = false)
         main.removeCallbacks(settle)
@@ -252,26 +252,22 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onFinal(text: String) {
         if (finished) return
-        takeHeard = text.filterNot { it.isWhitespace() }
+        takeHeard = text
         if (committed == null) {
-            detector?.onFinal(takeHeard.drop(detectorSkip))
+            detector?.onFinal(HeardText.drop(takeHeard, detectorSkip))
         } else {
             main.removeCallbacks(settle)
             pendingPartial = ""
-            val heard = withoutPrefix(text)
-            dropPrefix = 0
+            val heard = HeardText.drop(text, dropPrefix)
+            dropPrefix = HeardPrefix.NONE
             judge(heard, isFinal = true, judgeTail = true)
             // The take's final did not complete the session: the partial's verdicts stand.
             finishing?.let(::complete)
         }
         // The next take starts empty: nothing of it was heard before a relocation.
         takeHeard = ""
-        detectorSkip = 0
+        detectorSkip = HeardPrefix.NONE
     }
-
-    /** The take's text from where the recitation began (the detector's hand-off). */
-    private fun withoutPrefix(text: String): String =
-        if (dropPrefix == 0) text else text.filterNot { it.isWhitespace() }.drop(dropPrefix)
 
     // ---- finding the place ------------------------------------------------------------------
 
@@ -299,12 +295,13 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         }
         val handOff = detector.handOff(hit.heardStart)
         // The detector's open segment is the take less detectorSkip; the session grades the take.
-        val skip = detectorSkip + handOff.dropPrefix
-        detectorSkip = 0
+        val skipped = HeardText.letterCount(takeHeard) - HeardText.letterCount(HeardText.drop(takeHeard, detectorSkip))
+        val before = skipped + handOff.dropPrefix
+        detectorSkip = HeardPrefix.NONE
         handOff.final?.let { judge(it, isFinal = true, judgeTail = true) }
         if (committed == null) return
-        dropPrefix = skip
-        if (takeHeard.length > dropPrefix) trackPartial(takeHeard)
+        dropPrefix = HeardText.prefix(takeHeard, before)
+        if (HeardText.letterCount(takeHeard) > before) trackPartial(takeHeard)
     }
 
     private val surahLocators = HashMap<Int, TasmeeAyahLocator>()
@@ -360,7 +357,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         committed = null
         window = null
         pendingPartial = ""
-        dropPrefix = 0
+        dropPrefix = HeardPrefix.NONE
         finishing = null
         lane.reset()
     }
@@ -416,7 +413,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         if (!update.relocate) return true
         untrack()
         // The rest of this take reaches the detector without what was already heard of it.
-        detectorSkip = takeHeard.length
+        detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector?.reset()
         return false
     }
