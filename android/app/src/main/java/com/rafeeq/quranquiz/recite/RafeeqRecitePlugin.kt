@@ -31,6 +31,8 @@ import org.json.JSONObject
  *                             A backend that throws while starting rejects with engine-crashed
  *   stop()                  — also cancels a start still waiting for the microphone permission,
  *                             which then rejects with cancelled
+ *   finish()                — closes the mic and resolves once the run has ended; until then its
+ *                             last finals still arrive. A stop or a new start ends it at once
  *
  * Native → JS events:
  *   reciteEvent    { isFinal, words?: [{ surah, ayah, word, ok, heard? }], text?,
@@ -136,6 +138,23 @@ class RafeeqRecitePlugin : Plugin() {
         onMain {
             stopActive()
             call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun finish(call: PluginCall) {
+        awaitingMic = null
+        onMain {
+            val backend = active ?: return@onMain call.resolve()
+            val id = run
+            backend.finish {
+                // Ended by itself: after a stop or a new start the run is no longer this one.
+                if (id == run) {
+                    run++
+                    active = null
+                }
+                call.resolve()
+            }
         }
     }
 

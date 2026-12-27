@@ -10,7 +10,7 @@ import UIKit
 class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "RafeeqRecitePlugin"
     let jsName = "RafeeqRecite"
-    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop"]
+    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop", "finish"]
         .map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // Main queue only from here down.
@@ -78,6 +78,15 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
             self.latestStart += 1
             self.reciter.stop()
             call.resolve()
+        }
+    }
+
+    /// Closes the microphone and resolves once the run has ended; until then its
+    /// last finals still arrive.
+    @objc func finish(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.latestStart += 1
+            self.reciter.finish { call.resolve() }
         }
     }
 

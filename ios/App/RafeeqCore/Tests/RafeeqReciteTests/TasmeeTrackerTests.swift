@@ -147,6 +147,59 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertEqual(LastWords(file: nil).load(), [:])
     }
 
+    /// Starts on the recording and waits for the first settled words.
+    private func reciteAlIkhlas() throws -> TasmeeReciter {
+        guard let path = ProcessInfo.processInfo.environment["RECITATION"] else {
+            throw XCTSkip("RECITATION is not set")
+        }
+        let reciter = TasmeeReciter(quranText: Self.quranText)
+        reciter.start(
+            hint: ReciteHint(surah: 112, ayah: 1, word: 0),
+            listen: { $0.feedTestWav(URL(fileURLWithPath: path)) },
+            onWords: { words, isFinal, _ in self.sent.append((words, isFinal)) },
+            onFailure: { XCTFail("\($0)") })
+        wait(upTo: 60) { !self.settled.isEmpty }
+        XCTAssertFalse(settled.isEmpty)
+        return reciter
+    }
+
+    func testFinishGradesTheLastPhrase() throws {
+        let reciter = try reciteAlIkhlas()
+        // Into the next phrase, so that something is still being heard.
+        let before = sent.count
+        wait { self.sent.count > before }
+        let finals = sent.filter(\.isFinal).count
+        var done = 0
+        reciter.finish { done += 1 }
+        XCTAssertEqual(done, 0)
+        wait(upTo: 2.5) { done > 0 }
+        XCTAssertEqual(done, 1)
+        XCTAssertGreaterThan(sent.filter(\.isFinal).count, finals)
+
+        let after = sent.count
+        wait(upTo: 1) { false }
+        XCTAssertEqual(sent.count, after)
+        XCTAssertEqual(done, 1)
+    }
+
+    func testStopReleasesAWaitingFinish() throws {
+        let reciter = try reciteAlIkhlas()
+        var done = 0
+        reciter.finish { done += 1 }
+        reciter.stop()
+        XCTAssertEqual(done, 1)
+        let after = sent.count
+        wait(upTo: 2) { false }
+        XCTAssertEqual(sent.count, after)
+        XCTAssertEqual(done, 1)
+    }
+
+    func testFinishWithNothingRunning() {
+        var done = 0
+        TasmeeReciter(quranText: nil).finish { done += 1 }
+        XCTAssertEqual(done, 1)
+    }
+
     /// Al-Ikhlas from a real voice, found and followed without a hint. The
     /// recording is fetched by ios-compile.yml.
     func testFollowsARealRecitation() throws {

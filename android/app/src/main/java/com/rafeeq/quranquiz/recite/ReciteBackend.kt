@@ -18,6 +18,16 @@ interface ReciteBackend {
     /** Close the mic. Nothing more reaches the sink of the run that was stopped. */
     fun stop()
 
+    /**
+     * Close the mic and end the run once what was still being heard has been graded; [done]
+     * is called once, when it has ended, whatever ended it. An engine that grades nothing
+     * after the mic closes just stops.
+     */
+    fun finish(done: () -> Unit) {
+        stop()
+        done()
+    }
+
     /** Free the engine. The backend is not used again. */
     fun release()
 }

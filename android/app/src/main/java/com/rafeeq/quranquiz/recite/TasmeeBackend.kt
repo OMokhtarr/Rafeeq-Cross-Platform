@@ -98,6 +98,12 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     /** Surah 114 is complete: nothing more to grade. */
     private var finished = false
 
+    /** Called when a run that is finishing has ended; null when none is. */
+    private var finishDone: (() -> Unit)? = null
+    /** When a finishing run ends at the latest (elapsedRealtime). */
+    private var finishBy = 0L
+    private val endRun = Runnable { stop() }
+
     private val settle = Runnable { judge(pendingPartial, isFinal = false, judgeTail = true) }
     private val finishWait = Runnable { finishing?.let(::complete) }
 
@@ -173,6 +179,38 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         micRetried = false
         takeHeard = ""
         detectorSkip = HeardPrefix.NONE
+        main.removeCallbacks(endRun)
+        // Last: whoever waits may start the next run.
+        finishDone.also { finishDone = null }?.invoke()
+    }
+
+    override fun finish(done: () -> Unit) {
+        val engine = engine
+        // Nothing would be graded: not listening yet, place not known, or already finishing.
+        if (engine == null || startJob?.isActive == true || !following() || finishDone != null) {
+            stop()
+            return done()
+        }
+        finishDone = done
+        finishBy = SystemClock.elapsedRealtime() + FINISH_MAX_MS
+        main.postDelayed(endRun, FINISH_MAX_MS)
+        // The mic closes, and what was still being heard arrives as the last finals.
+        runCatching { engine.stop() }.onFailure {
+            Log.w(TAG, "engine failed to stop", it)
+            stop()
+        }
+    }
+
+    /** Something heard now would be graded: the place is known, and the Qur'an not complete. */
+    private fun following() = committed != null
+
+    /** While finishing: end soon after the latest final, or at once when the place is lost. */
+    private fun continueFinishing() {
+        if (finishDone == null) return
+        // A queued final can come before the last one.
+        val wait = if (following()) minOf(FINISH_QUIET_MS, finishBy - SystemClock.elapsedRealtime()) else 0
+        main.removeCallbacks(endRun)
+        main.postDelayed(endRun, maxOf(wait, 0))
     }
 
     override fun release() {
@@ -189,7 +227,12 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         val created = TasmeeEngine(
             ctx,
             onPartial = { if (engine === self) onPartial(it) },
-            onFinal = { if (engine === self) onFinal(it) },
+            onFinal = {
+                if (engine === self) {
+                    onFinal(it)
+                    continueFinishing()
+                }
+            },
             onError = { if (engine === self) onEngineError(it) else if (warm === self) dropWarm(it) },
             onListening = {},
             onLevel = { _, _ -> },
@@ -215,7 +258,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         }
         Log.w(TAG, "engine error: $reason")
         val engine = engine
-        if (reason == "mic-unavailable" && !micRetried && engine != null) {
+        if (reason == "mic-unavailable" && !micRetried && engine != null && finishDone == null) {
             // Most likely the last run's AudioRecord was still closing: try once more.
             micRetried = true
             val id = run
@@ -470,6 +513,10 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private companion object {
         const val TAG = "TasmeeBackend"
         const val LAST_SURAH = 114
+
+        /** How long after its latest final a finishing run ends, and after the mic closed at most. */
+        const val FINISH_QUIET_MS = 300L
+        const val FINISH_MAX_MS = 1_500L
     }
 }
 

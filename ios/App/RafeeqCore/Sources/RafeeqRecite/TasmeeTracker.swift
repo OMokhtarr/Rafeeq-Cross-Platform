@@ -78,6 +78,10 @@ final class TasmeeTracker {
         if let hint { track(hint.surah, from: hint.ayah, word: hint.word) }
     }
 
+    /// Something heard now would be graded: the place is known, and the Quran
+    /// not complete.
+    var isFollowing: Bool { committed != nil }
+
     /// Nothing more is reported.
     func end() {
         ended = true
