@@ -90,6 +90,9 @@ restart does not wait for it.
      shows in the second.
   9. Start on an ayah that resembles others: no note names an ayah that was
      not recited. If one does, keep notes only for ayahs the session landed on.
+  10. Read Al-Mulk 1-7 without pausing: each ayah gets its notes as the next
+      one starts, and no first word of an ayah is lost or red. If one is, take
+      the cut out (`AyahCut`, Android and iOS).
 - [ ] **Tell people about tajweed notes.** What's new (`whatsnew` in
       onboarding) and `RELEASE-NOTES.md` must mention them in the build that
       ships them.

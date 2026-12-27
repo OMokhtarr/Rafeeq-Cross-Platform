@@ -9,6 +9,8 @@ final class TasmeeTrackerTests: XCTestCase {
     private var notes: [ReciteNote] = []
     /// What the engine was told to expect, as [surah, ayah].
     private var expected: [[Int]] = []
+    /// How often the engine was told to end its take.
+    private var cuts = 0
     /// The words of every settled window, in order.
     private var settled: [ReciteWord] { sent.filter(\.isFinal).flatMap(\.words) }
 
@@ -22,7 +24,7 @@ final class TasmeeTrackerTests: XCTestCase {
     private func makeTracker(at hint: ReciteHint? = nil) throws -> TasmeeTracker {
         XCTAssertNotNil(TasmeePhonemeSpans.load())
         return TasmeeTracker(
-            hint: hint, lastWords: [:], resetStream: {},
+            hint: hint, lastWords: [:], resetStream: { [weak self] in self?.cuts += 1 },
             expect: { [weak self] surah, ayah in self?.expected.append([surah, ayah]) },
             onWords: { [weak self] words, isFinal, changed in
                 self?.sent.append((words, isFinal))
@@ -121,6 +123,18 @@ final class TasmeeTrackerTests: XCTestCase {
         tracker.heardFinal(try sounds(1, 1...3))
         wait { !self.settled.isEmpty }
         XCTAssertEqual(expected.last?.first, 1)
+    }
+
+    func testCutsTheTakeOnceAtTheEndOfAnAyah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 112, ayah: 1, word: 0))
+        let ayah = try sounds(112, 1...1)
+        tracker.heardPartial(ayah)
+        wait { self.cuts > 0 }
+        XCTAssertEqual(cuts, 1)
+        tracker.heardPartial(ayah)
+        wait(upTo: 0.6) { false }
+        XCTAssertEqual(cuts, 1)
+        tracker.end()
     }
 
     func testExpectsTheNextSurah() throws {

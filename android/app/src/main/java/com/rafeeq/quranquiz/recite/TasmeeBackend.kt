@@ -38,9 +38,9 @@ import org.json.JSONObject
  *  - With a hint (the quiz), the session starts at the hinted word.
  *  - Once tracking, every hypothesis is graded on a copy of the committed session; only a
  *    final moves the baseline on, and a partial unchanged for 350 ms has its tail judged.
- *    A take runs on from one ayah into the next until the reciter pauses. [TasmeeChecker]
- *    asks for a fresh stream at each ayah; on a device the first words of an ayah read on
- *    without a pause were lost at that cut, and the lane follows a joined ayah by itself.
+ *  - Like [TasmeeChecker], the take is cut at each ayah's end ([AyahCut]), so its tajweed is
+ *    graded without waiting for a pause. SDK 0.4.9 lost the first words of an ayah read on
+ *    at that cut; since 0.8.1 the engine waits for a gap between two consonants.
  *  - The engine is told which ayah is being recited ([ExpectedAyah]): it reads doubtful sounds
  *    against that ayah and its neighbours. It expects nothing while the place is not known,
  *    nor for the rest of a take the reciter was lost in.
@@ -90,6 +90,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
     private var notes: TasmeeNotes? = null
+    private var ayahCut = AyahCut()
     private var pendingPartial = ""
     /** The start of this take that came before the recitation (detector hand-off). */
     private var dropPrefix = HeardPrefix.NONE
@@ -402,6 +403,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         committed = session.snapshot()
         window = TasmeeWindow(surah)
         notes = TasmeeNotes(surah)
+        ayahCut = AyahCut()
         expectCurrentAyah(session)
         return true
     }
@@ -445,7 +447,13 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             finishing = now
             return
         }
-        if (session.allComplete) nextSurah() else expectCurrentAyah(session)
+        if (session.allComplete) return nextSurah()
+        expectCurrentAyah(session)
+        val current = session.currentAyahIndex()
+        if (ayahCut.isDue(current, begun = now[current].firstUnjudgedIndex > 0)) {
+            Log.d(TAG, "cut before $sura:${now[current].ayahNumber}")
+            engine?.resetStream()
+        }
     }
 
     private fun complete(ayahs: List<TrackedAyah>) {
