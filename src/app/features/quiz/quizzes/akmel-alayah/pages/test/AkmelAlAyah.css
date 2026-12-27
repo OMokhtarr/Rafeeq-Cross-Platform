@@ -294,36 +294,6 @@ ion-content::part(scroll) {
   margin: 3px 0 0;
 }
 
-/* Input – hidden in immersive mode */
-.aa-answer-row {
-  margin-bottom: 2px;
-  flex-shrink: 0;
-}
-.aa-input {
-  width: 100%;
-  padding: 12px;
-  font-size: var(--text-md);
-  border: 1.5px solid var(--color-border-card);
-  border-radius: var(--radius-md);
-  font-family: var(--font-arabic);
-  direction: rtl;
-  transition: all 0.3s;
-  background: var(--color-bg-card);
-  box-sizing: border-box;
-  min-height: 44px;
-  color: var(--color-text-primary);
-}
-.aa-input:focus {
-  border-color: var(--color-gold);
-  outline: none;
-  box-shadow: 0 0 0 4px var(--color-gold-faint);
-}
-.aa-input.answered {
-  background: var(--color-bg-card-alt);
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
 /* Action buttons – compact, horizontal, always visible, single row */
 .aa-actions {
   display: flex;

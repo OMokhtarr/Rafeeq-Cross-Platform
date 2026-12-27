@@ -1,0 +1,139 @@
+/* Always left to right: Arabic is typed from the right, so the mic sits at
+   the far end of the text in both app languages. */
+.quiz-answer-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  direction: ltr;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 5px 12px 5px 5px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  background: var(--color-bg-card);
+  border: 1.5px solid var(--color-border-card);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+.quiz-answer-bar:has(.quiz-answer-input:focus) {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 4px var(--color-gold-faint);
+}
+.quiz-answer-bar--answered {
+  background: var(--color-bg-card-alt);
+}
+
+.quiz-answer-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-arabic);
+  font-size: var(--text-md);
+  color: var(--color-text-primary);
+}
+.quiz-answer-bar--answered .quiz-answer-input {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* The page viewer's recite button. */
+.quiz-answer-mic {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-block: -2px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: rgba(212, 180, 140, 0.2);
+  color: var(--color-gold);
+  cursor: pointer;
+}
+[data-theme="night"] .quiz-answer-mic {
+  background: rgba(212, 180, 140, 0.15);
+}
+.quiz-answer-mic:active {
+  transform: scale(0.95);
+}
+.quiz-answer-mic:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.quiz-answer-mic--listening::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid #e53935;
+  border-radius: 15px;
+  animation: quiz-answer-ring 1.4s ease-out infinite;
+  pointer-events: none;
+}
+.quiz-answer-mic-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e53935;
+  border: 2px solid var(--color-bg-card);
+  animation: quiz-answer-dot 1.4s ease-in-out infinite;
+}
+
+.quiz-answer-duration {
+  flex-shrink: 0;
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.quiz-answer-transcript {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: start;
+  color: var(--color-text-secondary);
+  opacity: 0.85;
+}
+.quiz-answer-transcript--warn {
+  color: #e53935;
+  opacity: 1;
+}
+
+@keyframes quiz-answer-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes quiz-answer-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-answer-mic--listening::after,
+  .quiz-answer-mic-dot {
+    animation: none;
+  }
+}

@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.Insets
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -195,6 +196,7 @@ class MainActivity : BridgeActivity() {
         val transparentBars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = transparentBars, navigationBarStyle = transparentBars)
         injectSafeAreaInsetsBelowApi35()
+        hideAppliedKeyboardInsetFromWebView()
 
         // Android draws a translucent scrim behind a transparent navigation bar
         // to guarantee contrast against arbitrary content. Rafeeq controls the
@@ -203,6 +205,29 @@ class MainActivity : BridgeActivity() {
         // gesture pill. Opt out so the bar truly matches the app background.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    /**
+     * Take the keyboard's height off the page once, not twice.
+     *
+     * Capacitor's SystemBars plugin pads the decor view by the keyboard's
+     * height, which already shrinks the WebView, but still passes the keyboard
+     * inset down. Newer WebViews act on that inset too and shrink the visible
+     * page by the same height again.
+     *
+     * Only on 15+: below that our own decor listener replaces the plugin's
+     * (injectSafeAreaInsetsBelowApi35), so nothing pads for the keyboard and
+     * the WebView has to see the inset.
+     */
+    private fun hideAppliedKeyboardInsetFromWebView() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+
+        val webViewParent = bridge.webView.parent as? android.view.View ?: return
+        ViewCompat.setOnApplyWindowInsetsListener(webViewParent) { _, insets ->
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .build()
         }
     }
 

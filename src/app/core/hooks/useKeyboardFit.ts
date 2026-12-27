@@ -8,8 +8,13 @@
  *
  * - sets `data-keyboard-open` on <html>, which hides the tab bar on both
  *   (App.css), since it only takes room from what is being typed into;
- * - on iOS, sizes <body> to the space left above the keyboard, so pages and
- *   sheets lay themselves out in it as they do on Android.
+ * - where the page did not shrink (iOS), sizes <body> to the space left above
+ *   the keyboard, so pages and sheets lay themselves out in it as they do on
+ *   Android.
+ *
+ * Newer Android WebViews also take the keyboard off the visual viewport of a
+ * page that has already shrunk for it, so the visual viewport is not the space
+ * left there: sizing <body> to it would take the keyboard off twice.
  */
 import { useEffect } from "react";
 
@@ -35,10 +40,14 @@ export function useKeyboardFit(): void {
     let fullWidth = root.clientWidth;
     let fullHeight = root.clientHeight;
 
-    const reset = () => {
-      root.removeAttribute("data-keyboard-open");
+    const resetBody = () => {
       body.style.removeProperty("height");
       body.style.removeProperty("transform");
+    };
+
+    const reset = () => {
+      root.removeAttribute("data-keyboard-open");
+      resetBody();
     };
 
     const fit = () => {
@@ -57,7 +66,10 @@ export function useKeyboardFit(): void {
       const opening = !root.hasAttribute("data-keyboard-open");
       const heightBefore = body.style.height;
       root.setAttribute("data-keyboard-open", "");
-      if (root.clientHeight - viewport.height > 1) {
+      const pageShrank = fullHeight - root.clientHeight >= MIN_KEYBOARD_HEIGHT;
+      if (pageShrank) {
+        resetBody();
+      } else if (root.clientHeight - viewport.height > 1) {
         // Undo iOS's slide. Whatever it keeps shows up as offsetTop. The
         // transform also makes <body> the frame of the fixed sheets in it.
         window.scrollTo(0, 0);

@@ -72,6 +72,18 @@ it("only hides the tab bar on Android, which shrinks the page itself", () => {
   expect(document.body.style.height).toBe("");
 });
 
+it("does not take the keyboard off twice when Android shrinks both page and viewport", () => {
+  field("text").focus();
+  // The viewport can shrink first, before the page does.
+  setKeyboard("ios", 300);
+  layoutHeight = FULL_HEIGHT - 300;
+  viewport.height = FULL_HEIGHT - 600;
+  viewport.dispatchEvent(new Event("resize"));
+  expect(isOpen()).toBe(true);
+  expect(document.body.style.height).toBe("");
+  expect(document.body.style.transform).toBe("");
+});
+
 it("puts everything back when the keyboard closes or the field is left", () => {
   field("text").focus();
   setKeyboard("ios", 300);

@@ -32,6 +32,7 @@ import BottomNavBar from "../../../../../../shared/components/bottom-nav/BottomN
 import { useFeedbackBeep } from "../../../../../../core/hooks/useFeedbackBeep";
 import { useWakeLock } from "../../../../../../core/hooks/useWakeLock";
 import QuizExitModal from "../../../../components/QuizExitModal";
+import QuizAnswerBar from "../../../../components/QuizAnswerBar";
 import { clearQuizSession } from "../../../../quiz-session";
 import {
   useRestoredQuizSession,
@@ -581,42 +582,39 @@ const MutashabihatTest: React.FC = () => {
                     >
                       {tt.skip}
                     </button>
-                    <button
-                      className={`mst-btn mst-recite ${
-                        recite.isArmed ? "mst-recite-active" : ""
-                      }`}
-                      onClick={handleReciteToggle}
-                      disabled={answered && !recite.isArmed}
-                      aria-label={recite.isArmed ? tt.reciteStop : tt.recite}
-                    >
-                      {recite.isArmed && (
-                        <span className="mst-recite-dot" aria-hidden="true" />
-                      )}
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
+                    {/* The answer bar carries the mic; it is hidden while the
+                        context viewer is open, so the mic moves up here. */}
+                    {immersiveMode && (
+                      <button
+                        className={`mst-btn mst-recite ${
+                          recite.isArmed ? "mst-recite-active" : ""
+                        }`}
+                        onClick={handleReciteToggle}
+                        disabled={answered && !recite.isArmed}
+                        aria-label={recite.isArmed ? tt.reciteStop : tt.recite}
                       >
-                        <rect x="9" y="3" width="6" height="12" rx="3" />
-                        <path d="M5 11a7 7 0 0014 0" />
-                        <line x1="12" y1="18" x2="12" y2="22" />
-                        <line x1="9" y1="22" x2="15" y2="22" />
-                      </svg>
-                    </button>
+                        {recite.isArmed && (
+                          <span className="mst-recite-dot" aria-hidden="true" />
+                        )}
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="9" y="3" width="6" height="12" rx="3" />
+                          <path d="M5 11a7 7 0 0014 0" />
+                          <line x1="12" y1="18" x2="12" y2="22" />
+                          <line x1="9" y1="22" x2="15" y2="22" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
-
-                  {/* When the context viewer is open, the live recite status
-                      renders next to the Mushaf reveal instead (below), so
-                      it isn't duplicated on the collapsed question card. */}
-                  {recite.isArmed && !immersiveMode && (
-                    <ReciteStatus recite={recite} tt={tt} />
-                  )}
 
                   {/* Full content – hidden in immersive mode */}
                   {!immersiveMode && (
@@ -654,27 +652,17 @@ const MutashabihatTest: React.FC = () => {
                         })()}
                       </div>
 
-                      <div className="mst-answer-row">
-                        <input
-                          ref={answerInput.inputRef}
-                          type="text"
-                          dir="rtl"
-                          inputMode="text"
-                          enterKeyHint={answered ? "done" : "send"}
-                          autoComplete="off"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          value={userAnswer}
-                          onChange={(e) => setUserAnswer(e.target.value)}
-                          onKeyDown={(e) =>
-                            e.key === "Enter" && !answered && handleSubmit()
-                          }
-                          onFocus={answerInput.onFocus}
-                          readOnly={answered}
-                          placeholder={tt.inputPlaceholder}
-                          className={`mst-input ${answered ? "answered" : ""}`}
-                        />
-                      </div>
+                      <QuizAnswerBar
+                        inputRef={answerInput.inputRef}
+                        value={userAnswer}
+                        onChange={setUserAnswer}
+                        onSubmit={handleSubmit}
+                        onFocus={answerInput.onFocus}
+                        answered={answered}
+                        recite={recite}
+                        onReciteToggle={handleReciteToggle}
+                        labels={tt}
+                      />
 
                       {answered && (
                         <div
