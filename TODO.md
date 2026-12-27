@@ -72,6 +72,23 @@ restart does not wait for it.
   7. A quiz question with 1, 2 and 3 hidden words.
   8. Search by voice.
   9. All of it again in airplane mode.
+- [ ] **Tajweed notes.** Before merging `feat/tajweed-notes`, with Tasmee:
+  1. In at least three different ayahs each, on purpose: a wrong harakah; a
+     long madd read short; a ghunnah left out; an ikhfa read as a plain noon;
+     a qalqalah left out at a stop. Write down how many were caught.
+  2. Read a full page carefully, twice. Count the false notes of each kind.
+     **More than one false note of a kind on a page, or a kind never caught:
+     take it out of `SHOWN_REASONS` (`tajweedNotes.ts`).**
+  3. Stop in the middle of a phrase with a slip in it: it is in the review.
+  4. Go back to the start of an ayah and read it properly: its note goes.
+  5. Hear an ayah from the bar, and from the review: from the bar the mic
+     comes back after it, from the review it stays off.
+  6. Turn "Tajweed notes" off in Settings: orange goes, wrong harakat stay
+     red.
+  7. A quiz answer with a wrong harakah: still accepted, as before.
+- [ ] **Tell people about tajweed notes.** What's new (`whatsnew` in
+      onboarding) and `RELEASE-NOTES.md` must mention them in the build that
+      ships them.
 - [ ] **Per engine (Tasmee, Tilawa, TajweedFormer).** Al-Fatiha; a page in Al-Baqarah; a
       page crossing a surah boundary; one wrong word; one skipped word; one
       repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat
