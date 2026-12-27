@@ -542,12 +542,12 @@ export const PlaybackProvider: React.FC<{ children: React.ReactNode }> = ({
         case "seekTo": {
           if (event.positionMs == null) break;
           const seekPos = event.positionMs;
-          q.seekToMs(seekPos);
+          const moved = q.seekToMs(seekPos);
           // Immediately re-seed the notification's position to the seeked spot. The sync
           // effect doesn't fire on a same-verse position change (it intentionally omits
           // positionMs from its deps to avoid fighting the scrubber), so without this the
           // notification thumb would snap back to where playback was before the seek.
-          pushSeekedPositionRef.current(seekPos);
+          pushSeekedPositionRef.current(moved ? seekPos : undefined);
           break;
         }
         case "setSpeed": {

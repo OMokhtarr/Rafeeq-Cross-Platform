@@ -87,16 +87,22 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         private const val KEY_VERSE_GAP_MS = "verse_gap_ms"
         // The playback speed, kept so car playback uses it with the app closed.
         private const val KEY_PLAYBACK_SPEED = "playback_speed"
-        // Exact verse durations the brain resolved for its last queue ("sura:aya=ms,..."), and the
-        // reciter they are for. They place each verse on the range timeline, so a car seek can be
+        // Exact verse durations of the last queue ("sura:aya=ms,..."), from the brain or fetched
+        // here, and the reciter they are for. They place each verse on the range timeline, so a car seek can be
         // resolved without the brain.
-        private const val KEY_VERSE_DURATIONS = "verse_durations"
-        private const val KEY_VERSE_DURATIONS_RECITER = "verse_durations_reciter"
+        private const val KEY_VERSE_DURATIONS = "verse_lengths"
+        private const val KEY_VERSE_DURATIONS_RECITER = "verse_lengths_reciter"
 
-        /** Store the brain's verse durations (see [KEY_VERSE_DURATIONS]). */
+        /** Store verse durations (see [KEY_VERSE_DURATIONS]). */
+        @Synchronized
         fun saveVerseDurations(context: Context, reciter: String, durationsMs: Map<String, Long>) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(KEY_VERSE_DURATIONS, RafeeqSeek.encodeDurations(durationsMs))
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val sameReciter =
+                RafeeqAudioUrls.sameReciter(prefs.getString(KEY_VERSE_DURATIONS_RECITER, "") ?: "", reciter)
+            val stored = if (sameReciter) prefs.getString(KEY_VERSE_DURATIONS, "") ?: "" else ""
+            val merged = RafeeqSeek.mergeDurations(RafeeqSeek.decodeDurations(stored), durationsMs)
+            prefs.edit()
+                .putString(KEY_VERSE_DURATIONS, RafeeqSeek.encodeDurations(merged))
                 .putString(KEY_VERSE_DURATIONS_RECITER, reciter)
                 .apply()
         }
@@ -236,14 +242,18 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     private var userInteracted: Boolean = false
 
     // ── Native cold-start duration model ────────────────────────────────────────
-    // The exact whole-surah duration (ms) fetched from the QF timestamp endpoint, so the car
-    // duration bar shows the correct FIXED range total without the JS brain. 0 until fetched.
-    private var nativeRangeTotalMs: Long = 0L
     // Per-verse durations learned from ExoPlayer (index → ms), to build the cumulative range
-    // position = sum(prior verses) + current verse position.
+    // position = sum(prior verses) + current verse position. Only drawn from until every verse's
+    // exact length is known; never used to place a seek.
     private val nativeVerseDurationsMs = HashMap<Int, Long>()
-    // Background fetcher for the timestamp total (network must be off the main thread).
+    // Background fetcher for the verse durations (network must be off the main thread).
     private val nativeDurationExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    // The queue whose verse durations are being fetched, null = none.
+    private var learningDurationsOf: String? = null
+    // A seek made before the verse durations are known (-1 = none), and when: it is applied when
+    // they arrive, unless that takes so long that the jump would come out of nowhere.
+    private var waitingSeekMs: Long = -1L
+    private var waitingSeekAt: Long = 0L
 
     // Native repeat-page: the cold-list index range [first, last] of the page currently being
     // looped (inclusive). null when repeat-page is off or not on the native path.
@@ -291,6 +301,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     // the right recovery, not a bug. One extension only — a dead brain that acked once must not be
     // able to keep extending forever.
     private val BRAIN_STALL_EXTENDED_MS = 13500L
+
+    // How long a seek may wait for the verse durations it needs.
+    private val WAITING_SEEK_MAX_MS = 10_000L
     // Set true when the watchdog handled the current verse-end natively (took over or finished the
     // range) because the brain was frozen. The brain's late ack then learns its queued
     // 'nativeTrackEnded' is stale and must not advance/replay the range itself.
@@ -513,9 +526,6 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 mainHandler.post {
                     val elapsed = nativeElapsedBeforeIndex(index)
                     publishPlaybackState(player?.isPlaying() == true, elapsed, derivePage = false)
-                    // Snap to the EXACT page/verse start from the timestamp endpoint (the estimate
-                    // can be slightly off); corrects the bar to the precise loop-back position.
-                    correctNativeJumpPosition(index + 1)
                 }
             }
         })
@@ -545,13 +555,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         repeatPageActive = false
         player?.setColdRepeatRange(-1, -1)
         player?.setVersePlays(1)
-        nativeVerseDurationsMs.clear()
-        nativeVerseStartMs.clear()
-        nativeRangeTotalMs = 0L
-        fetchNativeRangeTotal(reciter, next)
         persistQueue(urls, 0, title, sura = next, reciter = reciter)
         player?.loadList(urls, 0, playWhenReady = true)
         updateTitleMetadata(title)
+        startNativeTimeline()
     }
 
     /**
@@ -577,9 +584,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         rangeStartsResolved = false
     }
 
-    // Where each verse of the persisted range starts on its timeline, from the brain's exact
+    // Where each verse of the persisted range starts on its timeline, and its length, from the exact
     // durations; null when they don't cover the range. Worked out once per queue/durations change.
     private var rangeStarts: LongArray? = null
+    private var rangeTotalMs: Long = 0L
     @Volatile private var rangeStartsResolved = false
 
     private fun rangeVerseStarts(): LongArray? {
@@ -587,16 +595,22 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         rangeStartsResolved = true
         rangeStarts = run {
             val reciter = prefs.getString(KEY_VERSE_DURATIONS_RECITER, "") ?: ""
-            if (reciter.isEmpty() || reciter != persistedReciter()) return@run null
-            val keys = RafeeqAudioUrls.queueVerseKeys(
-                prefs.getString(KEY_QUEUE_VERSES, "") ?: "",
-                prefs.getInt(KEY_QUEUE_SURA, 0),
-                loadPersistedQueue()?.first ?: emptyList(),
-            ) ?: return@run null
-            RafeeqSeek.verseStarts(keys, RafeeqSeek.decodeDurations(prefs.getString(KEY_VERSE_DURATIONS, "") ?: ""))
+            if (!RafeeqAudioUrls.sameReciter(reciter, persistedReciter())) return@run null
+            val keys = persistedVerseKeys() ?: return@run null
+            val durations = RafeeqSeek.decodeDurations(prefs.getString(KEY_VERSE_DURATIONS, "") ?: "")
+            RafeeqSeek.verseStarts(keys, durations)?.also { starts ->
+                rangeTotalMs = starts.last() + (durations[keys.last()] ?: 0L)
+            }
         }
         return rangeStarts
     }
+
+    /** The "sura:aya" of each verse of the persisted range, or null if they can't be named. */
+    private fun persistedVerseKeys(): List<String>? = RafeeqAudioUrls.queueVerseKeys(
+        prefs.getString(KEY_QUEUE_VERSES, "") ?: "",
+        prefs.getInt(KEY_QUEUE_SURA, 0),
+        loadPersistedQueue()?.first ?: emptyList(),
+    )
 
     /** The reciter of the persisted queue (empty if never stored). The car→phone handoff and a
      *  resumed cold start use this so they don't fall back to the DEFAULT reciter. */
@@ -817,7 +831,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         player?.stop()
     }
     @androidx.media3.common.util.UnstableApi
-    fun nativeSeek(positionMs: Long) { player?.seekTo(positionMs) }
+    fun nativeSeek(positionMs: Long) { player?.seekInCurrentVerse(positionMs) }
     @androidx.media3.common.util.UnstableApi
     fun nativeSetSpeed(speed: Float) {
         currentSpeed = speed
@@ -865,13 +879,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 currentPage = RafeeqAudioUrls.estimatePageForVerse(sura, idx + 1)
                 repeatPageActive = false
                 player?.setColdRepeatRange(-1, -1)
-                nativeVerseDurationsMs.clear()
-                nativeVerseStartMs.clear()
-                nativeRangeTotalMs = 0L
-                fetchNativeRangeTotal(currentReciter.ifEmpty { RafeeqAudioUrls.DEFAULT_RECITER }, sura)
             }
             player?.loadList(urls, idx, playWhenReady = true)
             updateTitleMetadata(title)
+            startNativeTimeline()
             // Tell the brain which index ExoPlayer is already playing so it adopts that
             // position on handoff instead of restarting the queue from the beginning.
             dispatchCarEvent("play", aya = idx)
@@ -890,6 +901,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                 persistQueue(urls, 0, title, sura = 1, reciter = reciter)
                 player?.loadList(urls, 0, playWhenReady = true)
                 updateTitleMetadata(title)
+                startNativeTimeline()
                 dispatchCarEvent("play", aya = 0)
             } else {
                 // Should never happen (Al-Fatiha is always resolvable); fall back to wake.
@@ -963,8 +975,13 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         // A queue still waiting for its first verse (bismillah, or the old queue playing): there's
         // no position in it to seek to yet.
         if (pendingQueueStart >= 0 || p.isPlayingIntro()) return
-        val starts = seekVerseStarts() ?: run {
-            Log.w("RafeeqMedia", "seek: verse durations unknown, ignoring seek to $pos")
+        // Only exact verse starts will do: placing verses by a guess lands minutes away, or past the
+        // end of the surah. When they aren't known yet, the seek waits for them.
+        val starts = rangeVerseStarts() ?: run {
+            Log.d("RafeeqMedia", "seek: waiting for verse durations to seek to $pos")
+            waitingSeekMs = pos
+            waitingSeekAt = android.os.SystemClock.elapsedRealtime()
+            learnVerseDurations()
             return
         }
         val target = RafeeqSeek.locate(starts, pos)
@@ -980,49 +997,29 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     cancelBrainWatchdog()
                     nativeHandledThisEnd = true
                 }
-                if (!takeOverNativelyAt(target.index, pageAya = persistedVerseAya(target.index), playWhenReady = playing)) return
-                p.seekTo(target.offsetMs)
+                if (!takeOverNativelyAt(target.index, pageAya = persistedVerseAya(target.index), playWhenReady = playing, startMs = target.offsetMs)) return
             }
             target.index == p.currentIndex() -> p.seekInCurrentVerse(target.offsetMs)
-            else -> {
-                nativeSkipToIndex(target.index)
-                p.seekTo(target.offsetMs)
-            }
+            else -> nativeSkipToIndex(target.index, startMs = target.offsetMs, playWhenReady = playing)
         }
         // Show the seek target now; the next position tick continues from it.
         publishPlaybackState(playing, pos, derivePage = false)
     }
 
-    /** Verse starts to resolve a seek with: the brain's exact durations, else (native driving) the
-     *  native estimate the bar itself is drawn from. Null when there's nothing to place verses by. */
-    @androidx.media3.common.util.UnstableApi
-    private fun seekVerseStarts(): LongArray? {
-        rangeVerseStarts()?.let { return it }
-        if (jsDriving) return null
-        if (nativeVerseDurationsMs.isEmpty() && nativeVerseStartMs.isEmpty()) return null
-        val count = loadPersistedQueue()?.first?.size ?: return null
-        var prev = 0L
-        return LongArray(count) { i -> maxOf(prev, nativeElapsedBeforeIndex(i)).also { prev = it } }
-    }
-
     /** The aya of verse [index] of the persisted range, or 0 if it can't be named. */
-    private fun persistedVerseAya(index: Int): Int {
-        val keys = RafeeqAudioUrls.queueVerseKeys(
-            prefs.getString(KEY_QUEUE_VERSES, "") ?: "",
-            prefs.getInt(KEY_QUEUE_SURA, 0),
-            loadPersistedQueue()?.first ?: emptyList(),
-        ) ?: return 0
-        return keys.getOrNull(index)?.substringAfter(':')?.toIntOrNull() ?: 0
-    }
+    private fun persistedVerseAya(index: Int): Int =
+        persistedVerseKeys()?.getOrNull(index)?.substringAfter(':')?.toIntOrNull() ?: 0
 
     /**
      * Native becomes the driver of the persisted range from verse [nextIdx] (the brain can't feed
      * verses: frozen or gone). [pageAya] is the aya whose page the page buttons show (0 = keep).
-     * [versePlay] is which play of that verse this is, from 1.
+     * [versePlay] is which play of that verse this is, from 1, and [startMs] where in it to begin.
      * Returns false if [nextIdx] isn't in the range.
      */
     @androidx.media3.common.util.UnstableApi
-    private fun takeOverNativelyAt(nextIdx: Int, pageAya: Int, playWhenReady: Boolean, versePlay: Int = 1): Boolean {
+    private fun takeOverNativelyAt(
+        nextIdx: Int, pageAya: Int, playWhenReady: Boolean, versePlay: Int = 1, startMs: Long = 0L,
+    ): Boolean {
         val (urls, _, title) = loadPersistedQueue() ?: return false
         if (nextIdx !in urls.indices) return false
 
@@ -1058,7 +1055,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
 
         requestAudioFocus()
         prefs.edit().putInt(KEY_QUEUE_INDEX, nextIdx).apply()
-        player?.loadList(urls, nextIdx, playWhenReady, versePlay)
+        player?.loadList(urls, nextIdx, playWhenReady, versePlay, startMs)
         updateTitleMetadata(title)
         return true
     }
@@ -1170,65 +1167,91 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         return false
     }
 
+    /** A queue native just started: nothing is known of its timeline until its durations are. */
+    @androidx.media3.common.util.UnstableApi
+    private fun startNativeTimeline() {
+        nativeVerseDurationsMs.clear()
+        waitingSeekMs = -1L
+        // The previous queue's length would give this one's bar the wrong scale.
+        if (rangeVerseStarts() == null) showRangeTotal(0L)
+        // Posted, as the player's load is: the position must be read from the new queue's verse.
+        mainHandler.post { learnVerseDurations() }
+    }
+
+    /** Give the bar its fixed scale: the length of the whole range. */
+    private fun showRangeTotal(totalMs: Long) {
+        if (totalMs == lastMetaDurationMs) return
+        lastMetaDurationMs = totalMs
+        pushMetadata()
+    }
+
     /**
-     * Fetch the exact whole-surah duration (ms) for the native cold-start duration bar, on a
-     * background thread (network). On success, set nativeRangeTotalMs and push the duration
-     * into the session metadata so the bar gets its fixed scale. No-op if QF isn't configured.
+     * Find out exactly how long every verse of the persisted range is, so the bar and a seek agree on
+     * where each one starts. Kept for the next time, so a surah is only looked up once in a row.
      */
     @androidx.media3.common.util.UnstableApi
-    private fun fetchNativeRangeTotal(reciter: String, sura: Int) {
+    private fun learnVerseDurations() {
+        if (rangeVerseStarts() != null) return onRangeTimelineKnown()
+        val reciter = persistedReciter()
+        val verses = persistedVerseKeys()
+        if (verses == null || reciter.isEmpty()) {
+            waitingSeekMs = -1L
+            return
+        }
+        val queue = "$reciter ${verses.joinToString(",")}"
+        if (learningDurationsOf == queue) return
+        learningDurationsOf = queue
         nativeDurationExecutor.execute {
-            val totalMs = RafeeqQfApi.fetchChapterDurationMs(reciter, sura)
-            if (totalMs > 0 && nativeColdStartSura == sura) {
-                nativeRangeTotalMs = totalMs
-                // setMetadata must run on the main thread.
-                mainHandler.post {
-                    if (nativeColdStartSura == sura) {
-                        lastMetaDurationMs = totalMs
-                        if (lastMetaTitle == null) lastMetaTitle = surahTitle(sura)
-                        pushMetadata()
-                        publishPlaybackState(player?.isPlaying() == true, nativeCumulativePositionMs())
-                    }
+            val durations = HashMap<String, Long>()
+            for (sura in verses.map { it.substringBefore(':').toInt() }.distinct()) {
+                durations.putAll(RafeeqQfApi.fetchVerseDurationsMs(reciter, sura))
+            }
+            mainHandler.post {
+                // A newer queue is being looked up instead.
+                if (learningDurationsOf != queue) return@post
+                learningDurationsOf = null
+                if (persistedReciter() != reciter || persistedVerseKeys() != verses) {
+                    waitingSeekMs = -1L
+                    return@post
+                }
+                if (durations.isNotEmpty()) {
+                    saveVerseDurations(this, reciter, durations)
+                    onVerseDurationsChanged()
+                }
+                if (rangeVerseStarts() != null) {
+                    onRangeTimelineKnown()
+                } else {
+                    Log.w("RafeeqMedia", "verse durations unavailable, dropping seek to $waitingSeekMs")
+                    waitingSeekMs = -1L
                 }
             }
         }
     }
 
-    /** Exact verse-start positions (ms on the surah timeline) learned from the timestamp
-     *  endpoint, keyed by cold-list index (== aya-1). Used to publish an ACCURATE landing
-     *  position after a page jump instead of the averaged estimate (which overshoots). */
-    private val nativeVerseStartMs = HashMap<Int, Long>()
-
-    /**
-     * After a page jump lands on `aya`, fetch that verse's EXACT start on the surah timeline
-     * (timestamp_from) off-thread and re-publish the corrected bar position — but only if the
-     * player is still on that verse (the user didn't jump again meanwhile). This fixes the
-     * inaccurate landing time (e.g. Taha's last page showing ~32:00 instead of ~27:07).
-     */
+    /** Every verse's place is known: scale the bar, and make the seek that waited for this. */
     @androidx.media3.common.util.UnstableApi
-    private fun correctNativeJumpPosition(aya: Int) {
-        val sura = nativeColdStartSura
-        if (sura <= 0 || aya <= 0) return
-        // The brain's durations already place every verse of the range exactly.
-        if (rangeVerseStarts() != null) return
-        val idx = aya - 1
-        // Use a cached exact start if we already have it.
-        nativeVerseStartMs[idx]?.let { exact ->
-            if (player?.currentIndex() == idx) publishPlaybackState(player?.isPlaying() == true, exact, derivePage = false)
-            return
+    private fun onRangeTimelineKnown() {
+        val pos = waitingSeekMs
+        waitingSeekMs = -1L
+        // While the brain drives, it sends the bar's scale and position itself.
+        if (!jsDriving) {
+            showRangeTotal(rangeTotalMs)
+            publishPlaybackState(player?.isPlaying() == true, nativeCumulativePositionMs())
         }
-        val reciter = currentReciter.ifEmpty { RafeeqAudioUrls.DEFAULT_RECITER }
-        nativeDurationExecutor.execute {
-            val start = RafeeqQfApi.fetchVerseStartMs(reciter, sura, aya)
-            if (start >= 0) {
-                mainHandler.post {
-                    nativeVerseStartMs[idx] = start
-                    // Only apply if still on the same surah and verse (no later jump/advance).
-                    if (nativeColdStartSura == sura && player?.currentIndex() == idx) {
-                        publishPlaybackState(player?.isPlaying() == true, start, derivePage = false)
-                    }
-                }
-            }
+        if (pos >= 0 && android.os.SystemClock.elapsedRealtime() - waitingSeekAt < WAITING_SEEK_MAX_MS) seekRange(pos)
+    }
+
+    /** Seek to [pos] on the range timeline, which spans all the queue's verses. */
+    @androidx.media3.common.util.UnstableApi
+    private fun seekRange(pos: Long) {
+        waitingSeekMs = -1L
+        if (jsDriving && RafeeqAutoPlugin.brainResponsive()) {
+            // The brain is on screen and owns progression: it maps and loads the verse.
+            dispatchCarEvent("seekTo", positionMs = pos)
+        } else {
+            // Native is driving, or the brain is frozen (phone locked / app in the
+            // background) and would only act once the phone is unlocked.
+            seekNatively(pos)
         }
     }
 
@@ -1237,10 +1260,12 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
     /** Skip the native cold list to a verse index, keeping the page + repeat range in sync.
      *  When repeat-page is on and the skip crosses a page boundary, the loop range must follow
      *  the verse we land on (otherwise the old page's range would still loop). Sets the new
-     *  page's range and jumps atomically so the self-advance can't use a stale range. */
+     *  page's range and jumps atomically so the self-advance can't use a stale range.
+     *  [startMs] is where in the verse to begin. */
     @androidx.media3.common.util.UnstableApi
-    private fun nativeSkipToIndex(index: Int) {
+    private fun nativeSkipToIndex(index: Int, startMs: Long = 0L, playWhenReady: Boolean = true) {
         if (index < 0) return
+        waitingSeekMs = -1L
         if (nativeColdStartSura > 0) {
             val newPage = RafeeqAudioUrls.estimatePageForVerse(nativeColdStartSura, index + 1)
             if (newPage > 0) currentPage = newPage
@@ -1249,9 +1274,9 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             val (rf, rl) = nativePageIndexRange(currentPage)
             nativeRepeatPageFirst = rf
             nativeRepeatPageLast = rl
-            player?.jumpToColdIndexWithRange(index, rf, rl)
+            player?.jumpToColdIndexWithRange(index, rf, rl, playWhenReady, startMs)
         } else {
-            player?.jumpToColdIndex(index)
+            player?.jumpToColdIndex(index, playWhenReady, startMs)
         }
     }
 
@@ -1299,16 +1324,11 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
         return nativeElapsedBeforeIndex(idx) + (player?.currentPositionMs() ?: 0L)
     }
 
-    /** Sum of verse durations BEFORE cold-list index `idx`. Prefers the EXACT verse start
-     *  (timestamp_from of verse idx == the elapsed time before it) when we've learned it from the
-     *  timestamp endpoint; otherwise falls back to summing exact-where-known per-verse durations
-     *  and an average estimate for the rest. Used to seed the bar on a page jump before the new
-     *  verse's position ticks arrive. */
+    /** Sum of verse durations BEFORE cold-list index `idx`: exact once the range's durations are
+     *  known, until then the played verses' lengths and their average for the rest. Seeds the bar on
+     *  a page jump before the new verse's position ticks arrive. */
     private fun nativeElapsedBeforeIndex(idx: Int): Long {
-        // Exact: the brain's durations for this range, which is also what its bar showed.
         rangeVerseStarts()?.let { if (idx in it.indices) return it[idx] }
-        // Exact: timestamp_from of verse `idx` is precisely the cumulative time before it.
-        nativeVerseStartMs[idx]?.let { return it }
         val known = nativeVerseDurationsMs.values
         val avg = if (known.isNotEmpty()) known.sum() / known.size else 0L
         var elapsed = 0L
@@ -2064,14 +2084,7 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
             // timeline is only the CURRENT verse, so it must be resolved to a verse + offset
             // first. Seeking ExoPlayer to `pos` itself overshot the verse, which then just
             // ended and playback carried on: the car's "seek does nothing" bug.
-            if (jsDriving && RafeeqAutoPlugin.brainResponsive()) {
-                // The brain is on screen and owns progression: it maps and loads the verse.
-                dispatchCarEvent("seekTo", positionMs = pos)
-            } else {
-                // Native is driving, or the brain is frozen (phone locked / app in the
-                // background) and would only act once the phone is unlocked.
-                seekNatively(pos)
-            }
+            seekRange(pos)
         }
 
         @androidx.media3.common.util.UnstableApi
@@ -2097,15 +2110,12 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                         } else {
                             player?.jumpToColdIndex(aya - 1)
                         }
+                        waitingSeekMs = -1L
                         // Immediately reflect the jumped-to position on the bar (don't wait for
-                        // the next tick) using the local estimate, then correct it with the EXACT
-                        // verse start from the timestamp endpoint (the estimate uses an averaged
-                        // per-verse duration that overshoots — e.g. Taha's last page landed at
-                        // ~32:00 instead of the true ~27:07). jumpToColdIndex posts async, so we
-                        // compute from aya-1 and skip page-derivation (currentPage set above).
+                        // the next tick). jumpToColdIndex posts async, so we compute from aya-1 and
+                        // skip page-derivation (currentPage set above).
                         val jumpElapsed = nativeElapsedBeforeIndex(aya - 1)
                         publishPlaybackState(true, jumpElapsed, derivePage = false)
-                        correctNativeJumpPosition(aya)
                     }
                 }
             }
@@ -2214,14 +2224,10 @@ class RafeeqMediaService : MediaBrowserServiceCompat() {
                     repeatPageActive = false
                     player?.setColdRepeatRange(-1, -1)
                     player?.setVersePlays(1)
-                    // Reset + fetch the exact whole-surah duration for the bar (off-thread).
-                    nativeVerseDurationsMs.clear()
-                    nativeVerseStartMs.clear()
-                    nativeRangeTotalMs = 0L
-                    fetchNativeRangeTotal(reciter, surahNumber)
                     persistQueue(urls, 0, title, sura = surahNumber, reciter = reciter)
                     player?.loadList(urls, 0, playWhenReady = true)
                     updateTitleMetadata(title)
+                    startNativeTimeline()
                 }
 
                 // Still notify the brain so it adopts/takes over WHEN available (repeat/range

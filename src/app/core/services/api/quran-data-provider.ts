@@ -83,6 +83,13 @@ export async function fetchAudioTimestamp(
   >("fetchAudioTimestamp", reciterId, scope);
 }
 
+export async function fetchChapterVerseDurations(
+  reciterId: string,
+  sura: number,
+): Promise<{ files: Map<string, number>; recording: Map<string, number> }> {
+  return trySdkOrFallback("fetchChapterVerseDurations", reciterId, sura);
+}
+
 export async function fetchChapters() {
   return trySdkOrFallback("fetchChapters");
 }

@@ -1,23 +1,21 @@
 /**
  * AUDIO DURATION SERVICE
  *
- * Resolves accurate per-verse and total durations for a playback range using the Quran
- * Foundation timestamp endpoint (/audio/reciters/{reciter_id}/timestamp) instead of
- * probing downloaded audio files. Probing was unreliable on Android (the WebView often
- * never fires loadedmetadata for capacitor:// file URLs), which left the duration bar's
- * total wrong and growing one verse at a time.
+ * Resolves accurate per-verse and total durations for a playback range from the Quran
+ * Foundation API instead of probing downloaded audio files. Probing was unreliable on Android
+ * (the WebView often never fires loadedmetadata for capacitor:// file URLs), which left the
+ * duration bar's total wrong and growing one verse at a time.
  *
- * The timestamp endpoint returns millisecond ranges on the reciter's full-surah timeline,
- * so a verse's duration is `timestamp_to - timestamp_from`. Two big wins:
- *   - A range that is an ENTIRE surah resolves its total in ONE call (chapter_number).
- *   - Results are cached per (reciter, verse) in IDB, so replays are instant and offline.
+ * Two requests give every verse of a surah: the lengths of the verse files, and the timings on
+ * the reciter's whole-surah recording. Neither is right for every verse (see bestDurationMs).
+ * Results are cached per (reciter, verse) in IDB, so replays are instant and offline.
  *
  * Reciter id: the timestamp endpoint wants a CHAPTER-reciter id. For every reciter this
  * app ships, that id equals the ayah-recitation id we already store, so the stored id is
  * passed through. AUDIO_RECITER_ID_MAP overrides any reciter whose ids ever diverge.
  */
 
-import { fetchAudioTimestamp } from "../api/quran-data-provider";
+import { fetchAudioTimestamp, fetchChapterVerseDurations } from "../api/quran-data-provider";
 import { idb } from "../storage/idb.service";
 
 export interface VerseRef {
@@ -75,7 +73,7 @@ interface DurationRecord {
 }
 
 function cacheKey(reciterId: string, sura: number, aya: number): string {
-  return `dur:${reciterId}:${sura}:${aya}`;
+  return `verse-dur:${reciterId}:${sura}:${aya}`;
 }
 
 async function getCachedMs(
@@ -99,11 +97,41 @@ function putCachedMs(
   sura: number,
   aya: number,
   ms: number,
-): void {
-  if (ms <= 0) return;
-  idb
+): Promise<unknown> {
+  if (ms <= 0) return Promise.resolve();
+  return idb
     .put("meta", { key: cacheKey(reciterId, sura, aya), ms })
     .catch(() => {});
+}
+
+/**
+ * The best length of one verse. The verse files are what plays, so their lengths win, except for
+ * the few the API lists at 3 or 6 times the real length, which the recording gives away. The same
+ * rule as RafeeqSeek.bestDurations on Android.
+ */
+export function bestDurationMs(fileMs?: number, recordingMs?: number): number {
+  if (!fileMs) return recordingMs ?? 0;
+  return recordingMs && fileMs > recordingMs * 2 ? recordingMs : fileMs;
+}
+
+/** Look up and cache every verse of the surahs in [queue] that has a verse not cached yet. */
+async function cacheMissingSurahs(reciterId: string, queue: VerseRef[], signal?: AbortSignal) {
+  const cached = await Promise.all(queue.map((v) => getCachedMs(reciterId, v.sura, v.aya)));
+  const suras = new Set(queue.filter((_, i) => cached[i] == null).map((v) => v.sura));
+  for (const sura of suras) {
+    if (signal?.aborted) return;
+    const { files, recording } = await fetchChapterVerseDurations(chapterReciterId(reciterId), sura);
+    await Promise.all(
+      [...new Set([...files.keys(), ...recording.keys()])].map((key) =>
+        putCachedMs(
+          reciterId,
+          sura,
+          Number(key.split(":")[1]),
+          bestDurationMs(files.get(key), recording.get(key)),
+        ),
+      ),
+    );
+  }
 }
 
 /** Max timestamp requests in flight at once (stays under the WebView's per-host limit). */
@@ -129,7 +157,7 @@ export async function getVerseDurationSec(
       verseKey: `${sura}:${aya}`,
     });
     const ms = Math.max(0, r.timestampTo - r.timestampFrom);
-    if (ms > 0) putCachedMs(reciterId, sura, aya, ms);
+    if (ms > 0) void putCachedMs(reciterId, sura, aya, ms);
     return ms / 1000;
   } catch {
     return 0;
@@ -139,10 +167,8 @@ export async function getVerseDurationSec(
 /**
  * Resolve per-verse + total durations for a whole playback range.
  *
- * Fast path: when the range is one CONTIGUOUS full surah (aya 1..N with no gaps), the
- * total comes from a single chapter_number call and the per-verse splits from cached/
- * batched verse calls. For any other range we resolve each verse (cache-first, in
- * parallel) and sum.
+ * Each surah's verses are looked up together; a verse that lookup didn't cover is then looked up
+ * on its own.
  *
  * Always returns an array aligned to `queue`; unresolved verses are 0 (callers fall back
  * to the live ExoPlayer-reported duration for those).
@@ -154,6 +180,8 @@ export async function getRangeDurations(
 ): Promise<RangeDurations> {
   const perVerseSec = new Array<number>(queue.length).fill(0);
   if (queue.length === 0) return { perVerseSec, totalSec: 0 };
+
+  await cacheMissingSurahs(reciterId, queue, signal).catch(() => {});
 
   // Resolve every verse's duration cache-first, with bounded concurrency. Firing one
   // request per verse at once (up to 286 for a long surah) queues most of them behind the
@@ -177,9 +205,7 @@ export async function getRangeDurations(
 
   // Total is ALWAYS the sum of the selected verses' durations — i.e. range-relative. A
   // partial range (page / hizb / rub) shows only its own length, and the bar starts at
-  // 0:00, never the whole-surah duration. The per-verse timestamps tile the surah exactly
-  // (a verse's [from,to) abuts the next), so summing is accurate for both full surahs and
-  // arbitrary sub-ranges, and needs no separate chapter call.
+  // 0:00, never the whole-surah duration.
   const totalSec = perVerseSec.reduce((a, b) => a + b, 0);
 
   return { perVerseSec, totalSec };

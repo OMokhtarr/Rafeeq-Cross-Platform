@@ -80,6 +80,8 @@ class RafeeqPlayer(
     // The source of the verse loaded last, so a seek within it can reload it when the silence after
     // it is what's playing. Main thread only.
     private var currentSource: String? = null
+    // Where the last seek landed in the verse, -1 = none. Main thread only.
+    private var soughtMs: Long = -1L
 
     // Repeat-page loop range over the cold list [first, last] inclusive. (-1, -1) = off. When
     // active, the self-advance loops back to `first` after finishing `last` (native repeat-page).
@@ -159,6 +161,7 @@ class RafeeqPlayer(
                         intro()
                         return
                     }
+                    if (!inGap && landInsideVerse()) return
                     if (inGap) {
                         inGap = false
                     } else {
@@ -254,38 +257,42 @@ class RafeeqPlayer(
     /**
      * Hand the player a pre-resolved flat list (cold-start path). The player walks it
      * itself, firing onEnded per track, until JS takes over with [load]. [play] is which play of
-     * the first verse this is, from 1.
+     * the first verse this is, from 1, and [startMs] where in it to begin.
      */
-    fun loadList(sources: List<String>, startIndex: Int, playWhenReady: Boolean = true, play: Int = 1) {
+    fun loadList(
+        sources: List<String>, startIndex: Int, playWhenReady: Boolean = true, play: Int = 1, startMs: Long = 0L,
+    ) {
         main.post {
             coldList = sources
             introCallback = null
-            loadInternal(sources, startIndex, playWhenReady, play = play)
+            loadInternal(sources, startIndex, playWhenReady, play = play, startMs = startMs)
         }
     }
 
     /**
      * Jump to another track within the CURRENT cold list (native cold-start path) — e.g. the
      * page-nav / next / prev buttons when the JS brain isn't driving. No-op if there's no
-     * cold list or the index is out of range.
+     * cold list or the index is out of range. [startMs] is where in the verse to begin.
      */
-    fun jumpToColdIndex(index: Int, playWhenReady: Boolean = true) {
+    fun jumpToColdIndex(index: Int, playWhenReady: Boolean = true, startMs: Long = 0L) {
         main.post {
             val list = coldList
             if (list.isEmpty() || index < 0 || index >= list.size) return@post
-            loadInternal(list, index, playWhenReady)
+            loadInternal(list, index, playWhenReady, startMs = startMs)
         }
     }
 
     /** Atomically set the repeat-page loop range AND jump to a track, on the same main-thread
      *  post — so a page-nav while looping can't race the self-advance (which would otherwise
      *  loop the old page back over the jump). Pass repeat (-1,-1) to just jump without looping. */
-    fun jumpToColdIndexWithRange(index: Int, rangeFirst: Int, rangeLast: Int, playWhenReady: Boolean = true) {
+    fun jumpToColdIndexWithRange(
+        index: Int, rangeFirst: Int, rangeLast: Int, playWhenReady: Boolean = true, startMs: Long = 0L,
+    ) {
         main.post {
             coldRepeatRange = rangeFirst to rangeLast
             val list = coldList
             if (list.isEmpty() || index < 0 || index >= list.size) return@post
-            loadInternal(list, index, playWhenReady)
+            loadInternal(list, index, playWhenReady, startMs = startMs)
         }
     }
 
@@ -344,6 +351,7 @@ class RafeeqPlayer(
         playWhenReady: Boolean,
         indexOverride: Int? = null,
         play: Int = 1,
+        startMs: Long = 0L,
     ) {
         val p = ensurePlayer()
         // Loading a track (next verse, skip, jump) replaces any silence still running.
@@ -351,6 +359,7 @@ class RafeeqPlayer(
         currentIndex = indexOverride ?: index
         versePlay = play
         var src = sources.getOrNull(index)
+        var beginMs = startMs
         // Skip empty entries (a verse whose URL couldn't be resolved when the cold queue
         // was persisted). Advance to the next non-empty source in the cold list.
         if (src.isNullOrEmpty()) {
@@ -360,16 +369,18 @@ class RafeeqPlayer(
             currentIndex = i
             versePlay = 1
             src = sources[i]
+            beginMs = 0L
         }
         currentSource = src
-        p.setMediaItem(MediaItem.fromUri(Uri.parse(src)))
+        soughtMs = if (beginMs > 0) beginMs else -1L
+        p.setMediaItem(MediaItem.fromUri(Uri.parse(src)), beginMs)
         p.prepare()
         p.playWhenReady = playWhenReady
         // Seed the caches immediately (all on the main thread here) so getters are correct before
         // the first listener callback / poll tick.
         cachedHasMediaItem = true
         cachedPlaybackState = p.playbackState
-        cachedPositionMs = 0L
+        cachedPositionMs = beginMs
         cachedIsPlaying = playWhenReady
     }
 
@@ -396,19 +407,35 @@ class RafeeqPlayer(
         cachedPositionMs = 0L
     }
 
-    fun seekTo(positionMs: Long) = main.post { player?.seekTo(positionMs) }
-
     /** Seek within the verse that's loaded. During the silence after it the player holds the
      *  silence, not the verse, so the verse is loaded again first (same index, same play state). */
     fun seekInCurrentVerse(offsetMs: Long) = main.post {
         val p = player ?: return@post
         val src = currentSource
+        soughtMs = offsetMs
+        cachedPositionMs = offsetMs
         if (inGap && src != null) {
             inGap = false
-            p.setMediaItem(MediaItem.fromUri(Uri.parse(src)))
+            p.setMediaItem(MediaItem.fromUri(Uri.parse(src)), offsetMs)
             p.prepare()
+        } else {
+            p.seekTo(offsetMs)
         }
-        p.seekTo(offsetMs)
+    }
+
+    /**
+     * The bar's verse lengths come from the surah's recording, and a verse's own file can be a little
+     * shorter. A seek past the file's end would end the verse at once and skip to the next, so play
+     * its last moments instead. True if that was the case.
+     */
+    private fun landInsideVerse(): Boolean {
+        val p = player ?: return false
+        val sought = soughtMs
+        soughtMs = -1L
+        val length = p.duration
+        if (sought < 0 || length == C.TIME_UNSET || length <= 0 || sought < length) return false
+        p.seekTo((length - VERSE_TAIL_MS).coerceAtLeast(0L))
+        return true
     }
 
     fun setPlaybackSpeed(speed: Float) = main.post {
@@ -437,6 +464,9 @@ class RafeeqPlayer(
     companion object {
         /** [setVerseGap] value for a silence as long as the verse that just played. */
         const val GAP_VERSE_LENGTH = -1L
+
+        /** What still plays of a verse after a seek past the end of its file. */
+        private const val VERSE_TAIL_MS = 1000L
     }
 
     fun release() = main.post {
