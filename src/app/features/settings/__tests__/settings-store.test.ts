@@ -35,4 +35,9 @@ describe("settings store", () => {
       "qpc_v4_tajweed",
     ]);
   });
+
+  it("settings saved before tajweed notes load with them on", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ showTajweedColors: false }));
+    expect(loadSettings().tajweedNotes).toBe(true);
+  });
 });

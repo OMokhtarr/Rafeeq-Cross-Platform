@@ -1,0 +1,92 @@
+import React, { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import Settings from "../Settings";
+import { LanguageProvider } from "../../../core/context/LanguageContext";
+import { STRINGS } from "../../../core/i18n/strings";
+import * as prayer from "../../../core/services/prayer/prayer-times.service";
+
+jest.mock("@ionic/react", () => {
+  const { createElement } = require("react");
+  const Pass = ({ children }: { children?: unknown }) => createElement("div", null, children);
+  return { IonPage: Pass, IonContent: Pass, useIonViewDidEnter: () => {}, useIonViewWillEnter: () => {}, useIonViewWillLeave: () => {} };
+});
+jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
+jest.mock("../../onboarding/usePageTour", () => ({ usePageTour: () => {} }));
+jest.mock("../../../core/services/sync/content-sync.service", () => ({
+  runSync: async () => {},
+  getSyncStatus: async () => null,
+}));
+jest.mock("../../../core/services/prayer/prayer-times.service", () => ({
+  enableAzkarReminders: jest.fn(),
+  enableFastingReminders: jest.fn(),
+  enableReminders: jest.fn(),
+  enableStreakReminder: jest.fn(),
+  getStreakReminder: jest.fn(),
+  remindersSupported: jest.fn(),
+  setStreakReminder: jest.fn(),
+  DEFAULT_STREAK_REMINDER_MINUTE: 1260,
+  getAzkarReminders: jest.fn(),
+  getFastingReminders: jest.fn(),
+  getReminderHealth: jest.fn(),
+  getReminders: jest.fn(),
+  openAppSettings: jest.fn(),
+  requestExactAlarms: jest.fn(),
+  setAzkarReminders: jest.fn(),
+  setFastingReminders: jest.fn(),
+  setReminders: jest.fn(),
+}));
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const ts = STRINGS.en.settings;
+const mocked = prayer as jest.Mocked<typeof prayer>;
+
+let root: Root;
+let host: HTMLDivElement;
+
+const render = async () => {
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <LanguageProvider>
+          <Settings />
+        </LanguageProvider>
+      </MemoryRouter>,
+    ),
+  );
+};
+const notesSwitch = () =>
+  host.querySelector<HTMLInputElement>(`input[aria-label="${ts.tajweedNotes}"]`) as HTMLInputElement;
+const saved = () => JSON.parse(localStorage.getItem("rafiq_settings_v1") ?? "{}");
+
+beforeEach(() => {
+  // react-scripts runs jest with resetMocks: implementations go here, not in the factory.
+  mocked.getReminders.mockResolvedValue({ enabled: false, prayers: [] });
+  mocked.getAzkarReminders.mockResolvedValue(false);
+  mocked.getFastingReminders.mockResolvedValue(false);
+  mocked.getReminderHealth.mockResolvedValue({ exactAlarms: true, batteryUnrestricted: true, aggressiveBattery: false });
+
+  localStorage.clear();
+  localStorage.setItem("rafiq_lang_v1", "en");
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+it("tajweed notes are on until switched off, and the choice is saved", async () => {
+  await render();
+  expect(notesSwitch().checked).toBe(true);
+  expect(host.textContent).toContain(ts.tajweedNotesDesc);
+  await act(async () => notesSwitch().click());
+  expect(notesSwitch().checked).toBe(false);
+  // The page saves 250 ms after the last change.
+  await act(async () => new Promise((r) => setTimeout(r, 300)));
+  expect(saved().tajweedNotes).toBe(false);
+  expect(saved().showTajweedColors).toBe(true);
+});

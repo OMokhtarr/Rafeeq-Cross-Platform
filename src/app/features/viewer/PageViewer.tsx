@@ -9,7 +9,7 @@
  *   - the hamburger side drawer (surah list, search, settings, selection ops)
  */
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { IonPage, IonContent, useIonToast, useIonViewWillEnter } from "@ionic/react";
 import { useHistory, useLocation } from "react-router-dom";
 import BottomNavBar from "../../shared/components/bottom-nav/BottomNavBar";
@@ -50,6 +50,7 @@ import type { Verse } from "../../shared/models/verse.model";
 import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteMistakeBar from "./ReciteMistakeBar";
 import { useHearAyah } from "./useHearAyah";
+import { notePositionKeys } from "../../core/hooks/recite/shared/tajweedNotes";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
 import SurahCalligraphy, {
   useSurahNamesFontReady,
@@ -101,6 +102,7 @@ const SETTINGS_KEY = "rafiq_settings_v1";
 interface ReadSettings {
   reciter: string;
   soundEffects: boolean;
+  tajweedNotes: boolean;
 }
 
 function readSettings(): ReadSettings {
@@ -111,12 +113,14 @@ function readSettings(): ReadSettings {
       return {
         reciter: s.reciter ?? "4",
         soundEffects: s.soundEffects ?? true,
+        tajweedNotes: s.tajweedNotes ?? true,
       };
     }
   } catch {}
   return {
     reciter: "4",
     soundEffects: true,
+    tajweedNotes: true,
   };
 }
 
@@ -187,6 +191,8 @@ const PageViewer: React.FC = () => {
     return registerOverlay(closePlaybackSheet);
   }, [playbackSheetOpen, closePlaybackSheet]);
 
+  const [settings, setSettings] = useState<ReadSettings>(readSettings);
+
   // Recite mode: STT + fuzzy verse matching, driven by long-pressing the play button.
   const recite = useReciteMode(
     useCallback(
@@ -198,6 +204,7 @@ const PageViewer: React.FC = () => {
     useCallback((page: number) => {
       setCurrentPage(page);
     }, []),
+    { tajweedNotes: settings.tajweedNotes },
   );
 
   const beep = useFeedbackBeep();
@@ -298,8 +305,6 @@ const PageViewer: React.FC = () => {
       setCurrentPage(targetPage);
     }
   }, [queue.state.currentVerse, queue.state.isPlaying, queue.state.isLoading]);
-
-  const [settings, setSettings] = useState<ReadSettings>(readSettings);
 
   // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
   const { pauseListening, resumeListening } = recite;
@@ -803,6 +808,12 @@ const PageViewer: React.FC = () => {
   // Landscape scrolls the page, so the verse being played, jumped to or
   // recited can sit below the fold. Bring it into view when it changes.
   // A no-op in portrait, where the whole page always fits.
+  // Wrong harakat are mistakes, so they share the red marks.
+  const noteKeys = useMemo(() => notePositionKeys(recite.notes, verses), [recite.notes, verses]);
+  const mistakeWords = useMemo(
+    () => new Set([...recite.reciteMistakes, ...noteKeys.mistakes]),
+    [recite.reciteMistakes, noteKeys],
+  );
   const reciteGlow = isRecording ? recite.reciteGlow : undefined;
   useEffect(() => {
     const el = contentRef.current;
@@ -1433,7 +1444,7 @@ const PageViewer: React.FC = () => {
                 className="toolbar-button search-button"
                 onClick={() => {
                   // Search has its own mic: only one session can listen.
-                  if (recite.status === "recording") recite.stopRecording();
+                  if (recite.status === "recording") recite.stopRecording({ atOnce: true });
                   history.push("/search");
                 }}
                 title={t.mushaf.search}
@@ -1506,7 +1517,8 @@ const PageViewer: React.FC = () => {
                   selected={selected}
                   hidden={displayHiddenForPage}
                   partialTarget={displayPartialTargetForPage}
-                  mistakes={recite.status !== "idle" ? recite.reciteMistakes : undefined}
+                  mistakes={recite.status !== "idle" ? mistakeWords : undefined}
+                  tajweedNotes={recite.status !== "idle" ? noteKeys.tajweed : undefined}
                   glow={reciteGlow}
                   green={greenVerse ? new Set([greenVerse]) : undefined}
                   onVerseLongPress={handleVerseLongPress}

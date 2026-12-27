@@ -135,6 +135,13 @@ const ICONS = {
       <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-5.52-4.48-10-10-10z" />
     </SvgIcon>
   ),
+  mic: (
+    <SvgIcon>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <line x1="12" y1="18" x2="12" y2="21" />
+    </SvgIcon>
+  ),
   book: (
     <SvgIcon>
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -685,6 +692,13 @@ const Settings: React.FC = () => {
                   checked={s.showTajweedColors}
                   onChange={(v) => set("showTajweedColors", v)}
                   onInfo={() => setTajweedInfoOpen(true)}
+                />
+                <ToggleRow
+                  icon={ICONS.mic}
+                  label={ts.tajweedNotes}
+                  desc={ts.tajweedNotesDesc}
+                  checked={s.tajweedNotes}
+                  onChange={(v) => set("tajweedNotes", v)}
                 />
               </div>
             </div>

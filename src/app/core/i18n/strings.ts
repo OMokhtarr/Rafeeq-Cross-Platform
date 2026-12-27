@@ -659,6 +659,8 @@ export interface AppStrings {
     reciterDesc: string;
     tajweed: string;
     tajweedDesc: string;
+    tajweedNotes: string;
+    tajweedNotesDesc: string;
     mushafType: string;
     mushafScreen: {
       title: string;
@@ -1589,6 +1591,8 @@ const ar: AppStrings = {
     reciterDesc: "الصوت المستخدم في التلاوة",
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
+    tajweedNotes: "ملاحظات التجويد",
+    tajweedNotesDesc: "تُظهر أخطاء المد والغنة والقلقلة أثناء التسميع",
     mushafType: "نوع المصحف",
     mushafScreen: {
       title: "نوع المصحف",
@@ -2528,6 +2532,8 @@ const en: AppStrings = {
     reciterDesc: "Voice used for recitation",
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
+    tajweedNotes: "Tajweed notes",
+    tajweedNotesDesc: "Shows madd, ghunnah and qalqalah slips while you recite",
     mushafType: "Mushaf type",
     mushafScreen: {
       title: "Mushaf type",
