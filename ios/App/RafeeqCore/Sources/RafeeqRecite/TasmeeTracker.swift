@@ -13,6 +13,9 @@ import TasmeeEngine
 ///    The SDK's own TasmeeChecker also cuts the take at each ayah. That is left
 ///    out on purpose: on a device the first words of an ayah read on without a
 ///    pause were lost at the cut.
+///  - The engine is told which ayah is being recited (`ExpectedAyah`): it reads
+///    doubtful sounds against that ayah and its neighbours. It expects nothing
+///    while the place is not known.
 ///  - Three wrong words in a row drop the session and look for the place again.
 ///  - At the end of a surah the next one opens from ayah 1.
 ///
@@ -20,6 +23,7 @@ import TasmeeEngine
 final class TasmeeTracker {
     private let lastWords: [String: String]
     private let resetStream: () -> Void
+    private let expected: ExpectedAyah
     private let onWords: ([ReciteWord], Bool) -> Void
     private let lane = TasmeePhonemeLane()
     private var detector: TasmeeAutoDetector!
@@ -47,13 +51,16 @@ final class TasmeeTracker {
     private var finishWait: DispatchWorkItem?
 
     /// The span table must be loaded already. `lastWords` is keyed "surah:ayah" (see `LastWords`);
-    /// `resetStream` cuts the recognizer's take.
+    /// `resetStream` cuts the recognizer's take; `expect` tells it which ayah is
+    /// being recited, or 0, 0 while that is not known.
     init(
         hint: ReciteHint?, lastWords: [String: String], resetStream: @escaping () -> Void,
+        expect: @escaping (_ surah: Int, _ ayah: Int) -> Void,
         onWords: @escaping ([ReciteWord], Bool) -> Void
     ) {
         self.lastWords = lastWords
         self.resetStream = resetStream
+        expected = ExpectedAyah(tell: expect)
         self.onWords = onWords
         let only = hint?.surah
         detector = TasmeeAutoDetector(
@@ -64,6 +71,7 @@ final class TasmeeTracker {
             onHeard: { _ in },
             onAmbiguous: { _ in },
             onResult: { [weak self] in self?.detected($0) })
+        expected.unknown()
         // A hint outside the span table falls back to finding the place in its surah.
         if let hint { track(hint.surah, from: hint.ayah, word: hint.word) }
     }
@@ -161,7 +169,12 @@ final class TasmeeTracker {
         self.surah = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah: surah)
+        expectCurrentAyah(of: session)
         return true
+    }
+
+    private func expectCurrentAyah(of session: TrackedSession) {
+        expected.at(surah, session[session.currentAyahIndex()].ayahNumber)
     }
 
     /// Drop the session, and what the lane carried over from it.
@@ -187,7 +200,8 @@ final class TasmeeTracker {
         }
         let now = session.snapshot()
         if isFinal { committed = now }
-        guard send(now, isFinal: isFinal), session.allComplete else { return }
+        guard send(now, isFinal: isFinal) else { return }
+        guard session.allComplete else { return expectCurrentAyah(of: session) }
         if isFinal { return nextSurah() }
         // A madd or ghunnah is measured in finals only: cut the take, and
         // complete on its final, or after a while on what this partial graded.
@@ -223,6 +237,7 @@ final class TasmeeTracker {
         if !update.window.isEmpty || update.isFinal { onWords(update.window, update.isFinal) }
         if !update.relocate { return true }
         untrack()
+        expected.unknown()
         // The rest of this take reaches the detector without what was already heard of it.
         detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector.reset()

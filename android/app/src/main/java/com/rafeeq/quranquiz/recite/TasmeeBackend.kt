@@ -40,6 +40,8 @@ import org.json.JSONObject
  *    A take runs on from one ayah into the next until the reciter pauses. [TasmeeChecker]
  *    asks for a fresh stream at each ayah; on a device the first words of an ayah read on
  *    without a pause were lost at that cut, and the lane follows a joined ayah by itself.
+ *  - The engine is told which ayah is being recited ([ExpectedAyah]): it reads doubtful sounds
+ *    against that ayah and its neighbours. It expects nothing while the place is not known.
  *  - [TasmeeWindow] turns each grade into the window JS gets. Three WRONG words in a row
  *    (a repeated ayah, a jump) drop the session and go back to the detector.
  *  - At the end of a surah the next one opens from ayah 1; after surah 114 it stays done.
@@ -77,6 +79,9 @@ class TasmeeBackend(context: Context) : ReciteBackend {
      * relocation, already graded at the place that was lost.
      */
     private var detectorSkip = HeardPrefix.NONE
+
+    /** What this run's engine is told to expect; null between runs. */
+    private var expected: ExpectedAyah? = null
 
     // The session being graded; null while the place is not known.
     private var sura = 0
@@ -129,6 +134,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
                 }
                 if (id != run) return@launch
                 if (!ready) return@launch fail("model-load-failed")
+                expected = ExpectedAyah { surah, ayah -> engine.expect(surah, ayah) }.also { it.unknown() }
                 // A hint outside the span table falls back to finding the place in its surah.
                 if (hint != null) track(hint.surah, hint.ayah, hint.word)
                 val wait = MicHandover.waitFrom(SystemClock.elapsedRealtime())
@@ -157,6 +163,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             MicHandover.released(SystemClock.elapsedRealtime())
         }
         engine = null
+        expected = null
         sink = null
         untrack()
         finished = false
@@ -347,7 +354,12 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         sura = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah)
+        expectCurrentAyah(session)
         return true
+    }
+
+    private fun expectCurrentAyah(session: TrackedSession) {
+        expected?.at(sura, session[session.currentAyahIndex()].ayahNumber)
     }
 
     /** Drop the session (and what the lane carried over from it). */
@@ -384,7 +396,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             finishing = now
             return
         }
-        if (session.allComplete) nextSurah()
+        if (session.allComplete) nextSurah() else expectCurrentAyah(session)
     }
 
     private fun complete(ayahs: List<TrackedAyah>) {
@@ -412,6 +424,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
         if (!update.relocate) return true
         untrack()
+        expected?.unknown()
         // The rest of this take reaches the detector without what was already heard of it.
         detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
         detector?.reset()

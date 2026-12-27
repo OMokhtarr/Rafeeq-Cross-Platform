@@ -6,6 +6,8 @@ import XCTest
 /// would write them, and once with a real recitation.
 final class TasmeeTrackerTests: XCTestCase {
     private var sent: [(words: [ReciteWord], isFinal: Bool)] = []
+    /// What the engine was told to expect, as [surah, ayah].
+    private var expected: [[Int]] = []
     /// The words of every settled window, in order.
     private var settled: [ReciteWord] { sent.filter(\.isFinal).flatMap(\.words) }
 
@@ -18,9 +20,10 @@ final class TasmeeTrackerTests: XCTestCase {
 
     private func makeTracker(at hint: ReciteHint? = nil) throws -> TasmeeTracker {
         XCTAssertNotNil(TasmeePhonemeSpans.load())
-        return TasmeeTracker(hint: hint, lastWords: [:], resetStream: {}) { [weak self] words, isFinal in
-            self?.sent.append((words, isFinal))
-        }
+        return TasmeeTracker(
+            hint: hint, lastWords: [:], resetStream: {},
+            expect: { [weak self] surah, ayah in self?.expected.append([surah, ayah]) },
+            onWords: { [weak self] words, isFinal in self?.sent.append((words, isFinal)) })
     }
 
     private func sounds(_ surah: Int, _ ayahs: ClosedRange<Int>) throws -> String {
@@ -100,6 +103,26 @@ final class TasmeeTrackerTests: XCTestCase {
             last = letter
         }
         return String(held)
+    }
+
+    func testExpectsTheHintedAyah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 2, ayah: 255, word: 3))
+        XCTAssertEqual(expected.last, [2, 255])
+        tracker.end()
+    }
+
+    func testExpectsNothingUntilThePlaceIsFound() throws {
+        let tracker = try makeTracker()
+        XCTAssertEqual(expected, [[0, 0]])
+        tracker.heardFinal(try sounds(1, 1...3))
+        wait { !self.settled.isEmpty }
+        XCTAssertEqual(expected.last?.first, 1)
+    }
+
+    func testExpectsTheNextSurah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 112, ayah: 1, word: 0))
+        tracker.heardFinal(try sounds(112, 1...4))
+        XCTAssertEqual(expected.last, [113, 1])
     }
 
     func testNothingIsReportedAfterTheEnd() throws {

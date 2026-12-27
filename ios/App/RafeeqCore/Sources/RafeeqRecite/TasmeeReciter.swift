@@ -93,6 +93,7 @@ public final class TasmeeReciter {
                 guard ready else { return self.fail(.model) }
                 self.tracker = TasmeeTracker(
                     hint: hint, lastWords: words, resetStream: { [weak engine] in engine?.resetStream() },
+                    expect: { [weak engine] surah, ayah in engine?.expect(sura: surah, ayah: ayah) },
                     onWords: onWords)
                 listen(engine)
             }
