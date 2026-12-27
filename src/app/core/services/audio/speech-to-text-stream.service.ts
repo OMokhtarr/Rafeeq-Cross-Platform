@@ -19,6 +19,8 @@ export type {
   SttStreamHandle,
   OpenStream,
   OpenStreamOptions,
+  TajweedChange,
+  TajweedReason,
 } from "./stt/types";
 
 /** Opens a session on the active engine (see activeReciteEngine). Read on every

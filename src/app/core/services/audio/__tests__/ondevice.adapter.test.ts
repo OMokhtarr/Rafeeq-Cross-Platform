@@ -6,6 +6,7 @@ jest.mock("@capacitor/core", () => {
     prepare: jest.fn(),
     start: jest.fn(),
     stop: jest.fn(),
+    finish: jest.fn(),
     addListener: jest.fn(),
   };
   return {
@@ -41,6 +42,7 @@ beforeEach(() => {
   platform.mockReturnValue("android");
   plugin.start.mockResolvedValue(undefined);
   plugin.stop.mockResolvedValue(undefined);
+  plugin.finish.mockResolvedValue(undefined);
   plugin.addListener.mockImplementation(async (name: string, cb: Listener) => {
     listeners[name] = cb;
     const remove = jest.fn().mockResolvedValue(undefined);
@@ -368,5 +370,105 @@ describe("openSttStream", () => {
     } finally {
       env.NODE_ENV = testEnv;
     }
+  });
+});
+
+describe("tajweed changes", () => {
+  const change = { surah: 2, ayah: 181, word: 5, reason: "madd" };
+  const word = { surah: 1, ayah: 2, word: 0, ok: true };
+
+  it("passes tajweed changes through with the engine's own word number", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tasmee")(onEvent, jest.fn());
+    listeners.reciteEvent({ isFinal: true, words: [word], tajweed: [change] });
+    await flush();
+    expect(onEvent.mock.calls[0][0].tajweed).toEqual([change]);
+    expect(onEvent.mock.calls[0][0].text).toBe("ٱلْحَمْدُ");
+  });
+
+  it("an event without tajweed has no tajweed key", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tasmee")(onEvent, jest.fn());
+    listeners.reciteEvent({ isFinal: true, words: [word] });
+    await flush();
+    expect(onEvent.mock.calls[0][0]).not.toHaveProperty("tajweed");
+  });
+});
+
+describe("finish", () => {
+  const change = { surah: 1, ayah: 2, word: 0, reason: "ghunnah" };
+  const word = { surah: 1, ayah: 2, word: 0, ok: true };
+  let endNative: () => void;
+
+  const open = async () => {
+    const onEvent = jest.fn();
+    const onError = jest.fn();
+    const handle = await openOnDeviceStream("tasmee")(onEvent, onError);
+    return { onEvent, onError, handle };
+  };
+
+  beforeEach(() => {
+    plugin.finish.mockImplementation(
+      () => new Promise<void>((resolve) => { endNative = resolve; }),
+    );
+  });
+
+  it("finish delivers only tajweed", async () => {
+    const { onEvent, handle } = await open();
+    const done = handle.finish!();
+    listeners.reciteEvent({ isFinal: true, words: [word], tajweed: [change] });
+    listeners.reciteEvent({ isFinal: true, words: [word] });
+    listeners.reciteEvent({ isFinal: false, words: [word] });
+    endNative();
+    await done;
+    expect(onEvent.mock.calls).toEqual([
+      [{ text: "", isFinal: true, tajweed: [change] }],
+    ]);
+  });
+
+  it("finish removes the listeners and does not call native stop", async () => {
+    const { handle } = await open();
+    const done = handle.finish!();
+    await flush();
+    expect(removed.some((r) => r.mock.calls.length > 0)).toBe(false);
+    endNative();
+    await done;
+    expect(removed.every((r) => r.mock.calls.length === 1)).toBe(true);
+    handle.stop();
+    expect(plugin.stop).not.toHaveBeenCalled();
+  });
+
+  it("stop during finish calls native stop once and ends the delivery", async () => {
+    const { onEvent, handle } = await open();
+    const done = handle.finish!();
+    handle.stop();
+    handle.stop();
+    listeners.reciteEvent({ isFinal: true, words: [word], tajweed: [change] });
+    endNative();
+    await done;
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
+  it("an error while finishing is not reported", async () => {
+    const { onError, handle } = await open();
+    const done = handle.finish!();
+    listeners.reciteError({ code: "engine-crashed", message: "gone" });
+    endNative();
+    await done;
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("finish resolves when native finish rejects", async () => {
+    plugin.finish.mockRejectedValue(new Error("no"));
+    const { handle } = await open();
+    await expect(handle.finish!()).resolves.toBeUndefined();
+  });
+
+  it("a finish after stop does nothing", async () => {
+    const { handle } = await open();
+    handle.stop();
+    await handle.finish!();
+    expect(plugin.finish).not.toHaveBeenCalled();
   });
 });

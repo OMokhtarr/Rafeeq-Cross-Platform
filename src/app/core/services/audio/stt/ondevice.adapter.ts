@@ -108,6 +108,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
           word: corpusStartIndex(engine, w),
           ok: w.ok,
         })),
+        ...(e.tajweed ? { tajweed: e.tajweed } : {}),
       };
     };
 
@@ -125,6 +126,19 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       void RafeeqRecite.stop().catch(() => undefined);
     };
 
+    // The mic is closed and the last phrase is being graded: only its tajweed
+    // changes go through, since stopping never reveals anything.
+    let finishing = false;
+    const finish = async () => {
+      if (stopped || finishing) return;
+      finishing = true;
+      await RafeeqRecite.finish().catch(() => undefined);
+      await chain;
+      // No native stop: another run may have begun.
+      stopped = true;
+      removeListeners();
+    };
+
     // From here, not from the native start: a session cancelled while its
     // listeners are being added must not go on to open the mic.
     let cancel: () => void = () => undefined;
@@ -140,7 +154,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     let chain: Promise<void> = Promise.resolve();
 
     const reportError = (message: string) => {
-      if (stopped || errored) return;
+      if (stopped || errored || finishing) return;
       errored = true;
       console.log(`[recite-stream] ${engine} error`, logText(message));
       onError(message);
@@ -152,9 +166,15 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       RafeeqRecite.addListener("reciteEvent", (e) => {
         chain = chain.then(async () => {
           if (stopped || errored) return;
+          if (finishing) {
+            if (e.tajweed) {
+              onEvent({ text: "", isFinal: e.isFinal, tajweed: e.tajweed });
+            }
+            return;
+          }
           try {
             const event = await toEvent(e);
-            if (!event || stopped) return;
+            if (!event || stopped || finishing) return;
             console.log(
               `[recite-stream] ${engine}`,
               event.isFinal ? "final" : "interim",
@@ -195,6 +215,6 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       if (cancelPending === cancel) cancelPending = null;
     }
 
-    return { stop };
+    return { stop, finish };
   };
 }
