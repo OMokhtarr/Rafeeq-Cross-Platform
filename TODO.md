@@ -86,6 +86,10 @@ restart does not wait for it.
   6. Turn "Tajweed notes" off in Settings: orange goes, wrong harakat stay
      red.
   7. A quiz answer with a wrong harakah: still accepted, as before.
+  8. Stop, then start again at once: no word or note of the first recording
+     shows in the second.
+  9. Start on an ayah that resembles others: no note names an ayah that was
+     not recited. If one does, keep notes only for ayahs the session landed on.
 - [ ] **Tell people about tajweed notes.** What's new (`whatsnew` in
       onboarding) and `RELEASE-NOTES.md` must mention them in the build that
       ships them.

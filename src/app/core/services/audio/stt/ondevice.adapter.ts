@@ -132,7 +132,10 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     const finish = async () => {
       if (stopped || finishing) return;
       finishing = true;
-      await RafeeqRecite.finish().catch(() => undefined);
+      await RafeeqRecite.finish().catch(() => {
+        // The mic must close all the same.
+        if (!stopped) return RafeeqRecite.stop().catch(() => undefined);
+      });
       await chain;
       // No native stop: another run may have begun.
       stopped = true;
@@ -151,6 +154,9 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     cancelPending = cancel;
 
     let errored = false;
+    // Events carry no run number, so until the native side has answered this
+    // start they belong to an earlier run that is still finishing.
+    let started = false;
     let chain: Promise<void> = Promise.resolve();
 
     const reportError = (message: string) => {
@@ -160,21 +166,23 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       onError(message);
     };
 
+    const sendNotes = (e: NativeReciteEvent) => {
+      if (e.tajweed) onEvent({ text: "", isFinal: e.isFinal, tajweed: e.tajweed });
+    };
+
     // One promise chain keeps events and errors in arrival order across the
     // async corpus lookups, so a final queued before an error is sent first.
     const added = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
+        if (!started) return;
         chain = chain.then(async () => {
           if (stopped || errored) return;
-          if (finishing) {
-            if (e.tajweed) {
-              onEvent({ text: "", isFinal: e.isFinal, tajweed: e.tajweed });
-            }
-            return;
-          }
+          if (finishing) return sendNotes(e);
           try {
             const event = await toEvent(e);
-            if (!event || stopped || finishing) return;
+            if (!event || stopped) return;
+            // It began while the words were looked up.
+            if (finishing) return sendNotes(e);
             console.log(
               `[recite-stream] ${engine}`,
               event.isFinal ? "final" : "interim",
@@ -204,6 +212,8 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         RafeeqRecite.start({
           engine,
           ...(nativeHint ? { hint: nativeHint } : {}),
+        }).then(() => {
+          started = true;
         }),
         cancelled,
       ]);

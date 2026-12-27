@@ -144,7 +144,7 @@ Checks that apply everywhere:
         wrong word; one skipped word; one repeated ayah; a quiz question.
   - [ ] Search by voice: the same checks as in `TODO.md`, "Search by voice".
   - [ ] The nine checks in `TODO.md`, "Tasmee 0.8.1".
-  - [ ] The seven checks in `TODO.md`, "Tajweed notes".
+  - [ ] The nine checks in `TODO.md`, "Tajweed notes".
   - [ ] Lock the phone, or leave the app, while reciting: the orange dot goes
         away and the app says recitation was interrupted. The same for a call.
   - [ ] Plug in or connect headphones while reciting: it keeps listening.

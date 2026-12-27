@@ -465,6 +465,58 @@ describe("finish", () => {
     await expect(handle.finish!()).resolves.toBeUndefined();
   });
 
+  it("a run still finishing is not heard by the next session", async () => {
+    let started: () => void = () => undefined;
+    plugin.start.mockReturnValue(new Promise<void>((r) => (started = r)));
+    const onEvent = jest.fn();
+    const opening = openOnDeviceStream("tasmee")(onEvent, jest.fn());
+    await flush();
+    // The native side has not ended the earlier run yet.
+    listeners.reciteEvent({ isFinal: true, words: [word], tajweed: [change] });
+    started();
+    await opening;
+    await flush();
+    expect(onEvent).not.toHaveBeenCalled();
+    listeners.reciteEvent({ isFinal: true, words: [word] });
+    await flush();
+    expect(onEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("an error before start answers is still reported", async () => {
+    let started: () => void = () => undefined;
+    plugin.start.mockReturnValue(new Promise<void>((r) => (started = r)));
+    const onError = jest.fn();
+    const opening = openOnDeviceStream("tasmee")(jest.fn(), onError);
+    await flush();
+    listeners.reciteError({ code: "mic-unavailable", message: "no mic" });
+    started();
+    await opening;
+    await flush();
+    expect(onError).toHaveBeenCalledWith("no mic");
+  });
+
+  it("keeps the notes of a final whose words were being looked up", async () => {
+    let lookUp: (words: string[]) => void = () => undefined;
+    corpus.mockReturnValue(new Promise((r) => (lookUp = r)));
+    const { onEvent, handle } = await open();
+    listeners.reciteEvent({ isFinal: true, words: [word], tajweed: [change] });
+    await flush();
+    const done = handle.finish!();
+    lookUp(["ٱلْحَمْدُ"]);
+    endNative();
+    await done;
+    expect(onEvent.mock.calls).toEqual([
+      [{ text: "", isFinal: true, tajweed: [change] }],
+    ]);
+  });
+
+  it("closes the mic with stop when native finish fails", async () => {
+    plugin.finish.mockRejectedValue(new Error("no"));
+    const { handle } = await open();
+    await handle.finish!();
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+  });
+
   it("a finish after stop does nothing", async () => {
     const { handle } = await open();
     handle.stop();

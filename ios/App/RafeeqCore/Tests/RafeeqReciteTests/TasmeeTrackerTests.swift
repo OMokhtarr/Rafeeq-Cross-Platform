@@ -167,7 +167,7 @@ final class TasmeeTrackerTests: XCTestCase {
         let reciter = try reciteAlIkhlas()
         // Into the next phrase, so that something is still being heard.
         let before = sent.count
-        wait { self.sent.count > before }
+        wait { self.sent.dropFirst(before).last?.isFinal == false }
         let finals = sent.filter(\.isFinal).count
         var done = 0
         reciter.finish { done += 1 }
