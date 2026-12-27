@@ -9,7 +9,7 @@ let mockDeps: ReciteDriverDeps;
 jest.mock("../recite/deepgram/deepgramDriver", () => ({
   useDeepgramDriver: (deps: ReciteDriverDeps) => {
     mockDeps = deps;
-    return { start: () => {}, stop: () => {}, moveCursor: () => {} };
+    return { start: () => {}, stop: () => {}, finish: async () => {}, moveCursor: () => {} };
   },
 }));
 // Page 2 (verse 1:2) is the next page, prefetched on arm.

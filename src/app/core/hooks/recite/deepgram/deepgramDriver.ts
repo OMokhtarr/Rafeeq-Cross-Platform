@@ -77,6 +77,11 @@ const TRACKER_OPTIONS: AlignOptions = { restartAnywhere: true };
 export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   const [micError, setMicError] = useState<string | null>(null);
   const streamHandleRef = useRef<SttStreamHandle | null>(null);
+  // A closed stream whose last phrase is still being graded.
+  const finishingRef = useRef<{ handle: SttStreamHandle; done: Promise<void> } | null>(null);
+  // Counts recordings, so a note that comes late counts only for its own: a
+  // pause and the end of a phrase after stopping belong to the recording.
+  const recordingIdRef = useRef(0);
   // The stream now being listened to. One that was paused may still deliver a
   // late event or error; its number no longer matches, so it is ignored.
   const streamIdRef = useRef(0);
@@ -270,9 +275,14 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   const openStream = useCallback(() => {
     const id = ++streamIdRef.current;
     const current = () => id === streamIdRef.current;
+    const recordingId = recordingIdRef.current;
     openInterimRef.current = null;
+    finishingRef.current = null;
     openSttStream(
       (event) => {
+        if (event.tajweed && recordingId === recordingIdRef.current) {
+          deps.noteTajweed(event.tajweed);
+        }
         if (current()) handleStreamEvent(event);
       },
       (message) => {
@@ -295,6 +305,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   }, [deps, handleStreamEvent]);
 
   const start = useCallback(() => {
+    recordingIdRef.current += 1;
     noMatchStreakRef.current = 0;
     recentTextsRef.current = [];
     trackerRef.current = null;
@@ -309,9 +320,22 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   }, [deps, identify, openStream]);
 
   const stop = useCallback(() => {
+    recordingIdRef.current += 1;
     streamHandleRef.current?.stop();
+    finishingRef.current?.handle.stop();
     cancelPendingOnDeviceStart();
     streamHandleRef.current = null;
+    finishingRef.current = null;
+  }, []);
+
+  const finish = useCallback(async () => {
+    const handle = streamHandleRef.current;
+    streamHandleRef.current = null;
+    cancelPendingOnDeviceStart();
+    if (handle?.finish) finishingRef.current = { handle, done: handle.finish() };
+    else handle?.stop();
+    // Also the phrase before a pause, when the session ends while paused.
+    await finishingRef.current?.done;
   }, []);
 
   const pause = useCallback(() => {
@@ -325,13 +349,13 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     noMatchStreakRef.current = 0;
     recentTextsRef.current = [];
     streamIdRef.current += 1;
-    stop();
-  }, [handleStreamEvent, identify, stop]);
+    void finish();
+  }, [finish, handleStreamEvent, identify]);
 
   const moveCursor = useCallback((pos: RecitePosition) => {
     const tracker = trackerRef.current;
     if (tracker) tracker.reset({ cursor: pos, marks: tracker.committed().marks }, TRACKER_OPTIONS);
   }, []);
 
-  return { micError, start, stop, pause, resume: openStream, moveCursor };
+  return { micError, start, stop, finish, pause, resume: openStream, moveCursor };
 }

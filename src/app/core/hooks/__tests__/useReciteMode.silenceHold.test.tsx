@@ -5,7 +5,7 @@ import { useReciteMode } from "../useReciteMode";
 import { SILENCE_TIMEOUT_MS } from "../recite/shared/reciteCore";
 
 jest.mock("../recite/deepgram/deepgramDriver", () => ({
-  useDeepgramDriver: () => ({ start: () => {}, stop: () => {} }),
+  useDeepgramDriver: () => ({ start: () => {}, stop: () => {}, finish: async () => {} }),
 }));
 jest.mock("../../services/data/quran.service", () => ({ getPage: () => new Promise(() => {}) }));
 
