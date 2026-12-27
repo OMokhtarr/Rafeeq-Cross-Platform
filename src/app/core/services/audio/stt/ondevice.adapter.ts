@@ -175,6 +175,10 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     const added = await Promise.all([
       RafeeqRecite.addListener("reciteEvent", (e) => {
         if (!started) return;
+        if (e.tajweed) {
+          const notes = e.tajweed.map((n) => `${n.surah}:${n.ayah}:${n.word} ${n.reason ?? "ok"}`);
+          console.log(`[recite-stream] ${engine} notes`, notes.join(", "));
+        }
         chain = chain.then(async () => {
           if (stopped || errored) return;
           if (finishing) return sendNotes(e);
