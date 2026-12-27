@@ -6,6 +6,8 @@ import XCTest
 /// would write them, and once with a real recitation.
 final class TasmeeTrackerTests: XCTestCase {
     private var sent: [(words: [ReciteWord], isFinal: Bool)] = []
+    /// What the engine was told to expect, as [surah, ayah].
+    private var expected: [[Int]] = []
     /// The words of every settled window, in order.
     private var settled: [ReciteWord] { sent.filter(\.isFinal).flatMap(\.words) }
 
@@ -18,9 +20,10 @@ final class TasmeeTrackerTests: XCTestCase {
 
     private func makeTracker(at hint: ReciteHint? = nil) throws -> TasmeeTracker {
         XCTAssertNotNil(TasmeePhonemeSpans.load())
-        return TasmeeTracker(hint: hint, lastWords: [:], resetStream: {}) { [weak self] words, isFinal in
-            self?.sent.append((words, isFinal))
-        }
+        return TasmeeTracker(
+            hint: hint, lastWords: [:], resetStream: {},
+            expect: { [weak self] surah, ayah in self?.expected.append([surah, ayah]) },
+            onWords: { [weak self] words, isFinal in self?.sent.append((words, isFinal)) })
     }
 
     private func sounds(_ surah: Int, _ ayahs: ClosedRange<Int>) throws -> String {
@@ -65,6 +68,61 @@ final class TasmeeTrackerTests: XCTestCase {
         tracker.heardFinal(try sounds(113, 1...3))
         XCTAssertEqual(settled.first { $0.surah == 113 }.map { places([$0]) }, ["113:1:0"])
         XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
+    }
+
+    /// A basmala is measured on a partial and cut from the final, which starts with
+    /// a sign and holds its madds for as long as they were heard: longer or shorter.
+    func testCutsAFinalAsItsPartialWasMeasured() throws {
+        let basmala = try sounds(1, 1...1)
+        let ayahs = try sounds(112, 1...2)
+        for held in [1, 8] {
+            sent = []
+            let tracker = try makeTracker()
+            tracker.heardPartial(basmala + ayahs)
+            wait { self.sent.contains { $0.words.contains { $0.surah == 112 } } }
+            tracker.heardFinal("\u{06DF}" + holdingMadds(of: basmala, for: held) + ayahs)
+
+            XCTAssertEqual(settled.first.map { places([$0]) }, ["112:1:0"], "held for \(held)")
+            XCTAssertGreaterThanOrEqual(settled.count, 5, "\(places(settled))")
+            XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
+            tracker.end()
+        }
+    }
+
+    /// `sounds` with every madd written `letters` long.
+    private func holdingMadds(of sounds: String, for letters: Int) -> String {
+        let madds: Set<Unicode.Scalar> = ["\u{0627}", "\u{06E5}", "\u{06E6}"]
+        var held = String.UnicodeScalarView()
+        var last: Unicode.Scalar?
+        for letter in sounds.unicodeScalars {
+            if !madds.contains(letter) {
+                held.append(letter)
+            } else if letter != last {
+                held.append(contentsOf: repeatElement(letter, count: letters))
+            }
+            last = letter
+        }
+        return String(held)
+    }
+
+    func testExpectsTheHintedAyah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 2, ayah: 255, word: 3))
+        XCTAssertEqual(expected.last, [2, 255])
+        tracker.end()
+    }
+
+    func testExpectsNothingUntilThePlaceIsFound() throws {
+        let tracker = try makeTracker()
+        XCTAssertEqual(expected, [[0, 0]])
+        tracker.heardFinal(try sounds(1, 1...3))
+        wait { !self.settled.isEmpty }
+        XCTAssertEqual(expected.last?.first, 1)
+    }
+
+    func testExpectsTheNextSurah() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 112, ayah: 1, word: 0))
+        tracker.heardFinal(try sounds(112, 1...4))
+        XCTAssertEqual(expected.last, [113, 1])
     }
 
     func testNothingIsReportedAfterTheEnd() throws {

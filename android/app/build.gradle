@@ -268,7 +268,7 @@ dependencies {
     // Tasmee (Golden Quran): on-device recitation engine for recite mode (RafeeqRecitePlugin),
     // the one people get.
     // The model (24.6 MB) and its span table ship inside the AAR. Code Unlicense, model CC BY-SA 4.0.
-    implementation "org.goldenquran:tasmee-engine:0.4.9"
+    implementation "org.goldenquran:tasmee-engine:0.8.1"
     // TasmeeAutoDetector takes a CoroutineScope, and Tasmee declares coroutines only as its
     // runtime dependency, so it is not on this module's compile classpath. Same version as Tasmee's.
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
@@ -294,8 +294,8 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 }
 
-// Tasmee 0.4.9 (org.goldenquran:tasmee-engine) declares minCompileSdk=37 in its AAR metadata
-// (every published version does: 0.4.5-0.4.9), while this app compiles against 36 (AGP 8.13
+// Tasmee 0.8.1 (org.goldenquran:tasmee-engine) declares minCompileSdk=37 in its AAR metadata
+// (every published version up to 0.8.1 does), while this app compiles against 36 (AGP 8.13
 // supports up to 36). Only the AAR-metadata check is turned off, nothing else; remove this once
 // compileSdk is 37.
 tasks.matching { it.name in ['checkDebugAarMetadata', 'checkReleaseAarMetadata'] }.configureEach {

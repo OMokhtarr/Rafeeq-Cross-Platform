@@ -19,7 +19,7 @@ let package = Package(
         // The Swift sibling of the adhan libraries Android and the web code use.
         .package(url: "https://github.com/batoulapps/adhan-swift", exact: "1.5.0"),
         // Keep to the version in android/app/build.gradle, so both phones judge alike.
-        .package(url: "https://github.com/Golden-Quran/tasmee-engine", exact: "0.4.9"),
+        .package(url: "https://github.com/Golden-Quran/tasmee-engine", exact: "0.8.1"),
     ],
     targets: [
         .target(name: "RafeeqCore", dependencies: [.product(name: "Adhan", package: "adhan-swift")]),

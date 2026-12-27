@@ -60,6 +60,18 @@ restart does not wait for it.
       switches off Gradle's AAR-metadata check (`checkDebugAarMetadata` /
       `checkReleaseAarMetadata`). Remove that block when the app moves to
       compileSdk 37 (the AGP 9 / Capacitor 9 upgrade).
+- [ ] **Tasmee 0.8.1.** Before merging `feat/tasmee-0.8.1`, with Tasmee:
+  1. Start in the middle of a page.
+  2. The isti'adhah and basmala, then an ayah, in one breath: its first word
+     must not be red.
+  3. Repeat an ayah without pausing, then go back one ayah without pausing:
+     no burst of red words, and the ayah's first words are not red.
+  4. Jump to another ayah on the page, then to another page.
+  5. Cross into a new surah, with the basmala.
+  6. One wrong word and one skipped word: both red, nothing else.
+  7. A quiz question with 1, 2 and 3 hidden words.
+  8. Search by voice.
+  9. All of it again in airplane mode.
 - [ ] **Per engine (Tasmee, Tilawa, TajweedFormer).** Al-Fatiha; a page in Al-Baqarah; a
       page crossing a surah boundary; one wrong word; one skipped word; one
       repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat
