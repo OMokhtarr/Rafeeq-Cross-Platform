@@ -939,6 +939,17 @@ export function getHizbEnd(hizbNumber: number): { sura: number; aya: number } {
   return getRubEnd(hizbNumber * 4);
 }
 
+/** The hizb (1..60) containing a verse. */
+export function getHizbForVerse(sura: number, aya: number): number {
+  let hizb = 1;
+  while (hizb < 60) {
+    const next = getHizbStart(hizb + 1);
+    if (sura < next.sura || (sura === next.sura && aya < next.aya)) break;
+    hizb++;
+  }
+  return hizb;
+}
+
 /** A rub'/hizb boundary: the page it starts on and the exact start verse. */
 export interface UnitBoundary {
   page: number;

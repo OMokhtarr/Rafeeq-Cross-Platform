@@ -9,6 +9,8 @@ import { getPage } from "../../../core/services/data/quran.service";
 import {
   getSurahNameArabic,
   getSuraForPage,
+  getPageStart,
+  getHizbForVerse,
   getChapters,
   estimatePageForVerse,
 } from "../../../core/services/data/metadata.service";
@@ -215,7 +217,10 @@ const MushafContextViewer: React.FC<Props> = ({
   const hdrSura = getSuraForPage(currentPage) ?? verse.sura;
   const hdrSuraAr =
     getSurahNameArabic(hdrSura) ?? verse.suraNameAr ?? `سورة ${hdrSura}`;
-  const hdrHizb = Math.ceil(currentPage / 4);
+  // The question's own hizb on its page; the page's first verse elsewhere.
+  const hdrVerse =
+    currentPage === verse.page ? verse : getPageStart(currentPage) ?? verse;
+  const hdrHizb = getHizbForVerse(hdrVerse.sura, hdrVerse.aya);
 
   const showBismillah =
     verses.length > 0 && verses[0].aya === 1 && verses[0].sura !== 9;
