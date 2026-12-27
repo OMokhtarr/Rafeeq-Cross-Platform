@@ -3,6 +3,7 @@ import { IonPage, IonContent } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { Preferences } from "@capacitor/preferences";
 import MushafContextViewer from "../../../../../../shared/components/mushaf-context/MushafContextViewer";
+import { getHizbForVerse } from "../../../../../../core/services/data/metadata.service";
 import { toHindiNumbers as toHindi, removeDiacritics } from "../../../../../../core/utils/arabic.util";
 import { ensureSeeded } from "../../../../../../core/services/data/quran.service";
 import { buildRangeVerses } from "../../../../services/quiz-ranges.service";
@@ -505,7 +506,7 @@ const AkmelAlNehayat: React.FC = () => {
                     {tt.pageLabel} {isRTL ? toHindi(q.page) : q.page}
                   </span>
                   <span className="an-meta">
-                    {tt.hizbLabel} {isRTL ? toHindi(Math.ceil(q.page / 4)) : Math.ceil(q.page / 4)}
+                    {tt.hizbLabel} {isRTL ? toHindi(getHizbForVerse(q.sura, q.aya)) : getHizbForVerse(q.sura, q.aya)}
                   </span>
                 </div>
               )}

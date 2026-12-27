@@ -21,6 +21,7 @@ import {
   buildMutashabihatQuestion,
   checkMutashabihatAnswer,
 } from "../../services/mutashabihat.service";
+import { getHizbForVerse } from "../../../../../../core/services/data/metadata.service";
 import { toHindiNumbers as toHindi } from "../../../../../../core/utils/arabic.util";
 import {
   ensureSeeded,
@@ -497,7 +498,7 @@ const MutashabihatTest: React.FC = () => {
                       {tt.pageLabel} {isRTL ? toHindi(q.page) : q.page}
                     </span>
                     <span className="mst-meta">
-                      {tt.hizbLabel} {isRTL ? toHindi(Math.ceil(q.page / 4)) : Math.ceil(q.page / 4)}
+                      {tt.hizbLabel} {isRTL ? toHindi(getHizbForVerse(q.sura, q.aya)) : getHizbForVerse(q.sura, q.aya)}
                     </span>
                     {siblings.length > 0 && (
                       <span className="mst-similar-badge">

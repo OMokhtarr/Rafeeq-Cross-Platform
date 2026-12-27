@@ -9,6 +9,7 @@
 import {
   getHizbStart,
   getHizbEnd,
+  getHizbForVerse,
   getRubStart,
   getRubEnd,
   getRubStartPages,
@@ -56,6 +57,27 @@ describe("hizb boundaries", () => {
   it("splits each juz into two distinct hizbs", () => {
     expect(getHizbStart(2)).not.toEqual(getHizbStart(1));
     expect(getHizbEnd(1)).not.toEqual(getHizbEnd(2));
+  });
+});
+
+describe("getHizbForVerse", () => {
+  it.each([
+    [1, 1, 1],
+    [2, 74, 1],
+    [2, 75, 2],
+    [2, 141, 2],
+    [2, 142, 3],
+    [2, 153, 3],
+    [3, 14, 5],
+    [3, 15, 6],
+    [54, 55, 53],
+    [55, 1, 54],
+    [55, 13, 54],
+    [86, 17, 59],
+    [87, 1, 60],
+    [114, 6, 60],
+  ])("puts %i:%i in hizb %i", (sura, aya, hizb) => {
+    expect(getHizbForVerse(sura, aya)).toBe(hizb);
   });
 });
 
