@@ -238,11 +238,11 @@
   text-decoration-color: #ff6b6b;
 }
 
-/* Tajweed note: a word said without its madd, ghunnah or qalqalah. Solid where
-   a mistake is dotted, so the two differ without colour too. */
+/* Tajweed note: a word said without its madd, ghunnah or qalqalah. The
+   mistake's dotted line, in orange. */
 .mushaf-word-tajweed {
   text-decoration: underline;
-  text-decoration-style: solid;
+  text-decoration-style: dotted;
   text-decoration-color: #b45309;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
