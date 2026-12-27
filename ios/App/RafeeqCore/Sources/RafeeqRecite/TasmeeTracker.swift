@@ -25,7 +25,7 @@ final class TasmeeTracker {
     private let lastWords: [String: String]
     private let resetStream: () -> Void
     private let expected: ExpectedAyah
-    private let onWords: ([ReciteWord], Bool) -> Void
+    private let onWords: ([ReciteWord], Bool, [ReciteNote]) -> Void
     private let lane = TasmeePhonemeLane()
     private var detector: TasmeeAutoDetector!
     private var ended = false
@@ -40,6 +40,7 @@ final class TasmeeTracker {
     private var surah = 0
     private var committed: [TrackedAyah]?
     private var window: TasmeeWindow?
+    private var notes: TasmeeNotes?
     private var pendingPartial = ""
     /// The start of the take that came before the recitation.
     private var dropPrefix = HeardPrefix.none
@@ -57,7 +58,7 @@ final class TasmeeTracker {
     init(
         hint: ReciteHint?, lastWords: [String: String], resetStream: @escaping () -> Void,
         expect: @escaping (_ surah: Int, _ ayah: Int) -> Void,
-        onWords: @escaping ([ReciteWord], Bool) -> Void
+        onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void
     ) {
         self.lastWords = lastWords
         self.resetStream = resetStream
@@ -171,6 +172,7 @@ final class TasmeeTracker {
         self.surah = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah: surah)
+        notes = TasmeeNotes(surah: surah)
         expectCurrentAyah(of: session)
         return true
     }
@@ -185,6 +187,7 @@ final class TasmeeTracker {
         finishWait?.cancel()
         committed = nil
         window = nil
+        notes = nil
         pendingPartial = ""
         dropPrefix = .none
         finishing = nil
@@ -235,8 +238,11 @@ final class TasmeeTracker {
     /// session is dropped and the detector looks for the place again.
     @discardableResult
     private func send(_ ayahs: [TrackedAyah], isFinal: Bool) -> Bool {
-        guard let update = window?.update(words(of: ayahs), isFinal: isFinal) else { return true }
-        if !update.window.isEmpty || update.isFinal { onWords(update.window, update.isFinal) }
+        let graded = words(of: ayahs)
+        guard let update = window?.update(graded, isFinal: isFinal) else { return true }
+        // A madd, ghunnah or qalqalah is measured in finals only.
+        let changed = update.isFinal ? notes?.update(graded, cutAt: update.cutAt) ?? [] : []
+        if !update.window.isEmpty || update.isFinal { onWords(update.window, update.isFinal, changed) }
         if !update.relocate { return true }
         untrack()
         expected.lost()
@@ -252,7 +258,9 @@ final class TasmeeTracker {
             ayah.words.enumerated().compactMap { i, word in
                 word.excluded
                     ? nil
-                    : TasmeeWindow.Word(ayah: ayah.ayahNumber, index: i, status: word.status, spoken: word.spokenText)
+                    : TasmeeWindow.Word(
+                        ayah: ayah.ayahNumber, index: i, status: word.status, spoken: word.spokenText,
+                        reason: word.reason)
             }
         }
     }

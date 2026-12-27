@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.goldenquran.tasmee.MistakeReason
 import org.goldenquran.tasmee.TasmeeAutoDetector
 import org.goldenquran.tasmee.TasmeeAyahLocator
 import org.goldenquran.tasmee.TasmeeChecker
@@ -88,6 +89,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sura = 0
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
+    private var notes: TasmeeNotes? = null
     private var pendingPartial = ""
     /** The start of this take that came before the recitation (detector hand-off). */
     private var dropPrefix = HeardPrefix.NONE
@@ -356,6 +358,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         sura = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah)
+        notes = TasmeeNotes(surah)
         expectCurrentAyah(session)
         return true
     }
@@ -370,6 +373,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         main.removeCallbacks(finishWait)
         committed = null
         window = null
+        notes = null
         pendingPartial = ""
         dropPrefix = HeardPrefix.NONE
         finishing = null
@@ -422,8 +426,11 @@ class TasmeeBackend(context: Context) : ReciteBackend {
      */
     private fun send(ayahs: List<TrackedAyah>, isFinal: Boolean): Boolean {
         val window = window ?: return true
-        val update = window.update(ayahs.toTWords(), isFinal)
-        if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal)
+        val words = ayahs.toTWords()
+        val update = window.update(words, isFinal)
+        // A madd, ghunnah or qalqalah is measured in finals only.
+        val changed = if (update.isFinal) notes?.update(words, update.cutAt).orEmpty() else emptyList()
+        if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal, changed)
         if (!update.relocate) return true
         untrack()
         expected?.lost()
@@ -436,7 +443,11 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private fun List<TrackedAyah>.toTWords(): List<TWord> = flatMap { ayah ->
         // Excluded words come before where the session started: never heard, never sent.
         ayah.words.mapIndexedNotNull { i, word ->
-            if (word.excluded) null else TWord(ayah.ayahNumber, i, word.status.toTStatus(), word.spokenText)
+            if (word.excluded) {
+                null
+            } else {
+                TWord(ayah.ayahNumber, i, word.status.toTStatus(), word.spokenText, word.reason.toTReason())
+            }
         }
     }
 
@@ -446,6 +457,14 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         WordMatchStatus.CORRECT -> TStatus.CORRECT
         WordMatchStatus.HARAKAT -> TStatus.HARAKAT
         WordMatchStatus.WRONG -> TStatus.WRONG
+    }
+
+    private fun MistakeReason.toTReason(): TReason = when (this) {
+        MistakeReason.NONE -> TReason.NONE
+        MistakeReason.VOWEL -> TReason.VOWEL
+        MistakeReason.MADD -> TReason.MADD
+        MistakeReason.GHUNNAH -> TReason.GHUNNAH
+        MistakeReason.QALQALAH -> TReason.QALQALAH
     }
 
     private companion object {

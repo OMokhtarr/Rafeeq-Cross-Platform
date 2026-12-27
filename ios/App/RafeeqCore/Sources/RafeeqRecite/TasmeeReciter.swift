@@ -68,7 +68,7 @@ public final class TasmeeReciter {
 
     /// Open the microphone, which must be allowed already, and listen.
     public func start(
-        hint: ReciteHint?, onWords: @escaping ([ReciteWord], Bool) -> Void, onFailure: @escaping (Failure) -> Void
+        hint: ReciteHint?, onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
         start(hint: hint, listen: { $0.start() }, onWords: onWords, onFailure: onFailure)
     }
@@ -76,7 +76,7 @@ public final class TasmeeReciter {
     /// `listen` gives the engine its sound: the microphone, or a recording in tests.
     func start(
         hint: ReciteHint?, listen: @escaping (TasmeeEngine) -> Void,
-        onWords: @escaping ([ReciteWord], Bool) -> Void, onFailure: @escaping (Failure) -> Void
+        onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
         stop()
         let id = run

@@ -6,6 +6,7 @@ import XCTest
 /// would write them, and once with a real recitation.
 final class TasmeeTrackerTests: XCTestCase {
     private var sent: [(words: [ReciteWord], isFinal: Bool)] = []
+    private var notes: [ReciteNote] = []
     /// What the engine was told to expect, as [surah, ayah].
     private var expected: [[Int]] = []
     /// The words of every settled window, in order.
@@ -23,7 +24,10 @@ final class TasmeeTrackerTests: XCTestCase {
         return TasmeeTracker(
             hint: hint, lastWords: [:], resetStream: {},
             expect: { [weak self] surah, ayah in self?.expected.append([surah, ayah]) },
-            onWords: { [weak self] words, isFinal in self?.sent.append((words, isFinal)) })
+            onWords: { [weak self] words, isFinal, changed in
+                self?.sent.append((words, isFinal))
+                self?.notes += changed
+            })
     }
 
     private func sounds(_ surah: Int, _ ayahs: ClosedRange<Int>) throws -> String {
@@ -153,7 +157,11 @@ final class TasmeeTrackerTests: XCTestCase {
         var failure: TasmeeReciter.Failure?
         reciter.start(
             hint: nil, listen: { $0.feedTestWav(URL(fileURLWithPath: path)) },
-            onWords: { self.sent.append(($0, $1)) }, onFailure: { failure = $0 })
+            onWords: { words, isFinal, changed in
+                self.sent.append((words, isFinal))
+                self.notes += changed
+            },
+            onFailure: { failure = $0 })
         wait(upTo: 60) { failure != nil || self.settled.contains { $0.ayah == 4 && $0.word == 4 } }
         reciter.stop()
 
@@ -164,5 +172,7 @@ final class TasmeeTrackerTests: XCTestCase {
             "112:4:0", "112:4:1", "112:4:2", "112:4:3", "112:4:4",
         ])
         XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
+        // A master reciter: every note would be a false one.
+        XCTAssertEqual(notes.filter { $0.reason != nil }, [])
     }
 }

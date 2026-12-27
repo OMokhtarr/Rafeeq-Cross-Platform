@@ -3,8 +3,20 @@ package com.rafeeq.quranquiz.recite
 /** A Tasmee word verdict, mirrored from the SDK's WordMatchStatus so this file stays pure. */
 enum class TStatus { PENDING, CURRENT, CORRECT, HARAKAT, WRONG }
 
-/** One word of a graded Tasmee session: [index] is Tasmee's 0-based word in [ayah]. */
-data class TWord(val ayah: Int, val index: Int, val status: TStatus, val spoken: String)
+/**
+ * One word of a graded Tasmee session: [index] is Tasmee's 0-based word in [ayah], [reason] why
+ * it is HARAKAT.
+ */
+data class TWord(
+    val ayah: Int,
+    val index: Int,
+    val status: TStatus,
+    val spoken: String,
+    val reason: TReason = TReason.NONE,
+) {
+    fun isJudged(): Boolean =
+        status == TStatus.CORRECT || status == TStatus.HARAKAT || status == TStatus.WRONG
+}
 
 /**
  * Turns graded Tasmee sessions into the windows JS expects: an interim is a cumulative
@@ -22,7 +34,13 @@ data class TWord(val ayah: Int, val index: Int, val status: TStatus, val spoken:
  */
 class TasmeeWindow(val surah: Int) {
 
-    data class Update(val window: List<OutWord>, val isFinal: Boolean, val relocate: Boolean)
+    /** [cutAt] is the first word (ayah, index) a relocation leaves out; null without one. */
+    data class Update(
+        val window: List<OutWord>,
+        val isFinal: Boolean,
+        val relocate: Boolean,
+        val cutAt: Pair<Int, Int>?,
+    )
 
     /** The last word of the previous final, as (ayah, index); null before the first. */
     private var settled: Pair<Int, Int>? = null
@@ -56,7 +74,8 @@ class TasmeeWindow(val surah: Int) {
                 heard = it.spoken.trim().ifEmpty { null },
             )
         }
-        return Update(window, final, relocate)
+        val cutAt = if (relocate) judged[cut].let { it.ayah to it.index } else null
+        return Update(window, final, relocate, cutAt)
     }
 
     /** Forget the settled words and the WRONG run: a new session begins. */
@@ -64,9 +83,6 @@ class TasmeeWindow(val surah: Int) {
         settled = null
         wrongRun = 0
     }
-
-    private fun TWord.isJudged(): Boolean =
-        status == TStatus.CORRECT || status == TStatus.HARAKAT || status == TStatus.WRONG
 
     private fun isAfterSettled(word: TWord): Boolean {
         val (ayah, index) = settled ?: return true
