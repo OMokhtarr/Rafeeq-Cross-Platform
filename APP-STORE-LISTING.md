@@ -236,6 +236,34 @@ Rafeeq - رفيق: قرآن وأذكار
 
 ---
 
+## What's New (limit 4000)
+
+### 1.1.1 (build 5), since 1.1.0 (build 4)
+
+English:
+
+```
+• New: tajweed notes. As you recite, an orange line marks a word that missed its madd, ghunnah or qalqalah, and a review lists them after you stop. These are hints, and some slips are missed.
+• Words recited with a wrong vowel are now marked in red.
+• A newer recitation engine, still on your phone and offline.
+• In long verses, the words you are reciting now stay in view.
+• In quizzes, the microphone is in the answer bar, beside typing.
+• Quizzes show the correct hizb.
+```
+
+Arabic:
+
+```
+• جديد: ملاحظات التجويد. أثناء التسميع يظهر خط برتقالي تحت الكلمة التي نقص فيها المد أو الغنة أو القلقلة، مع مراجعة بعد التوقف. هي تنبيهات قد يفوتها بعض الأخطاء.
+• الكلمات التي تُقرأ بحركة خاطئة تُعلَّم الآن بالأحمر.
+• محرك تسميع أحدث، يعمل داخل هاتفك ودون اتصال كما كان.
+• في الآيات الطويلة تبقى الكلمات التي تتلوها الآن ظاهرة.
+• في الاختبارات أصبح الميكروفون في شريط الإجابة بجانب الكتابة.
+• تعرض الاختبارات رقم الحزب الصحيح.
+```
+
+---
+
 ## App Review notes (Version → App Review Information)
 
 ```
