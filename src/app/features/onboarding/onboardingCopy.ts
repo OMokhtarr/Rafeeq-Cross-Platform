@@ -362,6 +362,10 @@ const ar: OnboardingCopy = {
       title: "أسماء السور بخط المصحف",
       body: "يظهر اسم السورة أعلى المصحف بالخط نفسه الذي في صفحاته. وأصبحت الصفحات أرتب في شاشتك، ويختفي الشريط السفلي أثناء الكتابة.",
     },
+    seekAnywhere: {
+      title: "انتقل إلى أي موضع في السورة",
+      body: "حرّك شريط التلاوة في السيارة أو في بطاقة التشغيل على هاتفك، لتتابع من الموضع الذي اخترته ولو كان في وسط الآية.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -691,6 +695,10 @@ const en: OnboardingCopy = {
     surahCalligraphy: {
       title: "Surah names in calligraphy",
       body: "The name at the top of the mushaf now matches the one on its pages. Pages also fit your screen better, and the bottom bar hides while you type.",
+    },
+    seekAnywhere: {
+      title: "Go to any point of a surah",
+      body: "Move the playback bar in your car or on your phone's media card, and the recitation continues from exactly there, even mid-verse.",
     },
   },
   settings: {

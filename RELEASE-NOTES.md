@@ -8,6 +8,46 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 33) — 2026-12-27
+
+**Release name:** `33 (1.1.0)`
+
+The production release of everything since 29. These notes therefore sum up
+30, 31 and 32, which only reached closed testing. New since 32 (PR #168):
+seeking in the car and on the media card lands on the chosen second. No new
+plugin. Checked on an emulator, not yet in a car: pick a long surah, seek
+straight away, then into the middle of a long verse, with the phone locked.
+Before production, go through "Free release" in `TODO.md` (store forms and
+texts); turn off the subscriptions once this build is live.
+The in-app What's new deck gets one card: moving within a surah.
+
+```
+<en-US>
+• Rafeeq is now completely free, no subscription
+• Recite mode works on your phone, offline
+• Search by reciting part of a verse
+• Free sync of your notes, Hifz and settings
+• Save mushaf pages in Bookmarks
+• Customise every home-screen widget
+• Surah names in the mushaf's calligraphy
+• Move to any point of a surah in the car or on the media card, even mid-verse; no more jumps to the wrong place
+• Pages fit your screen better, plus many fixes
+</en-US>
+<ar>
+• رفيق الآن مجاني بالكامل، بلا اشتراك
+• وضع التسميع يعمل داخل هاتفك ودون اتصال
+• البحث بتلاوة جزء من آية
+• مزامنة ملاحظاتك وحفظك وإعداداتك مجانًا
+• حفظ صفحات المصحف في المحفوظات
+• تخصيص كل أدوات الشاشة الرئيسية
+• أسماء السور بخط المصحف
+• انتقل إلى أي موضع من السورة في السيارة أو من بطاقة التشغيل، ولو في وسط الآية، دون القفز إلى موضع خاطئ
+• الصفحات أرتب في شاشتك، مع إصلاحات كثيرة
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 32) — 2026-12-24
 
 **Release name:** `32 (1.1.0)`
