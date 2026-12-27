@@ -93,9 +93,6 @@ restart does not wait for it.
   10. Read Al-Mulk 1-7 without pausing: each ayah gets its notes as the next
       one starts, and no first word of an ayah is lost or red. If one is, take
       the cut out (`AyahCut`, Android and iOS).
-- [ ] **Tell people about tajweed notes.** What's new (`whatsnew` in
-      onboarding) and `RELEASE-NOTES.md` must mention them in the build that
-      ships them.
 - [ ] **Per engine (Tasmee, Tilawa, TajweedFormer).** Al-Fatiha; a page in Al-Baqarah; a
       page crossing a surah boundary; one wrong word; one skipped word; one
       repeated ayah; a quiz question with 1 to 3 hidden words. Then repeat

@@ -313,6 +313,7 @@ export const ALL_RELEASES: Release[] = [
   {
     features: [
       // Android Auto and Android's media card; nothing in the app itself to point at.
+      { key: "tajweedNotes", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] },
       { key: "seekAnywhere", art: "mushaf", route: "/viewer", tourId: "viewer.playbackBar", platforms: ["android"] },
     ],
   },
