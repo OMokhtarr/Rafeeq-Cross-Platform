@@ -1,0 +1,15 @@
+/* The same line that marks the word on the page (MushafPage.css). */
+.slip-label {
+  font-weight: 600;
+  text-decoration: underline dotted #d32f2f 2px;
+  text-underline-offset: 0.35em;
+}
+[data-theme="night"] .slip-label {
+  text-decoration-color: #ff6b6b;
+}
+.slip-label--tajweed {
+  text-decoration: underline solid #b45309 2px;
+}
+[data-theme="night"] .slip-label--tajweed {
+  text-decoration-color: #ffb74d;
+}

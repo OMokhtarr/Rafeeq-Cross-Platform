@@ -2,6 +2,7 @@ import React from "react";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
 import { useLang } from "../../core/context/LanguageContext";
 import { toHindiNumbers } from "../../core/utils/arabic.util";
+import { slipClass, slipLabel } from "./slipLabel";
 import "./ReciteMistakeBar.css";
 
 interface Props {
@@ -50,9 +51,7 @@ const ReciteMistakeBar: React.FC<Props> = ({
           </svg>
         </button>
         <p className="recite-mistake-text" role="status">
-          <span className="recite-mistake-kind">
-            {mistake.kind === "missed" ? t.mushaf.mistakeMissed : t.mushaf.mistakeWrong}
-          </span>{" "}
+          <span className={slipClass(mistake.kind)}>{slipLabel(mistake.kind, t)}</span>{" "}
           <span className="recite-mistake-aya">{t.mushaf.mistakeAyah(aya)}</span>
         </p>
         <button

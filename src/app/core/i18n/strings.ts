@@ -521,6 +521,10 @@ export interface AppStrings {
     listeningPaused: string;
     mistakeWrong: string;
     mistakeMissed: string;
+    slipVowel: string;
+    slipMadd: string;
+    slipGhunnah: string;
+    slipQalqalah: string;
     mistakeAyah: (n: string) => string;
     hearAyah: string;
     stopAyah: string;
@@ -1442,6 +1446,10 @@ const ar: AppStrings = {
     listeningPaused: "المايكروفون متوقف حتى تنتهي الآية",
     mistakeWrong: "كلمة خاطئة",
     mistakeMissed: "كلمة ناقصة",
+    slipVowel: "حركة خاطئة",
+    slipMadd: "المد قصير",
+    slipGhunnah: "لم تُسمع الغنة",
+    slipQalqalah: "لم تُسمع القلقلة",
     mistakeAyah: (n) => `في الآية ${n}`,
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
@@ -2385,6 +2393,10 @@ const en: AppStrings = {
     listeningPaused: "Microphone off until the ayah ends",
     mistakeWrong: "Wrong word",
     mistakeMissed: "Missed word",
+    slipVowel: "Wrong harakah",
+    slipMadd: "Madd too short",
+    slipGhunnah: "Ghunnah not heard",
+    slipQalqalah: "Qalqalah not heard",
     mistakeAyah: (n) => `in ayah ${n}`,
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",
