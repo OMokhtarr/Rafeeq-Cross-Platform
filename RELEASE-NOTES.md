@@ -8,6 +8,44 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 34) — 2026-12-28
+
+**Release name:** `34 (1.1.0)`
+
+New since 33: recite mode keeps following, and stays open, when you recite
+without pausing (PR #174). The iPhone compile fix (PR #175) changes nothing on
+Android. The rest of the notes sum up 30 to 33, for everyone coming from 29 or
+from closed testing. No new plugin. First build of PR #174's Kotlin, and not
+yet tried on a phone: go through "Recitation that never pauses" in `TODO.md`.
+The in-app What's new deck gets one card: recite mode keeps up with you.
+
+```
+<en-US>
+• Recite mode keeps following when you recite without pausing, and no longer closes so soon
+• Rafeeq is completely free, no subscription
+• Recite mode works on your phone, offline
+• Tajweed notes hint at missed madd, ghunnah and qalqalah
+• Search by reciting part of a verse
+• Free sync of your notes, Hifz and settings
+• Save mushaf pages in Bookmarks
+• Customise every home-screen widget
+• Move to any point of a surah in the car or on the media card
+</en-US>
+<ar>
+• وضع التسميع يتابعك وأنت تقرأ دون توقف، ولم يعد يُغلق سريعًا
+• رفيق مجاني بالكامل، بلا اشتراك
+• وضع التسميع يعمل داخل هاتفك ودون اتصال
+• ملاحظات التجويد تنبّهك إلى المد والغنة والقلقلة الناقصة
+• البحث بتلاوة جزء من آية
+• مزامنة ملاحظاتك وحفظك وإعداداتك مجانًا
+• حفظ صفحات المصحف في المحفوظات
+• تخصيص كل أدوات الشاشة الرئيسية
+• انتقل إلى أي موضع من السورة في السيارة أو من بطاقة التشغيل
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 33) — 2026-12-27
 
 **Release name:** `33 (1.1.0)`
@@ -17,8 +55,7 @@ The production release of everything since 29. These notes therefore sum up
 car and on the media card lands on the chosen second (PR #168); tajweed notes
 in recite mode, on Tasmee 0.8.1 (PR #172 and the tajweed notes PR); the mic in
 the quiz answer bar and the page staying put with the keyboard open (PR #170);
-the right hizb in quizzes (PR #171); recite mode keeps following, and stays open,
-when you recite without pausing (PR #174). Rebuilt with the same versionCode, as 33
+the right hizb in quizzes (PR #171). Rebuilt with the same versionCode, as 33
 had not been uploaded. No new plugin. Checked on an emulator, not yet in a car: pick a long surah, seek
 straight away, then into the middle of a long verse, with the phone locked.
 Before production, go through "Free release" in `TODO.md` (store forms and

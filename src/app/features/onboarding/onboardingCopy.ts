@@ -370,6 +370,10 @@ const ar: OnboardingCopy = {
       title: "انتقل إلى أي موضع في السورة",
       body: "حرّك شريط التلاوة في السيارة أو في بطاقة التشغيل على هاتفك، لتتابع من الموضع الذي اخترته ولو كان في وسط الآية.",
     },
+    reciteKeepsUp: {
+      title: "التسميع يتابعك دون توقف",
+      body: "سمّع دون أن تقف بين الآيات، ويتابعك رفيق بثبات أكبر. ولم يعد التسميع يُغلق سريعًا إذا توقفت لتتذكّر.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -707,6 +711,10 @@ const en: OnboardingCopy = {
     seekAnywhere: {
       title: "Go to any point of a surah",
       body: "Move the playback bar in your car or on your phone's media card, and the recitation continues from exactly there, even mid-verse.",
+    },
+    reciteKeepsUp: {
+      title: "Recite mode keeps up with you",
+      body: "Recite without pausing between verses and Rafeeq follows you more steadily. It also no longer closes so soon when you stop to remember.",
     },
   },
   settings: {
