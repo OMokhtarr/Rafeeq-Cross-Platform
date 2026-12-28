@@ -42,8 +42,10 @@ jobs:
                       out.writeframes(ayah.readframes(ayah.getnframes()))
           '
       # Draws the widgets too: there is no Mac here to preview them on.
+      # Optimised, like the app people get: a debug build runs the speech engine about
+      # nine times slower, too slow for this Mac to follow a recitation in real time.
       - name: Test the shared Swift code
-        run: swift test --package-path ios/App/RafeeqCore
+        run: swift test -c release -Xswiftc -enable-testing --package-path ios/App/RafeeqCore
         env:
           WIDGET_PICTURES: ${{ runner.temp }}/widgets
           RECITATION: ${{ runner.temp }}/recitation.wav
