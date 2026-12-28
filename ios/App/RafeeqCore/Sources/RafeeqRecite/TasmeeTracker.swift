@@ -332,8 +332,8 @@ final class TasmeeTracker {
         // The detectors get what was heard since the last word placed. Where this
         // session placed none, that would only lead back to the place just lost:
         // they get what comes next.
-        let graded = stall.hasPlaced ? stall.placedAt : HeardText.letterCount(takeHeard)
-        searchAgain(past: HeardText.prefix(takeHeard, graded))
+        let settled = stall.hasPlaced ? stall.placedAt : HeardText.letterCount(takeHeard)
+        searchAgain(past: HeardText.prefix(takeHeard, settled))
         stall.lost()
         return false
     }
