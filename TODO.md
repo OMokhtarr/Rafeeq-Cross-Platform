@@ -60,6 +60,13 @@ restart does not wait for it.
       switches off Gradle's AAR-metadata check (`checkDebugAarMetadata` /
       `checkReleaseAarMetadata`). Remove that block when the app moves to
       compileSdk 37 (the AGP 9 / Capacitor 9 upgrade).
+- [ ] **Recitation that never pauses.** Recite mode with Tasmee, on a phone:
+  1. Read 2:255 to 2:257 in one go, hardly pausing: words keep showing, and
+     recite mode does not close.
+  2. Without pausing: repeat half an ayah, then skip a few words. The page
+     catches up within a few words, with no burst of red.
+  3. Stop reciting: the mic closes by itself after about 20 seconds.
+  4. The same in a quiz answer.
 - [ ] **Tasmee 0.8.1.** Before merging `feat/tasmee-0.8.1`, with Tasmee:
   1. Start in the middle of a page.
   2. The isti'adhah and basmala, then an ayah, in one breath: its first word

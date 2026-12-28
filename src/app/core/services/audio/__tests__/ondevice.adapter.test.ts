@@ -256,9 +256,13 @@ describe("openOnDeviceStream", () => {
     );
   });
 
-  it("listens only for events and errors", async () => {
+  it("listens only for words, errors and that something is heard", async () => {
     await openOnDeviceStream("tilawa")(jest.fn(), jest.fn());
-    expect(Object.keys(listeners).sort()).toEqual(["reciteError", "reciteEvent"]);
+    expect(Object.keys(listeners).sort()).toEqual([
+      "reciteError",
+      "reciteEvent",
+      "reciteHeard",
+    ]);
   });
 
   it("cancels a start still waiting at the microphone prompt", async () => {
@@ -284,7 +288,7 @@ describe("openOnDeviceStream", () => {
     cancelPendingOnDeviceStart();
     await opening;
     expect(plugin.start).not.toHaveBeenCalled();
-    expect(removed.length).toBe(2);
+    expect(removed.length).toBe(3);
     removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 
@@ -303,7 +307,7 @@ describe("openOnDeviceStream", () => {
     await flush();
     expect(onEvent).not.toHaveBeenCalled();
     expect(plugin.stop).toHaveBeenCalledTimes(1);
-    expect(removed.length).toBe(2);
+    expect(removed.length).toBe(3);
     removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 
@@ -312,7 +316,7 @@ describe("openOnDeviceStream", () => {
     await expect(
       openOnDeviceStream("tilawa")(jest.fn(), jest.fn()),
     ).rejects.toThrow("mic-denied");
-    expect(removed.length).toBe(2);
+    expect(removed.length).toBe(3);
     removed.forEach((r) => expect(r).toHaveBeenCalledTimes(1));
   });
 });
@@ -508,6 +512,16 @@ describe("finish", () => {
     expect(onEvent.mock.calls).toEqual([
       [{ text: "", isFinal: true, tajweed: [change] }],
     ]);
+  });
+
+  it("says when something is heard, until the session is finishing", async () => {
+    const onHeard = jest.fn();
+    const handle = await openOnDeviceStream("tasmee")(jest.fn(), jest.fn(), { onHeard });
+    listeners.reciteHeard({});
+    expect(onHeard).toHaveBeenCalledTimes(1);
+    void handle.finish!();
+    listeners.reciteHeard({});
+    expect(onHeard).toHaveBeenCalledTimes(1);
   });
 
   it("closes the mic with stop when native finish fails", async () => {

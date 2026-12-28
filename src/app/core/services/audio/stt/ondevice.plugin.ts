@@ -66,6 +66,8 @@ export interface RafeeqRecitePlugin {
     name: "reciteEvent",
     cb: (e: NativeReciteEvent) => void,
   ): Promise<PluginListenerHandle>;
+  /** Something is being recited, placed or not, about once a second. Tasmee only. */
+  addListener(name: "reciteHeard", cb: () => void): Promise<PluginListenerHandle>;
   addListener(
     name: "reciteError",
     cb: (e: NativeReciteError) => void,

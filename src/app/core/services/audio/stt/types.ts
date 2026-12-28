@@ -61,6 +61,10 @@ export interface OpenStreamOptions {
   /** Where recitation is expected to start. `word` is the 0-based index in
    *  the bundled corpus. Only the on-device engines use it. */
   hint?: { surah: number; ayah: number; word: number };
+  /** Something is being recited, whether or not its words could be placed,
+   *  about once a second. Tasmee only: it can hear for a while without sending
+   *  a word, where the other engines send all they hear. */
+  onHeard?: () => void;
 }
 
 /** Opens the mic and a transcription session. Rejects if the mic or the

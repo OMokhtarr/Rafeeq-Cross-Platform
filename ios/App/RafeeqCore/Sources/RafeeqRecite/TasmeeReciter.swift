@@ -76,16 +76,20 @@ public final class TasmeeReciter {
         }
     }
 
-    /// Open the microphone, which must be allowed already, and listen.
+    /// Open the microphone, which must be allowed already, and listen. `onHeard`
+    /// is called while something is recited, whether or not its words can be
+    /// placed, about once a second.
     public func start(
-        hint: ReciteHint?, onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
+        hint: ReciteHint?, onHeard: @escaping () -> Void,
+        onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
-        start(hint: hint, listen: { $0.start() }, onWords: onWords, onFailure: onFailure)
+        start(hint: hint, listen: { $0.start() }, onHeard: onHeard, onWords: onWords, onFailure: onFailure)
     }
 
     /// `listen` gives the engine its sound: the microphone, or a recording in tests.
     func start(
         hint: ReciteHint?, listen: @escaping (TasmeeEngine) -> Void,
+        onHeard: @escaping () -> Void = {},
         onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
         stop()
@@ -104,9 +108,19 @@ public final class TasmeeReciter {
                 self.tracker = TasmeeTracker(
                     hint: hint, lastWords: words, resetStream: { [weak engine] in engine?.resetStream() },
                     expect: { [weak engine] surah, ayah in engine?.expect(sura: surah, ayah: ayah) },
-                    onWords: onWords)
+                    onHeard: Self.everySecond(onHeard), onWords: onWords)
                 listen(engine)
             }
+        }
+    }
+
+    /// `action`, called at most once a second.
+    private static func everySecond(_ action: @escaping () -> Void) -> () -> Void {
+        var last = Date.distantPast
+        return {
+            if Date().timeIntervalSince(last) < 1 { return }
+            last = Date()
+            action()
         }
     }
 

@@ -111,6 +111,26 @@ final class TasmeeTrackerTests: XCTestCase {
         return String(held)
     }
 
+    /// No final comes while the reciter does not pause, so the partial alone must do.
+    func testFollowsAJumpWithoutAPause() throws {
+        let tracker = try makeTracker(at: ReciteHint(surah: 67, ayah: 1, word: 0))
+        let start = try sounds(67, 1...1)
+        tracker.heardPartial(start)
+        XCTAssertEqual(sent.last?.words.last?.ayah, 1)
+
+        var heard = String.UnicodeScalarView(start.unicodeScalars)
+        for letter in try sounds(67, 20...21).unicodeScalars {
+            heard.append(letter)
+            if heard.count % 5 != 0 { continue }
+            tracker.heardPartial(String(heard))
+            // The detectors search off the main queue.
+            wait(upTo: 0.05) { false }
+        }
+        wait { self.sent.last?.words.last?.ayah == 21 }
+        XCTAssertEqual(sent.last?.words.last.map { [$0.surah, $0.ayah] }, [67, 21])
+        tracker.end()
+    }
+
     func testExpectsTheHintedAyah() throws {
         let tracker = try makeTracker(at: ReciteHint(surah: 2, ayah: 255, word: 3))
         XCTAssertEqual(expected.last, [2, 255])

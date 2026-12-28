@@ -93,6 +93,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     private func listen(from hint: ReciteHint?) {
         reciter.start(
             hint: hint,
+            onHeard: { [weak self] in self?.notifyListeners("reciteHeard", data: [:]) },
             onWords: { [weak self] words, isFinal, notes in
                 let list = words.map { word -> [String: Any] in
                     var item: [String: Any] = [

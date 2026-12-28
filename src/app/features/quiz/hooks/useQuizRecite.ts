@@ -27,6 +27,7 @@ import {
   type ReciteTracker,
   type TrackerState,
 } from "../../../core/services/quran/recite-aligner.service";
+import { SILENCE_TIMEOUT_MS } from "../../../core/hooks/recite/shared/reciteCore";
 import { createGlowQueue } from "../../../core/hooks/recite/shared/glowQueue";
 import { useWordGlow } from "../../../core/hooks/recite/shared/useWordGlow";
 import { useLang } from "../../../core/context/LanguageContext";
@@ -115,8 +116,6 @@ export interface UseQuizReciteResult {
  *  hint — short enough to feel responsive, long enough that one garbled
  *  word doesn't flash a warning. */
 const NO_MATCH_HINT_STREAK = 3;
-
-const SILENCE_TIMEOUT_MS = 10000;
 
 /** How many of the verse's word-tokens are actually recitable — i.e. the
  *  matcher's token count minus the trailing ayah-end marker. That marker is
@@ -349,7 +348,13 @@ export function useQuizRecite(
             setMicError(message);
             stopRef.current();
           },
-          options,
+          {
+            ...options,
+            // Recitation whose words cannot be placed yet is no silence.
+            onHeard: () => {
+              if (isCurrent()) lastSpeechAtRef.current = Date.now();
+            },
+          },
         );
         if (!isCurrent()) {
           handle.stop();

@@ -43,6 +43,12 @@ interface ReciteSink {
      */
     fun words(words: List<OutWord>, isFinal: Boolean, tajweed: List<OutNote> = emptyList())
 
+    /**
+     * Recitation is being heard, whether or not its words can be placed. Only from an engine that
+     * can hear without placing.
+     */
+    fun heard()
+
     /** A transcript, for an engine that reports text rather than placed words. */
     fun text(text: String, isFinal: Boolean)
 

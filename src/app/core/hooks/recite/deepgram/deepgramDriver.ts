@@ -292,6 +292,12 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
         setMicError(message);
         deps.stopRecording();
       },
+      {
+        // Recitation whose words cannot be placed yet is no silence.
+        onHeard: () => {
+          if (current()) deps.touchLastSpeechAt();
+        },
+      },
     )
       .then((handle) => {
         if (current() && deps.isRecording()) streamHandleRef.current = handle;
