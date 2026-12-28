@@ -238,6 +238,22 @@ Rafeeq - رفيق: قرآن وأذكار
 
 ## What's New (limit 4000)
 
+### 1.1.2 (build 6), since 1.1.1 (build 5)
+
+English:
+
+```
+• Recite mode follows you more steadily when you recite without pausing between verses.
+• It no longer closes so soon when you stop to remember.
+```
+
+Arabic:
+
+```
+• وضع التسميع يتابعك بثبات أكبر حين تقرأ دون أن تقف بين الآيات.
+• لم يعد يُغلق سريعًا إذا توقفت لتتذكّر.
+```
+
 ### 1.1.1 (build 5), since 1.1.0 (build 4)
 
 English:
