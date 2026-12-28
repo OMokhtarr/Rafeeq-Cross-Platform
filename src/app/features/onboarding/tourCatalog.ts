@@ -317,6 +317,9 @@ export const ALL_RELEASES: Release[] = [
       { key: "seekAnywhere", art: "mushaf", route: "/viewer", tourId: "viewer.playbackBar", platforms: ["android"] },
     ],
   },
+  {
+    features: [{ key: "reciteKeepsUp", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] }],
+  },
 ];
 
 /**
