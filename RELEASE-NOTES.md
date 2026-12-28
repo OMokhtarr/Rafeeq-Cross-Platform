@@ -17,7 +17,8 @@ The production release of everything since 29. These notes therefore sum up
 car and on the media card lands on the chosen second (PR #168); tajweed notes
 in recite mode, on Tasmee 0.8.1 (PR #172 and the tajweed notes PR); the mic in
 the quiz answer bar and the page staying put with the keyboard open (PR #170);
-the right hizb in quizzes (PR #171). Rebuilt with the same versionCode, as 33
+the right hizb in quizzes (PR #171); recite mode keeps following, and stays open,
+when you recite without pausing (PR #174). Rebuilt with the same versionCode, as 33
 had not been uploaded. No new plugin. Checked on an emulator, not yet in a car: pick a long surah, seek
 straight away, then into the middle of a long verse, with the phone locked.
 Before production, go through "Free release" in `TODO.md` (store forms and
