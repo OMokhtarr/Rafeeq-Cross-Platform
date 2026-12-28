@@ -81,9 +81,7 @@ describe("quiz recite with an on-device engine", () => {
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).toHaveBeenCalledTimes(1);
     expect(latest.micError).not.toBe("OFFLINE");
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
-      hint: { surah: 2, ayah: 255, word: 3 },
-    });
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toEqual({ surah: 2, ayah: 255, word: 3 });
   });
 
   it("counts the hint over the corpus words, not the page words", async () => {
@@ -95,9 +93,7 @@ describe("quiz recite with an on-device engine", () => {
       ...CORPUS_WORDS.slice(1),
     ]);
     await act(async () => latest.startVerseMode(question));
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
-      hint: { surah: 2, ayah: 255, word: 4 },
-    });
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toEqual({ surah: 2, ayah: 255, word: 4 });
   });
 
   it("sends no hint when the snippet cannot be placed in the corpus words", async () => {
@@ -105,14 +101,14 @@ describe("quiz recite with an on-device engine", () => {
     (getCorpusAyahWords as jest.Mock).mockResolvedValue(["بسم", "الله"]);
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).toHaveBeenCalledTimes(1);
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toBeUndefined();
   });
 
   it("sends no hint when the snippet is longer than the whole corpus ayah", async () => {
     writeReciteEngine("tilawa");
     (getCorpusAyahWords as jest.Mock).mockResolvedValue(CORPUS_WORDS.slice(0, 2));
     await act(async () => latest.startVerseMode(question));
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toBeUndefined();
   });
 
   it("starts without a hint when the corpus lookup fails", async () => {
@@ -120,7 +116,7 @@ describe("quiz recite with an on-device engine", () => {
     (getCorpusAyahWords as jest.Mock).mockRejectedValue(new Error("idb"));
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).toHaveBeenCalledTimes(1);
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toBeUndefined();
     expect(latest.status).toBe("recording");
   });
 
@@ -128,7 +124,7 @@ describe("quiz recite with an on-device engine", () => {
     writeReciteEngine("tasmee");
     (getCorpusAyahWords as jest.Mock).mockResolvedValue([]);
     await act(async () => latest.startVerseMode(question));
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toBeUndefined();
   });
 });
 
@@ -203,7 +199,7 @@ describe("quiz recite with Soniox", () => {
     (isNetworkReachable as jest.Mock).mockResolvedValue(true);
     await act(async () => latest.startVerseMode(question));
     expect(openSttStream).toHaveBeenCalledTimes(1);
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toBeUndefined();
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toBeUndefined();
   });
 });
 
@@ -212,9 +208,7 @@ describe("quiz recite with a saved on-device engine it cannot use", () => {
     writeReciteEngine("soniox");
     platform.mockReturnValue("ios");
     await act(async () => latest.startVerseMode(question));
-    expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
-      hint: { surah: 2, ayah: 255, word: 3 },
-    });
+    expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toEqual({ surah: 2, ayah: 255, word: 3 });
   });
 
   it("still refuses when offline, on the web", async () => {
@@ -233,9 +227,7 @@ describe("quiz recite with a saved on-device engine it cannot use", () => {
       writeReciteEngine("tilawa");
       await act(async () => latest.startVerseMode(question));
       expect(openSttStream).toHaveBeenCalledTimes(1);
-      expect((openSttStream as jest.Mock).mock.calls[0][2]).toEqual({
-        hint: { surah: 2, ayah: 255, word: 3 },
-      });
+      expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toEqual({ surah: 2, ayah: 255, word: 3 });
     } finally {
       env.NODE_ENV = testEnv;
     }

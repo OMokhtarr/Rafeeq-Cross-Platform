@@ -9,12 +9,17 @@ import { useReciteMode } from "../useReciteMode";
 interface MockStream {
   onEvent: (e: SttStreamEvent) => void;
   onError: (message: string) => void;
+  onHeard?: () => void;
   stopped: boolean;
 }
 const mockStreams: MockStream[] = [];
 jest.mock("../../services/audio/speech-to-text-stream.service", () => ({
-  openSttStream: (onEvent: MockStream["onEvent"], onError: MockStream["onError"]) => {
-    const stream: MockStream = { onEvent, onError, stopped: false };
+  openSttStream: (
+    onEvent: MockStream["onEvent"],
+    onError: MockStream["onError"],
+    options?: { onHeard?: () => void },
+  ) => {
+    const stream: MockStream = { onEvent, onError, onHeard: options?.onHeard, stopped: false };
     mockStreams.push(stream);
     return Promise.resolve({
       stop: () => {
@@ -91,6 +96,16 @@ it("offers the missed word once it has stood a moment", async () => {
   expect(recite.latestMistake).toBeNull();
   await wait(MISTAKE_SETTLE_MS);
   expect(recite.latestMistake).toMatchObject({ sura: 2, aya: 3, kind: "missed" });
+});
+
+it("stays open while recitation is heard whose words cannot be placed", async () => {
+  for (let i = 0; i < 6; i++) {
+    await wait(SILENCE_TIMEOUT_MS / 2);
+    act(() => last().onHeard?.());
+  }
+  expect(recite.status).toBe("recording");
+  await wait(SILENCE_TIMEOUT_MS + 1000);
+  expect(recite.status).toBe("armed");
 });
 
 it("closes the microphone while paused and keeps the session through a long ayah", async () => {

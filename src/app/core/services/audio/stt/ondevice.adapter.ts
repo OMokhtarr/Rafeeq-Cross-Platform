@@ -199,6 +199,9 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
           }
         });
       }),
+      RafeeqRecite.addListener("reciteHeard", () => {
+        if (started && !stopped && !finishing) options?.onHeard?.();
+      }),
       RafeeqRecite.addListener("reciteError", (e) => {
         chain = chain.then(() => reportError(e.message));
       }),

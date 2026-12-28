@@ -39,6 +39,7 @@ import org.json.JSONObject
  *                    tajweed?: [{ surah, ayah, word, reason }] }; tajweed holds the words whose
  *                    verdict changed, on finals only; reason is vowel, madd, ghunnah, qalqalah,
  *                    or null to clear an earlier note
+ *   reciteHeard    {}; something is being recited, placed or not, about once a second. Tasmee only
  *   reciteError    { code, message }
  *   reciteProgress { loaded, total }
  *
@@ -241,6 +242,8 @@ class RafeeqRecitePlugin : Plugin() {
             if (tajweed.isNotEmpty()) event.put("tajweed", notes(tajweed))
             emit(id, "reciteEvent", event)
         }
+
+        override fun heard() = emit(id, "reciteHeard", JSObject())
 
         override fun text(text: String, isFinal: Boolean) {
             emit(id, "reciteEvent", JSObject().put("isFinal", isFinal).put("text", text))

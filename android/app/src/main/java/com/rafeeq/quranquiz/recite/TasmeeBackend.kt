@@ -46,6 +46,11 @@ import org.json.JSONObject
  *    nor for the rest of a take the reciter was lost in.
  *  - [TasmeeWindow] turns each grade into the window JS gets. Three WRONG words in a row
  *    (a repeated ayah, a jump) drop the session and go back to the detector.
+ *  - Inside a take the lane drops what it cannot match, and a take ends only at a pause. So when
+ *    much is heard and no new word placed ([StallWatch]), the detector looks for the place too,
+ *    while the session goes on. Whichever places the reciter first wins.
+ *  - To find a lost place again, a second detector searches the current surah alone: it settles
+ *    where the whole Qur'an still has several places that fit.
  *  - At the end of a surah the next one opens from ayah 1; after surah 114 it stays done.
  *
  * Everything here runs on the main thread: the engine and the detector call back on it,
@@ -70,6 +75,15 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var warm: TasmeeEngine? = null
     private var sink: ReciteSink? = null
     private var detector: TasmeeAutoDetector? = null
+    /** Searches the current surah alone while the place is looked for again. */
+    private var nearDetector: TasmeeAutoDetector? = null
+    /** The place is looked for while the session is still graded, as it stalled. */
+    private var probing = false
+    private var stall = StallWatch()
+    /** The quiz's surah: the only one ever searched. */
+    private var onlySurah: Int? = null
+    /** When [ReciteSink.heard] was last called (elapsedRealtime). */
+    private var heardAt = 0L
     private var startJob: Job? = null
     /** This run has already retried a mic-unavailable. */
     private var micRetried = false
@@ -77,8 +91,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     /** The current take's text so far; empty between takes. */
     private var takeHeard = ""
     /**
-     * The start of the current take that the detector must not see: what was heard before a
-     * relocation, already graded at the place that was lost.
+     * The start of the current take that the detectors must not see: what was heard up to the
+     * last word placed before the place was lost or the session stalled.
      */
     private var detectorSkip = HeardPrefix.NONE
 
@@ -89,6 +103,10 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private var sura = 0
     private var committed: List<TrackedAyah>? = null
     private var window: TasmeeWindow? = null
+    /** The words of the last interim, until a final settles them. */
+    private var openWindow: List<OutWord> = emptyList()
+    /** The furthest word sent in this session, as (ayah, word). */
+    private var furthest = 0 to 0
     private var notes: TasmeeNotes? = null
     private var ayahCut = AyahCut()
     private var pendingPartial = ""
@@ -135,7 +153,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         this.sink = sink
         val engine = (warm ?: newEngine()).also { warm = null }
         this.engine = engine
-        detector = newDetector(id, hint?.surah)
+        onlySurah = hint?.surah
+        detector = newDetector(id, onlySurah)
         startJob = scope.launch {
             try {
                 val ready = withContext(Dispatchers.IO) {
@@ -165,8 +184,10 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         startJob = null
         main.removeCallbacks(settle)
         main.removeCallbacks(finishWait)
-        detector?.reset()
+        stopSearching()
         detector = null
+        stall = StallWatch()
+        heardAt = 0
         engine?.let {
             // A failed release must not keep the rest of the run from being cleared.
             runCatching { it.release() }.onFailure { e -> Log.w(TAG, "engine failed to release", e) }
@@ -179,7 +200,6 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         finished = false
         micRetried = false
         takeHeard = ""
-        detectorSkip = HeardPrefix.NONE
         main.removeCallbacks(endRun)
         // Last: whoever waits may start the next run.
         finishDone.also { finishDone = null }?.invoke()
@@ -287,12 +307,28 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onPartial(text: String) {
         if (finished) return
-        takeHeard = text
-        if (committed == null) {
-            detector?.onPartial(HeardText.drop(takeHeard, detectorSkip))
-            return
+        hear(text)
+        if (committed != null) trackPartial(text)
+        if (committed != null && finishing == null && !probing && stall.isStalled) {
+            Log.d(TAG, "stalled in surah $sura: looking for the place")
+            searchAgain(HeardText.prefix(takeHeard, stall.placedAt))
+            probing = true
         }
-        trackPartial(text)
+        if (committed == null || probing) {
+            val heard = HeardText.drop(takeHeard, detectorSkip)
+            detector?.onPartial(heard)
+            nearDetector?.onPartial(heard)
+        }
+    }
+
+    private fun hear(text: String) {
+        takeHeard = text
+        stall.heard(HeardText.letterCount(text))
+        val now = SystemClock.elapsedRealtime()
+        if (now - heardAt >= HEARD_EVERY_MS) {
+            heardAt = now
+            sink?.heard()
+        }
     }
 
     private fun trackPartial(text: String) {
@@ -306,10 +342,9 @@ class TasmeeBackend(context: Context) : ReciteBackend {
 
     private fun onFinal(text: String) {
         if (finished) return
-        takeHeard = text
-        if (committed == null) {
-            detector?.onFinal(HeardText.drop(takeHeard, detectorSkip))
-        } else {
+        hear(text)
+        val following = committed != null
+        if (following) {
             main.removeCallbacks(settle)
             pendingPartial = ""
             val heard = HeardText.drop(text, dropPrefix)
@@ -318,25 +353,51 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             // The take's final did not complete the session: the partial's verdicts stand.
             finishing?.let(::complete)
         }
+        if (!following || probing) {
+            val heard = HeardText.drop(takeHeard, detectorSkip)
+            detector?.onFinal(heard)
+            nearDetector?.onFinal(heard)
+        }
         // The next take starts empty: nothing of it was heard before a relocation.
         takeHeard = ""
         detectorSkip = HeardPrefix.NONE
+        stall.takeEnded()
         expected?.takeEnded()
     }
 
     // ---- finding the place ------------------------------------------------------------------
 
     /** A detector over the whole Qur'an, or over [surah] alone (a quiz hint). */
-    private fun newDetector(id: Int, surah: Int?) = TasmeeAutoDetector(
-        scope,
-        locator = { if (surah == null) TasmeeAyahLocator.get(ctx) else surahLocator(surah) },
-        onHeard = {},
-        onAmbiguous = {},
-        onResult = { if (id == run) onDetected(it) },
-    )
+    private fun newDetector(id: Int, surah: Int?): TasmeeAutoDetector {
+        var self: TasmeeAutoDetector? = null
+        val created = TasmeeAutoDetector(
+            scope,
+            locator = { if (surah == null) TasmeeAyahLocator.get(ctx) else surahLocator(surah) },
+            onHeard = {},
+            onAmbiguous = {},
+            onResult = { result -> self?.let { if (id == run) onDetected(it, result) } },
+        )
+        self = created
+        return created
+    }
 
-    private fun onDetected(result: TasmeeAyahLocator.Result) {
-        val detector = detector ?: return
+    /** Look for the place afresh, in the current surah and in the whole Qur'an, past [skip]. */
+    private fun searchAgain(skip: HeardPrefix) {
+        stopSearching()
+        detectorSkip = skip
+        if (onlySurah == null) nearDetector = newDetector(run, sura)
+    }
+
+    private fun stopSearching() {
+        detector?.reset()
+        nearDetector?.reset()
+        nearDetector = null
+        probing = false
+        detectorSkip = HeardPrefix.NONE
+    }
+
+    private fun onDetected(detector: TasmeeAutoDetector, result: TasmeeAyahLocator.Result) {
+        if (detector !== this.detector && detector !== nearDetector) return
         if (result !is TasmeeAyahLocator.Result.Found) {
             // GaveUp: nothing is sent; listen afresh, and the app's silence timeout ends a
             // session where the reciter has stopped.
@@ -344,15 +405,20 @@ class TasmeeBackend(context: Context) : ReciteBackend {
             return
         }
         val hit = result.hit
+        val unsettled = openWindow
+        // What the open take holds before the place must not be corrected towards it (ExpectedAyah).
+        if (probing && takeHeard.isNotEmpty()) expected?.lost()
         if (!track(hit.sura, hit.ayah, hit.word)) {
             detector.reset()
             return
         }
+        // The session that stalled ends here: what it last showed stands.
+        if (unsettled.isNotEmpty()) sink?.words(unsettled, isFinal = true)
         val handOff = detector.handOff(hit.heardStart)
         // The detector's open segment is the take less detectorSkip; the session grades the take.
         val skipped = HeardText.letterCount(takeHeard) - HeardText.letterCount(HeardText.drop(takeHeard, detectorSkip))
         val before = skipped + handOff.dropPrefix
-        detectorSkip = HeardPrefix.NONE
+        stopSearching()
         handOff.final?.let { judge(it, isFinal = true, judgeTail = true) }
         if (committed == null) return
         dropPrefix = HeardText.prefix(takeHeard, before)
@@ -402,6 +468,8 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         sura = surah
         committed = session.snapshot()
         window = TasmeeWindow(surah)
+        furthest = 0 to 0
+        stall.sessionBegan()
         notes = TasmeeNotes(surah)
         ayahCut = AyahCut()
         expectCurrentAyah(session)
@@ -418,6 +486,7 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         main.removeCallbacks(finishWait)
         committed = null
         window = null
+        openWindow = emptyList()
         notes = null
         pendingPartial = ""
         dropPrefix = HeardPrefix.NONE
@@ -482,13 +551,26 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         // A madd, ghunnah or qalqalah is measured in finals only.
         val changed = if (update.isFinal) notes?.update(words, update.cutAt).orEmpty() else emptyList()
         if (update.window.isNotEmpty() || update.isFinal) sink?.words(update.window, update.isFinal, changed)
+        openWindow = if (update.isFinal) emptyList() else update.window
+        update.window.lastOrNull()?.let(::placed)
         if (!update.relocate) return true
         untrack()
         expected?.lost()
-        // The rest of this take reaches the detector without what was already heard of it.
-        detectorSkip = HeardText.prefix(takeHeard, HeardText.letterCount(takeHeard))
-        detector?.reset()
+        // The detectors get what was heard since the last word placed. Where this session placed
+        // none, that would only lead back to the place just lost: they get what comes next.
+        val graded = if (stall.hasPlaced) stall.placedAt else HeardText.letterCount(takeHeard)
+        searchAgain(HeardText.prefix(takeHeard, graded))
+        stall.lost()
         return false
+    }
+
+    /** [word] is the last one sent. Further on than any before it, the reciter is followed. */
+    private fun placed(word: OutWord) {
+        val (ayah, index) = furthest
+        if (word.ayah < ayah || (word.ayah == ayah && word.word <= index)) return
+        furthest = word.ayah to word.word
+        stall.placed()
+        if (probing) stopSearching()
     }
 
     private fun List<TrackedAyah>.toTWords(): List<TWord> = flatMap { ayah ->
@@ -521,6 +603,9 @@ class TasmeeBackend(context: Context) : ReciteBackend {
     private companion object {
         const val TAG = "TasmeeBackend"
         const val LAST_SURAH = 114
+
+        /** The sink hears of the voice this often at most. */
+        const val HEARD_EVERY_MS = 1_000L
 
         /** How long after its latest final a finishing run ends, and after the mic closed at most. */
         const val FINISH_QUIET_MS = 300L

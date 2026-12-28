@@ -87,9 +87,10 @@ export interface ReciteDriver {
  *  stops instead of chasing them around the mushaf. */
 export const ESTABLISHED_WORDS_ON_PAGE = 15;
 
-/** Stop capturing after this long with no recognized speech — the user has
- *  stopped reciting, so there's no point holding the mic open. */
-export const SILENCE_TIMEOUT_MS = 10000;
+/** Stop capturing after this long with nothing heard — the user has stopped
+ *  reciting, so there's no point holding the mic open. Long enough to stop and
+ *  recall the next verse. */
+export const SILENCE_TIMEOUT_MS = 20000;
 
 /** Canonical order: negative when `a` is before `b`, 0 when equal. */
 export function cmpPos(a: RecitePosition, b: RecitePosition): number {
