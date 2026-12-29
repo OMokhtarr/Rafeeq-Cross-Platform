@@ -75,6 +75,8 @@ export interface ReciteDriver {
   pause: () => void;
   /** Opens the microphone again and carries on from where `pause` left off. */
   resume: () => void;
+  /** The microphone is open: not still being asked for, and not paused. */
+  isListening: () => boolean;
   /** The reveal position jumped without speech (manual reveal buttons, a
    *  page landing under the session) — continue matching from `pos` so the
    *  words passed over are not treated as skipped. */

@@ -683,6 +683,18 @@ export function useReciteMode(
     if (micError) setStatus("mic-error");
   }, [micError]);
 
+  // The phone gives an app out of sight no sound, so leaving it ends the session.
+  // The question for the microphone can hide the page too: that is not leaving.
+  const { isListening } = deepgramDriver;
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "hidden" || !recordingSupported()) return;
+      if (isListening() || pausedRef.current) stopRecordingRef.current();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [isListening]);
+
   // Stop cleanly on unmount (navigating away mid-recitation). Driver stops
   // are read via driverStopRef (kept current above) so this effect doesn't
   // need to depend on the (stable but hook-identity-changing) driver objects.

@@ -364,10 +364,12 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
 
   const resume = useCallback(() => openStream("continue"), [openStream]);
 
+  const isListening = useCallback(() => streamHandleRef.current !== null, []);
+
   const moveCursor = useCallback((pos: RecitePosition) => {
     const tracker = trackerRef.current;
     if (tracker) tracker.reset({ cursor: pos, marks: tracker.committed().marks }, TRACKER_OPTIONS);
   }, []);
 
-  return { micError, start, stop, finish, pause, resume, moveCursor };
+  return { micError, start, stop, finish, pause, resume, isListening, moveCursor };
 }

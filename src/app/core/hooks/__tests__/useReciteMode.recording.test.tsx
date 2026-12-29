@@ -20,6 +20,8 @@ interface MockStream {
   finished: () => void;
 }
 const mockStreams: MockStream[] = [];
+/** What opening the microphone waits for. */
+let mockOpening: Promise<void> = Promise.resolve();
 jest.mock("../../services/audio/speech-to-text-stream.service", () => ({
   openSttStream: (onEvent: MockStream["onEvent"]) => {
     const stream: MockStream = {
@@ -31,7 +33,7 @@ jest.mock("../../services/audio/speech-to-text-stream.service", () => ({
       finished: () => {},
     };
     mockStreams.push(stream);
-    return Promise.resolve({ stop: stream.stop, finish: stream.finish });
+    return mockOpening.then(() => ({ stop: stream.stop, finish: stream.finish }));
   },
 }));
 jest.mock("../../services/audio/stt/ondevice.adapter", () => ({
@@ -106,6 +108,7 @@ beforeEach(async () => {
   finish.mockReset().mockResolvedValue(FILE);
   discard.mockReset().mockResolvedValue(undefined);
   mockStreams.length = 0;
+  mockOpening = Promise.resolve();
   mockPage = [verse(3, A3), verse(5, A5)];
   root = createRoot(document.createElement("div"));
   act(() => root.render(<Harness />));
@@ -212,4 +215,46 @@ it("on the web has slips only", async () => {
   expect(finish).not.toHaveBeenCalled();
   await act(async () => recite.disarm());
   expect(discard).not.toHaveBeenCalled();
+});
+
+describe("leaving the app", () => {
+  let visibility = "visible";
+  beforeEach(() => {
+    visibility = "visible";
+    jest.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility as never);
+  });
+  const show = async (state: "hidden" | "visible") => {
+    visibility = state;
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  };
+
+  it("ends the session, which is there on return", async () => {
+    await reciteTwoAyahs();
+    await show("hidden");
+    expect(recite.status).toBe("armed");
+    await act(async () => last().finished());
+    await show("visible");
+    expect(recite.finished).toMatchObject({ quiet: false, sound: FILE });
+  });
+
+  it("also ends one paused to hear an ayah", async () => {
+    await reciteTwoAyahs();
+    await act(async () => recite.pauseListening());
+    await show("hidden");
+    expect(recite.status).toBe("armed");
+  });
+
+  it("does nothing while the microphone is being asked for", async () => {
+    await act(async () => recite.stopRecording());
+    mockOpening = new Promise(() => {});
+    await act(async () => recite.startRecording());
+    await show("hidden");
+    expect(recite.status).toBe("recording");
+  });
+
+  it("does nothing on the web, where a hidden tab still hears", async () => {
+    (recordingSupported as jest.Mock).mockReturnValue(false);
+    await show("hidden");
+    expect(recite.status).toBe("recording");
+  });
 });
