@@ -7,20 +7,11 @@ import { isTajweed } from "../../../core/hooks/recite/shared/tajweedNotes";
 import { SlipCount, SlipIcon } from "../ReciteCountersPill";
 import { slipClass, slipLabel } from "../slipLabel";
 import { ayahLabel, rangeLabel } from "./format";
+import PlayIcon from "./PlayIcon";
 import RecitationTrack from "./RecitationTrack";
 import type { ReviewSession } from "./reviewSession";
 import type { RecitationPlayer } from "./useRecitationPlayer";
 import "./ReciteReview.css";
-
-const PlayIcon: React.FC<{ playing: boolean }> = ({ playing }) => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-    {playing ? (
-      <rect x="6" y="6" width="12" height="12" rx="1.5" />
-    ) : (
-      <polygon points="7 4 20 12 7 20" />
-    )}
-  </svg>
-);
 
 interface ReviewTopProps {
   session: ReviewSession;
@@ -75,6 +66,8 @@ interface Props {
   /** Show the session on the mushaf, at this word if one was tapped. */
   onShowPage: (item?: ReviewItem) => void;
   onBack: () => void;
+  /** Out of sight behind the mushaf, but still there, so it keeps its place. */
+  behind?: boolean;
   footer?: React.ReactNode;
 }
 
@@ -89,6 +82,7 @@ const ReciteReview: React.FC<Props> = ({
   onStopReciter,
   onShowPage,
   onBack,
+  behind = false,
   footer,
 }) => {
   const { t, lang, isRTL } = useLang();
@@ -119,7 +113,7 @@ const ReciteReview: React.FC<Props> = ({
 
   return (
     <section
-      className="rec-review"
+      className={`rec-review${behind ? " rec-review--behind" : ""}`}
       role="dialog"
       aria-label={t.mushaf.reviewTitle}
       dir={isRTL ? "rtl" : "ltr"}

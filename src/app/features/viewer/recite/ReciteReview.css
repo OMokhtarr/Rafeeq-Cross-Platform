@@ -9,6 +9,10 @@
   color: var(--color-text-primary);
   animation: rec-pill-in 0.2s ease-out;
 }
+/* Unseen and unread, without losing how far it was scrolled. */
+.rec-review--behind {
+  visibility: hidden;
+}
 [data-theme="night"] .rec-review {
   background: #0a0a0a;
 }
@@ -52,7 +56,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rec-pill--review .rec-counts {
+.rec-review-title + .rec-counts {
   margin-inline: var(--space-2);
 }
 

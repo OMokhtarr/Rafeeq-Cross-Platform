@@ -52,10 +52,12 @@ import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteCountersPill from "./ReciteCountersPill";
 import ReciteCard from "./recite/ReciteCard";
 import ReciteReview from "./recite/ReciteReview";
+import ReviewMushafPills from "./recite/ReviewMushafPills";
 import SaveQuestion from "./recite/SaveQuestion";
 import ViewerSavedButton from "./recite/ViewerSavedButton";
 import WaitingPill from "./recite/WaitingPill";
 import { useReciteReview } from "./recite/useReciteReview";
+import { useReviewMushaf } from "./recite/useReviewMushaf";
 import { useRecordingNote } from "./recite/useRecordingNote";
 import { useSavedSession } from "./recite/useSavedSession";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
@@ -72,9 +74,9 @@ import { loadLastPage, saveLastPage } from "./lastPage";
 
 /**
  * Scrolls the page so the highlighted words are on screen, if the page scrolls
- * at all (landscape). The recite glow wins over the playback highlight, and
- * that over a navigation flash, because the newest glowing word is where the
- * reader is right now.
+ * at all (landscape). The recite glow wins over the slip picked in a review,
+ * that over the playback highlight, and that over a navigation flash, because
+ * the newest glowing word is where the reader is right now.
  *
  * The container's top and bottom padding sit under the toolbar and the bottom
  * nav, so the readable window is the box minus that padding.
@@ -84,6 +86,7 @@ function keepHighlightInView(container: HTMLElement): void {
   const glowing = container.querySelectorAll(".mushaf-word--glowing");
   const word =
     glowing[glowing.length - 1] ??
+    container.querySelector(".mushaf-word-outlined") ??
     container.querySelector(".mushaf-word-target, .mushaf-ayah-end-target") ??
     container.querySelector(".mushaf-word-flash");
   if (!word) return;
@@ -345,34 +348,27 @@ const PageViewer: React.FC = () => {
     }),
     [],
   );
+  const onScreen = location.pathname === "/viewer";
   const savedSession = useSavedSession(new URLSearchParams(location.search).get("recitation"));
+  const pageBeforeSavedRef = useRef<number | null>(null);
   const review = useReciteReview({
     finished: recite.finished,
     items: reviewItems,
     saved: savedSession,
-    onScreen: location.pathname === "/viewer",
+    onScreen,
     reciter: reviewReciter,
     dismiss: recite.dismissFinished,
     // Forward to a new list, as going back would throw this page away and Recite
-    // Mode with it. Back from that list must not open the session again.
+    // Mode with it. Back from that list must not open the session again, but
+    // lead to the page the user was on.
     onSavedClosed: useCallback(() => {
+      if (pageBeforeSavedRef.current) setCurrentPage(pageBeforeSavedRef.current);
+      pageBeforeSavedRef.current = null;
       history.replace("/viewer");
       history.push("/saved-recitations");
     }, [history]),
   });
   const { close: closeReview, session: reviewSession } = review;
-  const showReviewPage = useCallback(
-    (item?: ReviewItem) => {
-      const ayah = item ?? reviewSession?.from;
-      if (!ayah) return;
-      closeReview();
-      const page = estimatePageForVerse(ayah.sura, ayah.aya);
-      if (page) setCurrentPage(page);
-      flashAyah(`${ayah.sura}:${ayah.aya}`);
-    },
-    [closeReview, flashAyah, reviewSession],
-  );
-
   // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
   const { pauseListening, resumeListening } = recite;
   const resumeWithChime = useCallback(() => {
@@ -390,6 +386,26 @@ const PageViewer: React.FC = () => {
   });
 
   hearAyahRef.current = hearAyah;
+
+  // The same review on the page itself. It follows whichever voice is heard.
+  const reciterAyah = hearAyah.active ? heardAyah : null;
+  const onMushaf = useReviewMushaf({
+    session: reviewSession,
+    open: review.open,
+    onScreen,
+    ayah: review.player.ayah ?? reciterAyah,
+    verses,
+    goTo: useCallback(({ sura, aya }) => {
+      const page = estimatePageForVerse(sura, aya);
+      if (page) setCurrentPage(page);
+    }, []),
+  });
+  const showOnMushaf = (item?: ReviewItem) => {
+    if (reviewSession?.saved) pageBeforeSavedRef.current ??= currentPage;
+    immersive.showChrome();
+    onMushaf.show(item);
+  };
+  const litVerse = onMushaf.shown ? (review.player.ayah ?? reciterAyah) : playbackVerse;
 
   // A saved session can be opened while the reciter is playing.
   const reviewSounds = review.open && (review.player.playing || hearAyah.active);
@@ -506,7 +522,10 @@ const PageViewer: React.FC = () => {
   // belongs to any session in the saved plan and, if so, mark it read. This is
   // independent of how the viewer was opened — staying on any plan page counts.
   // Also flushes on page-turn / unmount so leaving after ≥30 s still marks it.
+  // Going over a recitation is not reading the page anew.
+  const reviewing = review.open;
   useEffect(() => {
+    if (reviewing) return;
     if (hifzTimerRef.current) {
       clearTimeout(hifzTimerRef.current);
       hifzTimerRef.current = null;
@@ -538,7 +557,7 @@ const PageViewer: React.FC = () => {
         hifzPageEntryRef.current = null;
       }
     };
-  }, [currentPage, hifzEnterTick]);
+  }, [currentPage, hifzEnterTick, reviewing]);
 
   useEffect(() => {
     if (sheetVerseKey) immersive.showChrome();
@@ -882,7 +901,7 @@ const PageViewer: React.FC = () => {
   useEffect(() => {
     const el = contentRef.current;
     if (el) keepHighlightInView(el);
-  }, [playbackVerse, flashVerse, reciteGlow, verses]);
+  }, [litVerse, onMushaf.outlined, flashVerse, reciteGlow, verses]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     const x = e.touches[0].clientX;
@@ -912,6 +931,7 @@ const PageViewer: React.FC = () => {
     immersive.registerTouchStart(e.clientX, e.clientY, e.target);
   };
   const handleClick = (e: React.MouseEvent) => {
+    if (!(e.target as Element).closest('[role="button"]')) onMushaf.letGo();
     immersive.maybeToggleOnTap(e.clientX, e.clientY);
   };
 
@@ -950,7 +970,7 @@ const PageViewer: React.FC = () => {
         <div
           className={`mushaf-container ${
             immersive.chromeVisible ? "" : "immersive"
-          }${reciteMode ? " recite-mode" : ""}${isRecording ? " reciting" : ""}${review.waiting ? " review-waiting" : ""}`}
+          }${reciteMode ? " recite-mode" : ""}${isRecording || onMushaf.shown ? " reciting" : ""}${review.waiting ? " review-waiting" : ""}`}
           style={{ "--hold-ms": `${HOLD_PRESS_MS}ms` } as React.CSSProperties}
         >
           {/* ── Toolbar, or the top pill while reciting ── */}
@@ -1122,7 +1142,7 @@ const PageViewer: React.FC = () => {
                 )}
               </div>
             </div>
-          ) : (
+          ) : onMushaf.shown ? null : (
           <div
             className={`top-toolbar${anyPageHidden ? " top-toolbar--revealing" : ""}${
               hasRecited ? " top-toolbar--back" : ""
@@ -1566,18 +1586,27 @@ const PageViewer: React.FC = () => {
                   page={currentPage}
                   verses={verses}
                   selected={selected}
-                  hidden={displayHiddenForPage}
-                  partialTarget={displayPartialTargetForPage}
-                  mistakes={recite.status !== "idle" ? recite.reciteMistakes : undefined}
-                  tajweedNotes={recite.status !== "idle" ? noteKeys : undefined}
+                  {...(onMushaf.shown
+                    ? {
+                        mistakes: onMushaf.slips.mistakes,
+                        tajweedNotes: onMushaf.slips.tajweed,
+                        outlined: onMushaf.outlined,
+                        onSlipTap: onMushaf.tap,
+                      }
+                    : {
+                        hidden: displayHiddenForPage,
+                        partialTarget: displayPartialTargetForPage,
+                        mistakes: recite.status !== "idle" ? recite.reciteMistakes : undefined,
+                        tajweedNotes: recite.status !== "idle" ? noteKeys : undefined,
+                        onVerseLongPress: handleVerseLongPress,
+                      })}
                   glow={reciteGlow}
                   green={greenVerse ? new Set([greenVerse]) : undefined}
-                  onVerseLongPress={handleVerseLongPress}
                   target={
-                    playbackVerse
+                    litVerse
                       ? {
-                          sura: parseInt(playbackVerse.split(":")[0]),
-                          aya: parseInt(playbackVerse.split(":")[1]),
+                          sura: parseInt(litVerse.split(":")[0]),
+                          aya: parseInt(litVerse.split(":")[1]),
                         }
                       : undefined
                   }
@@ -1634,11 +1663,12 @@ const PageViewer: React.FC = () => {
             <ReciteReview
               session={reviewSession}
               player={review.player}
-              hearing={hearAyah.active ? heardAyah : null}
+              hearing={reciterAyah}
               loadingReciter={hearAyah.loading}
               onHearReciter={review.hearReciter}
               onStopReciter={hearAyah.stop}
-              onShowPage={showReviewPage}
+              onShowPage={showOnMushaf}
+              behind={onMushaf.shown}
               onBack={closeReview}
               footer={
                 review.asks && (
@@ -1651,6 +1681,19 @@ const PageViewer: React.FC = () => {
                   />
                 )
               }
+            />
+          )}
+          {onMushaf.shown && reviewSession && (
+            <ReviewMushafPills
+              session={reviewSession}
+              player={review.player}
+              picked={onMushaf.picked}
+              page={currentPage}
+              hearing={reciterAyah}
+              loadingReciter={hearAyah.loading}
+              onHearReciter={review.hearReciter}
+              onStopReciter={hearAyah.stop}
+              onBack={onMushaf.back}
             />
           )}
           {recordingNote.open && (

@@ -48,10 +48,12 @@ let container: HTMLElement;
 let root: Root;
 beforeEach(() => {
   container = document.createElement("div");
+  document.body.appendChild(container);
   root = createRoot(container);
 });
 afterEach(() => {
   act(() => root.unmount());
+  container.remove();
 });
 
 // MushafPage flips to ready after its font promises resolve.
@@ -90,4 +92,41 @@ it("a mistake wins over a note", async () => {
   await renderPage({ mistakes: new Set(["1:1:2"]), tajweedNotes: new Set(["1:1:2"]) });
   expect(marked("mushaf-word-mistake")).toEqual(["b"]);
   expect(marked("mushaf-word-tajweed")).toEqual([]);
+});
+
+describe("in a review", () => {
+  const onSlipTap = jest.fn();
+  const slips = { mistakes: new Set(["1:1:2"]), tajweedNotes: new Set(["1:2:3"]), onSlipTap };
+  const wordOf = (text: string, aya: number) =>
+    [...container.querySelectorAll<HTMLElement>(`[data-verse-key="1:${aya}"]`)].find(
+      (el) => el.textContent === text,
+    )!;
+  beforeEach(() => onSlipTap.mockClear());
+
+  it("outlines one word", async () => {
+    await renderPage({ ...slips, outlined: "1:1:2" });
+    expect(marked("mushaf-word-outlined")).toEqual(["b"]);
+    expect(wordOf("b", 1).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("a marked word is a button, the last of an ayah too", async () => {
+    await renderPage(slips);
+    act(() => wordOf("b", 1).click());
+    act(() => wordOf("c", 2).click());
+    act(() => wordOf("b", 1).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(onSlipTap.mock.calls).toEqual([["1:1:2"], ["1:2:3"], ["1:1:2"]]);
+    expect(wordOf("b", 1).getAttribute("role")).toBe("button");
+  });
+
+  it("a plain word is not", async () => {
+    await renderPage(slips);
+    act(() => wordOf("a", 1).click());
+    expect(onSlipTap).not.toHaveBeenCalled();
+    expect(wordOf("a", 1).hasAttribute("role")).toBe(false);
+  });
+
+  it("outside a review no word is", async () => {
+    await renderPage({ mistakes: slips.mistakes });
+    expect(container.querySelector('[role="button"]')).toBeNull();
+  });
 });

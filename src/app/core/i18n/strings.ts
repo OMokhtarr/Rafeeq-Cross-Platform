@@ -537,6 +537,8 @@ export interface AppStrings {
     stopAyah: string;
     hearMe: string;
     hearReciter: string;
+    me: string;
+    reciter: string;
     showOnMushaf: string;
     noSlipsNoticed: string;
     soundMissing: string;
@@ -1505,6 +1507,8 @@ const ar: AppStrings = {
     stopAyah: "إيقاف",
     hearMe: "استمع لتلاوتي",
     hearReciter: "استمع للقارئ",
+    me: "تلاوتي",
+    reciter: "القارئ",
     showOnMushaf: "عرض في المصحف",
     noSlipsNoticed: "لم يلاحظ التطبيق أخطاء",
     soundMissing: "لم يُسجَّل الصوت",
@@ -2484,6 +2488,8 @@ const en: AppStrings = {
     stopAyah: "Stop",
     hearMe: "Hear me",
     hearReciter: "Hear the reciter",
+    me: "Me",
+    reciter: "Reciter",
     showOnMushaf: "Show on the mushaf",
     noSlipsNoticed: "The app noticed no slips",
     soundMissing: "The sound was not recorded",

@@ -13,6 +13,7 @@ import type {
   TajweedReason,
 } from "../../../services/audio/speech-to-text-stream.service";
 import type { MarkKind, Marks } from "../../../services/quran/recite-aligner.service";
+import type { ReviewItem } from "./reciteReview";
 
 /** `sura:aya:wordIndex` → reason. The same keys as Marks. */
 export type TajweedNotes = ReadonlyMap<string, TajweedReason>;
@@ -59,17 +60,42 @@ export function visibleNotes(
   );
 }
 
-/** Keys `sura:aya:position` for MushafPage, for the words of `verses`. */
-export function notePositionKeys(notes: TajweedNotes, verses: Verse[]): Set<string> {
-  const keys = new Set<string>();
-  if (notes.size === 0) return keys;
+/** Calls `each` for every recitable word of `verses`, with its key by index, as in
+ *  Marks and TajweedNotes, and its key by position, as in MushafPage. */
+function eachWord(verses: Verse[], each: (indexKey: string, positionKey: string) => void): void {
   for (const { sura, aya, words = [] } of verses) {
     // "end" is a recitable word in the app's inverted charType model.
     words
       .filter((w) => w.charType === "end")
-      .forEach((w, i) => {
-        if (notes.has(`${sura}:${aya}:${i}`)) keys.add(`${sura}:${aya}:${w.position}`);
-      });
+      .forEach((w, i) => each(`${sura}:${aya}:${i}`, `${sura}:${aya}:${w.position}`));
   }
+}
+
+/** Keys `sura:aya:position` for MushafPage, for the words of `verses`. */
+export function notePositionKeys(notes: TajweedNotes, verses: Verse[]): Set<string> {
+  const keys = new Set<string>();
+  if (notes.size === 0) return keys;
+  eachWord(verses, (indexKey, positionKey) => {
+    if (notes.has(indexKey)) keys.add(positionKey);
+  });
   return keys;
+}
+
+/** The slips of a review on the words of `verses`, and the way back from a word. */
+export function slipPositionKeys(
+  items: ReviewItem[],
+  verses: Verse[],
+): { mistakes: Set<string>; tajweed: Set<string>; itemAt: Map<string, ReviewItem> } {
+  const mistakes = new Set<string>();
+  const tajweed = new Set<string>();
+  const itemAt = new Map<string, ReviewItem>();
+  if (items.length === 0) return { mistakes, tajweed, itemAt };
+  const byKey = new Map(items.map((item) => [item.key, item]));
+  eachWord(verses, (indexKey, positionKey) => {
+    const item = byKey.get(indexKey);
+    if (!item) return;
+    (isTajweed(item.kind) ? tajweed : mistakes).add(positionKey);
+    itemAt.set(positionKey, item);
+  });
+  return { mistakes, tajweed, itemAt };
 }

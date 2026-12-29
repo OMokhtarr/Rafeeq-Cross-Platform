@@ -82,6 +82,10 @@ interface Props {
   /** Recite mode's green glow: `sura:aya:position` key -> generation. A new
    *  generation re-keys the overlay, restarting its fade. */
   glow?: ReadonlyMap<string, number>;
+  /** One word with a line around it, as `sura:aya:position`. */
+  outlined?: string;
+  /** Makes the words of `mistakes` and `tajweedNotes` buttons. */
+  onSlipTap?: (wordKey: string) => void;
   onVerseTap?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
   /**
@@ -107,6 +111,8 @@ const MushafPage: React.FC<Props> = ({
   mistakes,
   tajweedNotes,
   glow,
+  outlined,
+  onSlipTap,
   onVerseTap,
   onVerseLongPress,
   bigTextMode = false,
@@ -592,6 +598,9 @@ const MushafPage: React.FC<Props> = ({
     const isMistake = isShownWord && !!mistakes?.has(wordKey);
     const isTajweedNote = isShownWord && !isMistake && !!tajweedNotes?.has(wordKey);
 
+    const slipTap =
+      onSlipTap && (isMistake || isTajweedNote) ? () => onSlipTap(wordKey) : undefined;
+
     // Glow: a green copy of the word laid over it, fading out. Hidden words
     // never get one.
     const glowGeneration = isShownWord ? glow?.get(wordKey) : undefined;
@@ -634,6 +643,7 @@ const MushafPage: React.FC<Props> = ({
       isMistake ? "mushaf-word-mistake" : "",
       isTajweedNote ? "mushaf-word-tajweed" : "",
       isGlowing ? "mushaf-word--glowing" : "",
+      wordKey === outlined ? "mushaf-word-outlined" : "",
       isEndMarker ? "mushaf-verse-end-marker" : "",
     ]
       .filter(Boolean)
@@ -664,8 +674,20 @@ const MushafPage: React.FC<Props> = ({
         style={glyphStyle}
         data-verse-key={key}
         {...(hiddenSegKey ? { "data-hidden-seg": hiddenSegKey } : {})}
+        {...(slipTap && {
+          role: "button",
+          tabIndex: 0,
+          "aria-pressed": wordKey === outlined,
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            slipTap();
+          },
+        })}
         onClick={
-          isEndMarker && onVerseLongPress
+          slipTap
+            ? slipTap
+            : isEndMarker && onVerseLongPress
             ? (e) => { e.stopPropagation(); onVerseLongPress(key); }
             : onVerseTap ? () => handleClick(key) : undefined
         }
