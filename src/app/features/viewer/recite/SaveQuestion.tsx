@@ -7,6 +7,7 @@ import {
   type SavedRecitation,
 } from "../../../core/services/audio/recitations.service";
 import { logText } from "../../../core/services/audio/stt/log-text";
+import { tourAttr } from "../../onboarding/tourCatalog";
 import { dayLabel, rangeLabel } from "./format";
 import ReciteCard from "./ReciteCard";
 import { toSaved, type ReviewSession } from "./reviewSession";
@@ -73,7 +74,7 @@ const SaveQuestion: React.FC<Props> = ({ session, answer, onSaved, onDeclined, o
   }
   return (
     <>
-      <div className="rec-pill rec-pill--bottom">
+      <div className="rec-pill rec-pill--bottom" {...tourAttr("viewer.review.save")}>
         {failed ? (
           <p className="rec-pill-note rec-pill-note--small" role="alert">
             {t.mushaf.saveFailed}

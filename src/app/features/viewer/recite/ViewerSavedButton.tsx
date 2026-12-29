@@ -29,7 +29,7 @@ const ViewerSavedButton: React.FC<Props> = ({ reciteMode, pageSaved, onOpen }) =
     return (
       <button
         type="button"
-        {...tourAttr("viewer.nav")}
+        {...tourAttr("viewer.savedRecitations.button")}
         className="toolbar-button saved-recitations-button"
         onClick={() => onOpen("/saved-recitations")}
         title={t.mushaf.savedRecitations}

@@ -62,6 +62,7 @@ import { useRecordingNote } from "./recite/useRecordingNote";
 import { useSavedSession } from "./recite/useSavedSession";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
 import { useHearAyah } from "./useHearAyah";
+import { recordingSupported } from "../../core/services/audio/recitations.service";
 import { useViewerLink } from "./useViewerLink";
 import { notePositionKeys } from "../../core/hooks/recite/shared/tajweedNotes";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
@@ -939,8 +940,17 @@ const PageViewer: React.FC = () => {
   // play the first time their bar or sheet appears.
   const quietPage = !showPlaybackBar && !isRecording && reviewSession === null && !recordingNote.open && sheetVerseKey === null && !playbackSheetOpen;
   usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar", "viewer.surahName"], {
-    ready: !loading && verses.length > 0 && quietPage,
+    // In Recite Mode another button is in the place of the bookmarks.
+    ready: !loading && verses.length > 0 && quietPage && !reciteMode,
     onBeforeStart: immersive.showChrome,
+  });
+  usePageTour(["viewer.savedRecitations"], {
+    ready: !loading && quietPage && reciteMode && recordingSupported(),
+    onBeforeStart: immersive.showChrome,
+  });
+  usePageTour(["viewer.review"], {
+    ready: review.asks && review.open && review.answer === null && !onMushaf.shown,
+    overOverlay: true,
   });
   usePageTour(["viewer.verseSheet", "viewer.similarSheet"], { ready: sheetVerseKey !== null, overOverlay: true });
   usePageTour(["viewer.playbackSheet", "viewer.listenSheet"], { ready: playbackSheetOpen, overOverlay: true });

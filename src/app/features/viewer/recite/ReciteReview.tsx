@@ -5,6 +5,7 @@ import { reviewWord, type ReviewItem } from "../../../core/hooks/recite/shared/r
 import { countKinds } from "../../../core/hooks/recite/shared/slipCounts";
 import { isTajweed } from "../../../core/hooks/recite/shared/tajweedNotes";
 import { SlipCount, SlipIcon } from "../ReciteCountersPill";
+import { tourAttr } from "../../onboarding/tourCatalog";
 import { slipClass, slipLabel } from "../slipLabel";
 import { ayahLabel, rangeLabel } from "./format";
 import PlayIcon from "./PlayIcon";
@@ -188,6 +189,7 @@ const ReciteReview: React.FC<Props> = ({
                     <button
                       type="button"
                       className="rf-btn rf-btn--primary rec-review-me"
+                      {...tourAttr("viewer.review.hearMe")}
                       disabled={sound === "preparing"}
                       onClick={() => (mine ? player.stop() : player.play(range))}
                     >

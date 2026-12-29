@@ -46,6 +46,21 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 - [ ] **iPhone recite.** Tasmee is ported to iOS but untested there: do the
       recite checks in `APPLE-TODO.md` §5.
 
+### Recordings of recite sessions: before the build that has them
+
+- [ ] **Policy pages first.** The new text of `privacy.html` and
+      `privacy-ar.html` must be live on `gh-pages` before a build that records.
+- [ ] **On a phone:**
+  - "Hear me" on ten slips starts at or just before the right ayah.
+  - A 20-minute session: size, time to prepare the sound, and no slowdown.
+  - A call during reciting, a full disk, and closing the app during reciting.
+  - Leaving the app and locking the phone while reciting: the session ends, and
+    its review is there on return.
+  - Save, close the app, open the list again: the sound still plays. Save an
+    eleventh.
+  - The bookmark comes back every way Recite Mode can end.
+  - Both themes, both languages, odd and even pages, a small phone, landscape.
+
 ### On-device recite engines: device test (Android)
 
 Tasmee is the engine people get. Tilawa and TajweedFormer stay in the code and

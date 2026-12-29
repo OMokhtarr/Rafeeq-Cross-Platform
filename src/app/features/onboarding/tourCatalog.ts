@@ -54,6 +54,8 @@ export type TourId =
   | "viewer.playbackBar"
   | "viewer.reciteBar"
   | "viewer.reciteReveal"
+  | "viewer.savedRecitations"
+  | "viewer.review"
   | "viewer.reveal"
   | "viewer.listen"
   | "viewer.listenSheet"
@@ -116,6 +118,12 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   // Its own tour: the reveal buttons only appear once the verse is recognised,
   // well after the recording (and the tour above) has started.
   "viewer.reciteReveal": [{ key: "reveal", union: true }],
+  // Only the phone apps record a recitation.
+  "viewer.savedRecitations": [{ key: "button", platforms: ["android", "ios"] }],
+  "viewer.review": [
+    { key: "hearMe", platforms: ["android", "ios"] },
+    { key: "save", platforms: ["android", "ios"] },
+  ],
   "viewer.reveal": [{ key: "word" }, { key: "verse" }],
   // Features announced in What's new after the tours above. Each has its own
   // id so users who have seen the viewer and sheet tours still get them.
@@ -319,6 +327,9 @@ export const ALL_RELEASES: Release[] = [
   },
   {
     features: [{ key: "reciteKeepsUp", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] }],
+  },
+  {
+    features: [{ key: "reciteRecordings", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] }],
   },
 ];
 

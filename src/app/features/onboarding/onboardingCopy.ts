@@ -108,6 +108,13 @@ const ar: OnboardingCopy = {
     "viewer.reciteReveal": {
       reveal: { title: "توقفت؟", body: "اكشف الكلمة التالية أو الآية التالية." },
     },
+    "viewer.savedRecitations": {
+      button: { title: "التسميعات المحفوظة", body: "هنا تجد التسميعات التي حفظتها، لتستمع إليها وتراجع أخطاءها." },
+    },
+    "viewer.review": {
+      hearMe: { title: "استمع لتلاوتك", body: "اسمع الآية بصوتك، ثم من القارئ، لتعرف موضع الخطأ." },
+      save: { title: "احفظه إن شئت", body: "يُحفظ على هاتفك فقط، حتى ١٠ تسميعات. وإن لم تحفظه فسيُحذف." },
+    },
     "viewer.reveal": {
       word: { title: "اكشف كلمة", body: "يُظهر الكلمة التالية من الآيات المخفية." },
       verse: { title: "اكشف آية", body: "يُظهر الآية التالية كاملة." },
@@ -375,6 +382,10 @@ const ar: OnboardingCopy = {
       title: "التسميع يتابعك دون توقف",
       body: "سمّع دون أن تقف بين الآيات، ويتابعك رفيق بثبات أكبر. ولم يعد التسميع يُغلق سريعًا إذا توقفت لتتذكّر.",
     },
+    reciteRecordings: {
+      title: "استمع لتسميعك",
+      body: "يُسجَّل تسميعك على هاتفك لتعيد سماعه، وترى أخطاءه وملاحظات تجويده على المصحف. ويمكنك حفظ ١٠ تسميعات.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -450,6 +461,13 @@ const en: OnboardingCopy = {
     },
     "viewer.reciteReveal": {
       reveal: { title: "Stuck?", body: "Reveal the next word or the next verse." },
+    },
+    "viewer.savedRecitations": {
+      button: { title: "Saved recitations", body: "The recitations you save are here, to hear again and go over their slips." },
+    },
+    "viewer.review": {
+      hearMe: { title: "Hear yourself", body: "Play the ayah in your own voice, then by the reciter, to find the slip." },
+      save: { title: "Save it if you like", body: "It stays on your phone only, up to 10 recitations. If you don't save it, it is deleted." },
     },
     "viewer.reveal": {
       word: { title: "Reveal a word", body: "Shows the next hidden word." },
@@ -717,6 +735,10 @@ const en: OnboardingCopy = {
     reciteKeepsUp: {
       title: "Recite mode keeps up with you",
       body: "Recite without pausing between verses and Rafeeq follows you more steadily. It also no longer closes so soon when you stop to remember.",
+    },
+    reciteRecordings: {
+      title: "Hear your own recitation",
+      body: "Recite mode records you on your phone, so you can hear your slips and see them on the mushaf. You can save 10 recitations.",
     },
   },
   settings: {
