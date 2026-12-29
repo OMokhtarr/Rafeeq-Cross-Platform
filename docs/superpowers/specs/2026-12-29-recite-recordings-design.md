@@ -14,8 +14,12 @@ Decided by the owner (2026-12-29):
   missing harakah, madd, ghunnah, qalqalah. Each has its own icon and counter.
 - The review shows a list **and** the mushaf.
 - The app asks whether to save. The number of saved sessions has a limit.
-- The normal top and bottom bars **do not change**. When reciting starts, they
-  give way to pill bars.
+- The normal top and bottom bars keep their look. The one swap: while Recite Mode
+  is on, a saved recitations button takes the bookmark's place. When reciting
+  starts, the bars give way to pill bars.
+- Saved recitations open from that button, and have nothing to do with the Hifz
+  page.
+- Nothing opens on top of the ayahs in the mushaf view.
 - While reciting, the page keeps its details: surah, juz and hizb on top, the
   page number at the bottom in its own corner (right on odd pages, left on even).
 
@@ -35,7 +39,7 @@ Items marked *(our call)* were chosen while writing this and can be changed.
 - Recording on the web, where Tasmee does not run.
 - Jumping to the exact word in the sound. The engine's timing is good for an
   ayah, not for one word.
-- Changing the normal bars, or any other page's bars.
+- Changing how the normal bars look, or any other page's bars.
 
 ## Anti-goals
 
@@ -64,7 +68,11 @@ screens, night theme. Icons and slips there are drafts and made-up examples.
 ### Bars while reciting
 
 "Reciting" here means `status === "recording"`, including while listening is
-paused. Before that, armed Recite Mode looks as it does today.
+paused. Before that, with Recite Mode on (`armed`, after pressing and holding the button),
+the bars look as they do today, except that the saved recitations button replaces
+`.bookmark-button`. It is the same size, in the same place, and stays on narrow
+phones where the bookmark is hidden. The bookmark returns when Recite Mode ends.
+Where recording is not possible (the web), the bookmark stays.
 
 ```
  آل عمران                    جزء ٣ • حزب ٦     page strip
@@ -143,23 +151,23 @@ left.)
 - The book icon shows the page with every slip underlined, the strip and the page
   number, plus a player pill at the bottom. The ayah being heard is lit and pages
   turn with it.
-- Tapping a word in the list, or an underlined word on the page, outlines it and
-  opens a card: what was wrong, "Hear me", "Hear the reciter", close. The card
-  sits above the page number, or under the top pill when the word is in the
-  lower half of the page.
+- Tapping a word in the list, or an underlined word on the page, outlines it. The
+  bottom pill then shows that slip in place of the player: its icon, what was
+  wrong, its ayah, "تلاوتي" / "Me" and "القارئ" / "Reciter". It stays in the band
+  beside the page number, so **no ayah is covered**.
+- Tapping the word again, or an empty part of the page, brings the player back.
 - Back returns to the list where it was.
 
 ### Saved recitations
 
-- A normal page (`/saved-recitations`) with the normal bottom nav, opened from a
-  row on the Hifz page, "التسميعات المحفوظة" / "Saved recitations", and from the
-  link after saving. The top bar gets no new button, since it must not change.
+- A normal page (`/saved-recitations`) with the normal bottom nav on the Quran tab.
+  It opens from the button that replaces the bookmark in Recite Mode, and from the
+  link after saving. Back returns to the mushaf page, with Recite Mode still on.
 - Newest first: range, date, length, both counts, and a bin that asks first. The
   title shows "٤ من ١٠" / "4 of 10".
 - Tapping one opens the same review, without the save question.
 - Empty: "بعد التسميع يمكنك حفظ تلاوتك لتجدها هنا." / "After reciting, you can save
   your recitation and find it here."
-- On the web the row is not shown.
 
 ## Recording
 
@@ -295,6 +303,7 @@ Parts 1 and 2 can ship alone. Part 3 must not ship before the legal pages.
 - "Hear me" on ten slips starts at or just before the right ayah.
 - A 20-minute session: size, time to prepare the sound, and no slowdown.
 - A call during reciting, a full disk, and closing the app during reciting.
+- The bookmark comes back every way Recite Mode can end.
 - Both themes, both languages, odd and even pages, a small phone, landscape.
 - Phones 360px wide or less have less free space above the page, and today's bar
   may already cover the first line there. If the pill does, keep the normal 80px
@@ -302,8 +311,9 @@ Parts 1 and 2 can ship alone. Part 3 must not ship before the legal pages.
 
 ## Also to update
 
-- Page tours for the recording bar, whose targets move, and new steps for the
-  counters, the review and the saved list.
+- Page tours: the recording bar's targets move, the `viewer.nav` target (the
+  bookmark button) is missing in Recite Mode, and the counters, the review and the
+  saved recitations button need steps.
 - What's new and `RELEASE-NOTES.md` with the build that ships it (next is 35).
 
 ## Left to the builder
