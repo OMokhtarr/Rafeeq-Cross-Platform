@@ -238,6 +238,26 @@ Rafeeq - رفيق: قرآن وأذكار
 
 ## What's New (limit 4000)
 
+### 1.1.3 (build 7), since 1.1.2 (build 6)
+
+English:
+
+```
+• New: hear your own recitation after recite mode, and see your slips on the mushaf.
+• Save up to 10 recitations. They stay on your iPhone.
+• Mistakes and tajweed notes are counted apart.
+• A call or leaving the app pauses your recitation. Come back within 10 minutes and it goes on.
+```
+
+Arabic:
+
+```
+• جديد: استمع إلى تسميعك بعد أن تنتهي، وشاهد أخطاءك على المصحف.
+• احفظ حتى ١٠ تسميعات، وتبقى على هاتفك.
+• عدّاد للأخطاء وآخر لملاحظات التجويد.
+• يتوقف التسميع مؤقتًا عند المكالمة أو الخروج من التطبيق، ويكمل إذا عدت خلال ١٠ دقائق.
+```
+
 ### 1.1.2 (build 6), since 1.1.1 (build 5)
 
 English:

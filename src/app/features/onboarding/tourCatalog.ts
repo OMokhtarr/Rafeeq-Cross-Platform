@@ -329,7 +329,10 @@ export const ALL_RELEASES: Release[] = [
     features: [{ key: "reciteKeepsUp", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] }],
   },
   {
-    features: [{ key: "reciteRecordings", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] }],
+    features: [
+      { key: "reciteRecordings", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] },
+      { key: "recitePauses", art: "recite", route: "/viewer", tourId: "viewer.recite", platforms: ["android", "ios"] },
+    ],
   },
 ];
 
