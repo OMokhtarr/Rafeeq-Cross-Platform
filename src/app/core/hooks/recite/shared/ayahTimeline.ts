@@ -100,16 +100,25 @@ export function createAyahTimeline(): AyahTimeline {
   };
 }
 
+/** A part of the recording, played for one ayah. */
+export interface SoundRange {
+  /** `sura:aya` */
+  ayah: string;
+  from: number;
+  to: number;
+}
+
 /** What to play for one ayah. Null for an ayah that was not recited. */
 export function playRange(
   spans: AyahSpan[],
   sura: number,
   aya: number,
   durationMs: number,
-): { from: number; to: number } | null {
+): SoundRange | null {
   const span = spans.find((s) => s.sura === sura && s.aya === aya);
   if (!span) return null;
   return {
+    ayah: `${sura}:${aya}`,
     from: Math.max(0, span.startMs - LEAD_MS),
     to: Math.min(durationMs, span.endMs + TAIL_MS),
   };

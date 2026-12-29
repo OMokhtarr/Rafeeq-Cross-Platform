@@ -91,9 +91,9 @@ it("a new recording closes it", async () => {
 
 it("only one sound plays", async () => {
   await render(finished());
-  act(() => review.player.play({ from: 0, to: 10 }));
+  act(() => review.player.play({ ayah: "3:23", from: 0, to: 10 }));
   expect(reciter.stop).toHaveBeenCalledTimes(1);
-  expect(mockPlayer.play).toHaveBeenCalledWith({ from: 0, to: 10 });
+  expect(mockPlayer.play).toHaveBeenCalledWith({ ayah: "3:23", from: 0, to: 10 });
   mockPlayer.stop.mockClear();
   act(() => review.hearReciter(3, 23));
   expect(mockPlayer.stop).toHaveBeenCalledTimes(1);

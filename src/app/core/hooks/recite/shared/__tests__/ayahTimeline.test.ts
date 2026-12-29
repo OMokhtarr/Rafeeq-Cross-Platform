@@ -59,12 +59,12 @@ it("a jump leaves the skipped ayah without a span", () => {
   const spans = t.spans(9000);
   expect(playRange(spans, 3, 24, 9000)).toBeNull();
   // It starts no earlier than the last word before the jump, but for the margin.
-  expect(playRange(spans, 3, 25, 9000)).toEqual({ from: 2500, to: 9000 });
+  expect(playRange(spans, 3, 25, 9000)).toEqual({ ayah: "3:25", from: 2500, to: 9000 });
 });
 
 it("adds the margins inside the recording", () => {
-  expect(playRange([span(23, 0, 3000)], 3, 23, 3500)).toEqual({ from: 0, to: 3500 });
-  expect(playRange([span(23, 2000, 3000)], 3, 23, 9000)).toEqual({ from: 1500, to: 4000 });
+  expect(playRange([span(23, 0, 3000)], 3, 23, 3500)).toEqual({ ayah: "3:23", from: 0, to: 3500 });
+  expect(playRange([span(23, 2000, 3000)], 3, 23, 9000)).toEqual({ ayah: "3:23", from: 1500, to: 4000 });
 });
 
 it("is empty before anything is placed", () => {

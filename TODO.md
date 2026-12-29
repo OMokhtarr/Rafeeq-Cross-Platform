@@ -48,10 +48,11 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 
 ### Recordings of recite sessions: before the build that has them
 
-- [ ] **Policy pages first.** The new text of `privacy.html` and
-      `privacy-ar.html` must be live on `gh-pages` before a build that records.
+- [x] **Policy pages first.** The new text of `privacy.html` and
+      `privacy-ar.html` went live on 2026-12-29.
 - [ ] **On a phone:**
-  - "Hear me" on ten slips starts at or just before the right ayah.
+  - "Hear me" on ten slips starts at or just before the right ayah. Try the
+    short surahs of Juz Amma too.
   - A 20-minute session: size, time to prepare the sound, and no slowdown.
   - A call during reciting, a full disk, and closing the app during reciting.
   - Leaving the app and locking the phone while reciting: the session ends, and

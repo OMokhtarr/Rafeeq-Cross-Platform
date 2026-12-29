@@ -96,7 +96,7 @@ it("plays my recitation of an ayah, with a little before and after", async () =>
   await show(session());
   expect(buttons(en.hearMe)).toHaveLength(1);
   act(() => buttons(en.hearMe)[0].click());
-  expect(player.play).toHaveBeenCalledWith({ from: 1500, to: 7000 });
+  expect(player.play).toHaveBeenCalledWith({ ayah: "2:5", from: 1500, to: 7000 });
 });
 
 it("the ayah being heard has a stop button", async () => {

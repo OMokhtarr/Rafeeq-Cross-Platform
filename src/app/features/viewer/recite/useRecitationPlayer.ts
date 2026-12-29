@@ -5,19 +5,15 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AyahSpan } from "../../../core/hooks/recite/shared/ayahTimeline";
+import type { AyahSpan, SoundRange } from "../../../core/hooks/recite/shared/ayahTimeline";
 import { loadSound } from "../../../core/services/audio/recitations.service";
 import type { ReviewSession } from "./reviewSession";
-
-export interface SoundRange {
-  from: number;
-  to: number;
-}
 
 export interface RecitationPlayer {
   playing: boolean;
   timeMs: number;
-  /** The `sura:aya` being heard, from the spans. Null while nothing plays. */
+  /** The `sura:aya` being heard: the one a range is for, else from the spans. Null while
+   *  nothing plays. */
   ayah: string | null;
   /** The session had a sound, and it cannot be loaded. */
   missing: boolean;
@@ -33,15 +29,6 @@ const TICK_MS = 200;
 const NO_SPANS: AyahSpan[] = [];
 
 const keyOf = (span: AyahSpan | undefined) => (span ? `${span.sura}:${span.aya}` : null);
-
-/** The ayah a range was made for: it has a little of its neighbours at its ends. */
-function mostlyIn(spans: AyahSpan[], { from, to }: SoundRange): AyahSpan | undefined {
-  const shared = (s: AyahSpan) => Math.min(s.endMs, to) - Math.max(s.startMs, from);
-  return spans.reduce<AyahSpan | undefined>(
-    (best, s) => (shared(s) > (best ? shared(best) : 0) ? s : best),
-    undefined,
-  );
-}
 
 /** The ayah begun last by `ms`. */
 function begunBy(spans: AyahSpan[], ms: number): AyahSpan | undefined {
@@ -166,7 +153,7 @@ export function useRecitationPlayer(session: ReviewSession | null): RecitationPl
     return () => clearInterval(timer);
   }, [halt, move, playing, range]);
 
-  const ayah = playing ? keyOf(range ? mostlyIn(spans, range) : begunBy(spans, timeMs)) : null;
+  const ayah = playing ? (range?.ayah ?? keyOf(begunBy(spans, timeMs))) : null;
 
   return useMemo(
     () => ({ playing, timeMs, ayah, missing, play, seek, stop: halt }),

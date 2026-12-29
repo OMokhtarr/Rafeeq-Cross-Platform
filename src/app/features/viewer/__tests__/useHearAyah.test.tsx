@@ -91,6 +91,14 @@ it("goes quiet without touching the microphone when the session ends", async () 
   expect(hook.active).toBe(false);
 });
 
+it("goes quiet when the session ends straight into its review", async () => {
+  // Leaving the app does both at once.
+  await act(async () => hook.hear(2, 3));
+  await act(async () => root.render(<Harness recording={false} reviewing />));
+  expect(hook.active).toBe(false);
+  expect(calls).toEqual(["pause", "play"]);
+});
+
 describe("from the review, after recording", () => {
   const review = (reviewing: boolean) =>
     act(async () => root.render(<Harness recording={false} reviewing={reviewing} />));

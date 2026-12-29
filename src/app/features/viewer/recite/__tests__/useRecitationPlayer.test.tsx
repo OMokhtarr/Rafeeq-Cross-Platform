@@ -1,6 +1,7 @@
 import React, { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { loadSound } from "../../../../core/services/audio/recitations.service";
+import { playRange } from "../../../../core/hooks/recite/shared/ayahTimeline";
 import { useRecitationPlayer } from "../useRecitationPlayer";
 import type { ReviewSession } from "../reviewSession";
 
@@ -75,7 +76,7 @@ afterEach(() => {
 
 it("plays one range, from its start to its end", async () => {
   await render(session());
-  act(() => player.play({ from: 3500, to: 9000 }));
+  act(() => player.play({ ayah: "3:24", from: 3500, to: 9000 }));
   expect(FakeAudio.last.currentTime).toBe(3.5);
   expect(player.playing).toBe(true);
   // The half second before the ayah still belongs to it.
@@ -86,6 +87,18 @@ it("plays one range, from its start to its end", async () => {
   expect(player.playing).toBe(false);
   expect(FakeAudio.last.paused).toBe(true);
   expect(player.ayah).toBeNull();
+});
+
+it("names the ayah asked for, however short it is beside its neighbours", async () => {
+  // As at the start of Al-Fajr: two ayahs heard at once, then one under a second.
+  const spans = [[1, 0, 4000], [2, 0, 4000], [3, 4000, 4700], [4, 4700, 7500]].map(
+    ([aya, startMs, endMs]) => ({ sura: 89, aya, startMs, endMs }),
+  );
+  await render(session({ spans }));
+  for (const aya of [1, 2, 3, 4]) {
+    act(() => player.play(playRange(spans, 89, aya, 9000)!));
+    expect(player.ayah).toBe(`89:${aya}`);
+  }
 });
 
 it("plays on from where it was, and follows the ayahs", async () => {
@@ -113,7 +126,7 @@ it("can be moved to a place", async () => {
 
 it("a place chosen while an ayah plays goes on past that ayah", async () => {
   await render(session());
-  act(() => player.play({ from: 0, to: 5000 }));
+  act(() => player.play({ ayah: "3:23", from: 0, to: 5000 }));
   act(() => player.seek(6000));
   await heard(6200);
   expect(player.playing).toBe(true);
@@ -123,7 +136,7 @@ it("tapped before the sound has loaded, plays once it has", async () => {
   let loaded: (url: string) => void = () => {};
   (loadSound as jest.Mock).mockReturnValue(new Promise((resolve) => { loaded = resolve; }));
   await render(session());
-  act(() => player.play({ from: 4000, to: 9000 }));
+  act(() => player.play({ ayah: "3:24", from: 4000, to: 9000 }));
   expect(player.playing).toBe(true);
   await act(async () => loaded("blob:a"));
   expect(FakeAudio.last.paused).toBe(false);
