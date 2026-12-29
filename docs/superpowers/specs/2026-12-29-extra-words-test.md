@@ -27,7 +27,7 @@ part of the text explains, of at least two consonants and four sounds, counted a
 | Careful page, studio sound | 5 pages (610 words) | 0 false |
 | The same pages with noise (15 dB below the voice) | 5 pages | 0 false |
 | The same pages with room echo | 5 pages | 0 false |
-| The same pages with another reciter behind (18 dB below) | 5 pages | 0, 0, 2, 8, 12 or so false |
+| The same pages with another reciter behind (18 dB below) | 5 pages | 0, 2, 8, 11 and 12 false |
 
 - In 1 of the 13 words from another ayah, the added word resembled its neighbour and
   was taken for a repeat, so it would not be counted: 12 of 13 remain.
