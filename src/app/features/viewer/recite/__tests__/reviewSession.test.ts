@@ -13,7 +13,6 @@ const finished = (over: Partial<FinishedRecitation> = {}): FinishedRecitation =>
     { sura: 3, aya: 23, startMs: 0, endMs: 4000 },
     { sura: 3, aya: 24, startMs: 4000, endMs: 9000 },
   ],
-  quiet: false,
   ...over,
 });
 const AT = "2026-12-29T10:00:00.000Z";

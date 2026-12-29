@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { IonContent, IonPage, useIonViewWillEnter } from "@ionic/react";
+import { IonContent, IonPage, useIonToast, useIonViewWillEnter } from "@ionic/react";
 import { useHistory } from "react-router-dom";
 import { useLang } from "../../../core/context/LanguageContext";
 import { countKinds } from "../../../core/hooks/recite/shared/slipCounts";
@@ -31,16 +31,21 @@ const ICON = {
 const SavedRecitations: React.FC = () => {
   const { t, lang, isRTL } = useLang();
   const history = useHistory();
+  const [presentToast] = useIonToast();
   // Null until they are read.
   const [saved, setSaved] = useState<SavedRecitation[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [deleting, setDeleting] = useState<SavedRecitation | null>(null);
 
   const reload = useCallback(() => {
     listRecitations()
-      .then(setSaved)
+      .then((all) => {
+        setSaved(all);
+        setFailed(false);
+      })
       .catch((err) => {
         console.log("[recitations] list failed", logText(err));
-        setSaved((before) => before ?? []);
+        setFailed(true);
       });
   }, []);
   useEffect(reload, [reload]);
@@ -58,6 +63,7 @@ const SavedRecitations: React.FC = () => {
       setSaved((before) => before?.filter((it) => it.id !== id) ?? null);
     } catch (err) {
       console.log("[recitations] delete failed", logText(err));
+      presentToast({ message: t.mushaf.deleteFailed, duration: 2500, position: "bottom" });
     }
   };
 
@@ -84,6 +90,7 @@ const SavedRecitations: React.FC = () => {
             </div>
           </header>
 
+          {failed && !saved && <p className="sr-empty">{t.mushaf.listFailed}</p>}
           {saved?.length === 0 && <p className="sr-empty">{t.mushaf.savedEmpty}</p>}
           <ul className="sr-list">
             {saved?.map((it) => {

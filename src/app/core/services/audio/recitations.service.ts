@@ -57,6 +57,13 @@ export async function discardRecording(): Promise<void> {
   }
 }
 
+/** `action` runs when a call, or whatever took the microphone, is over. Only the
+ *  iPhone says so. Returns what stops it. */
+export function onMicFree(action: () => void): () => void {
+  const added = RafeeqRecite.addListener("reciteMicFree", action).catch(() => null);
+  return () => void added.then((handle) => handle?.remove());
+}
+
 function parse(text: string): SavedRecitation | null {
   try {
     const it = JSON.parse(text) as SavedRecitation | null;

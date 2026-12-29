@@ -301,6 +301,9 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
         onHeard: () => {
           if (current()) deps.touchLastSpeechAt();
         },
+        onMicTaken: () => {
+          if (current()) deps.micTaken();
+        },
       },
     )
       .then((handle) => {

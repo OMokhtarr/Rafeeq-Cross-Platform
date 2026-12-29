@@ -18,6 +18,8 @@ export interface SttPlace {
   ayah: number;
   word: number;
   ok: boolean;
+  /** Wrong because nothing was heard for it. */
+  silent?: true;
 }
 
 /** What a word was read without, or with a wrong harakah. */
@@ -71,6 +73,8 @@ export interface OpenStreamOptions {
    *  about once a second. Tasmee only: it can hear for a while without sending
    *  a word, where the other engines send all they hear. */
   onHeard?: () => void;
+  /** Only with `record`: a call took the microphone, which is no error then. */
+  onMicTaken?: () => void;
 }
 
 /** Opens the mic and a transcription session. Rejects if the mic or the

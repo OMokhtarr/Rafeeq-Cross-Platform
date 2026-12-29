@@ -59,11 +59,9 @@ export function useReciteReview({
     [finished, items, recordedAt],
   );
 
-  // What the user chose for that session. Until then it opens by itself, unless
-  // something else took over.
+  // What the user chose for that session. Until then it opens by itself.
   const [choice, setChoice] = useState<{ of: string; open: boolean } | null>(null);
-  const freshOpen =
-    fresh !== null && (choice?.of === recordedAt ? choice.open : finished?.quiet === false);
+  const freshOpen = fresh !== null && (choice?.of === recordedAt ? choice.open : true);
   const [answered, setAnswered] = useState<{ of: string; answer: SaveAnswer } | null>(null);
   const answer = answered?.of === recordedAt ? answered.answer : null;
   const setAnswer = useCallback(

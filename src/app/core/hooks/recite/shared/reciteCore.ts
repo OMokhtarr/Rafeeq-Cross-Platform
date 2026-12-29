@@ -43,6 +43,8 @@ export interface ReciteDriverDeps {
   setNoMatchHint: (v: boolean) => void;
   touchLastSpeechAt: () => void;
   stopRecording: () => void;
+  /** A call took the microphone. */
+  micTaken: () => void;
   /** The session's red words changed (recite mistake detection). */
   setMarks: (marks: Marks) => void;
   /** Words whose harakat or tajweed verdict changed. They may still come while

@@ -18,7 +18,6 @@ const finished = (over: Partial<FinishedRecitation> = {}): FinishedRecitation =>
   slipsOnly: false,
   sound: { id: "a", durationMs: 9000 },
   spans: [{ sura: 3, aya: 23, startMs: 0, endMs: 9000 }],
-  quiet: false,
   ...over,
 });
 const reciter = { hear: jest.fn(), stop: jest.fn() };
@@ -56,13 +55,6 @@ it("opens by itself when a session ends, and stays open as its sound arrives", a
   await render(finished());
   expect(review.open).toBe(true);
   expect(review.session).toMatchObject({ id: "a", recordedAt });
-});
-
-it("a quiet end waits on the page, and opens when asked", async () => {
-  await render(finished({ quiet: true }));
-  expect([review.open, review.waiting]).toEqual([false, true]);
-  act(() => review.reopen());
-  expect([review.open, review.waiting]).toEqual([true, false]);
 });
 
 it("going back leaves it waiting, with its sound stopped", async () => {

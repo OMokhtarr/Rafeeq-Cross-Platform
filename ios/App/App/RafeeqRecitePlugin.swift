@@ -34,23 +34,33 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     private var observers: [NSObjectProtocol] = []
 
     /// The app may play sound in the background, so iOS would leave the
-    /// microphone open there. Leaving the app or a call ends the run instead.
+    /// microphone open there. Leaving the app or a call ends the run instead; a
+    /// recite session goes on after it with a new run (useAwayPause.ts).
     override func load() {
         // What a closed or crashed app left unsaved is gone when it opens again.
         recordings.clearUnsaved()
-        observe(UIScene.didEnterBackgroundNotification) { $0.object is UIWindowScene } // Not the car's screen.
-        observe(AVAudioSession.interruptionNotification) { note in
-            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            return type == AVAudioSession.InterruptionType.began.rawValue
+        observe(UIScene.didEnterBackgroundNotification) { plugin, note in
+            if note.object is UIWindowScene { plugin.endRun(.left) } // Not the car's screen.
+        }
+        observe(AVAudioSession.interruptionNotification) { plugin, note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            switch raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) {
+            case .began: plugin.endRun(.interrupted)
+            case .ended: plugin.notifyListeners("reciteMicFree", data: [:])
+            default: break
+            }
         }
     }
 
-    private func observe(_ name: Notification.Name, when ends: @escaping (Notification) -> Bool) {
+    private func observe(_ name: Notification.Name, _ action: @escaping (RafeeqRecitePlugin, Notification) -> Void) {
         observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-            guard let self, ends(note) else { return }
-            self.latestStart += 1
-            self.reciter.interrupt()
+            if let self { action(self, note) }
         })
+    }
+
+    private func endRun(_ reason: TasmeeReciter.Failure) {
+        latestStart += 1
+        reciter.interrupt(reason)
     }
 
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
@@ -210,7 +220,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
         case "model-load-failed": return "The recitation engine could not be loaded."
         case "cancelled": return "Recitation was stopped before it began."
         case "recording-failed": return "The recording could not be read or written."
-        case "interrupted": return "Recitation was interrupted."
+        case "interrupted", "left": return "Recitation was interrupted."
         default: return "The recitation engine stopped unexpectedly."
         }
     }

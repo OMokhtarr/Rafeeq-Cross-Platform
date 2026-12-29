@@ -19,7 +19,7 @@ export interface AyahSpan {
 export interface AyahTimeline {
   /** Takes one event's words, heard by `at` ms into the recording. */
   add(places: SttPlace[], at: number, isFinal: boolean): void;
-  /** Mushaf order. The ayah recited last ends at `durationMs`. */
+  /** Mushaf order, without ayahs of which nothing was heard. The ayah recited last ends at `durationMs`. */
   spans(durationMs: number): AyahSpan[];
 }
 
@@ -27,8 +27,11 @@ export interface AyahTimeline {
 export const LEAD_MS = 500;
 export const TAIL_MS = 1000;
 
+/** `silent` until something of the ayah was heard. */
+type Placed = AyahSpan & { silent: boolean };
+
 interface Reading {
-  spans: ReadonlyMap<string, AyahSpan>;
+  spans: ReadonlyMap<string, Placed>;
   /** The ayah recited last. */
   current: string | null;
 }
@@ -60,9 +63,10 @@ function read(settled: Reading, phrase: SttPlace[], heard: ReadonlyMap<string, H
         aya: place.ayah,
         startMs: time.before,
         endMs: time.at,
+        silent: place.silent === true,
       });
     } else {
-      spans.set(ayah, { ...span, endMs: time.at });
+      spans.set(ayah, { ...span, endMs: time.at, silent: span.silent && place.silent === true });
     }
     current = ayah;
   }
@@ -92,9 +96,13 @@ export function createAyahTimeline(): AyahTimeline {
     spans(durationMs) {
       const { spans, current } = latest;
       return [...spans]
-        .map(([ayah, span]) =>
-          ayah === current ? { ...span, endMs: Math.max(span.endMs, durationMs) } : span,
-        )
+        .filter(([, span]) => !span.silent)
+        .map(([ayah, { sura, aya, startMs, endMs }]) => ({
+          sura,
+          aya,
+          startMs,
+          endMs: ayah === current ? Math.max(endMs, durationMs) : endMs,
+        }))
         .sort((a, b) => a.sura - b.sura || a.aya - b.aya);
     },
   };
@@ -108,7 +116,8 @@ export interface SoundRange {
   to: number;
 }
 
-/** What to play for one ayah. Null for an ayah that was not recited. */
+/** What to play for one ayah. Null for an ayah that was not recited, or that lies
+ *  past the end of a sound the phone had no room for. */
 export function playRange(
   spans: AyahSpan[],
   sura: number,
@@ -117,9 +126,7 @@ export function playRange(
 ): SoundRange | null {
   const span = spans.find((s) => s.sura === sura && s.aya === aya);
   if (!span) return null;
-  return {
-    ayah: `${sura}:${aya}`,
-    from: Math.max(0, span.startMs - LEAD_MS),
-    to: Math.min(durationMs, span.endMs + TAIL_MS),
-  };
+  const from = Math.max(0, span.startMs - LEAD_MS);
+  const to = Math.min(durationMs, span.endMs + TAIL_MS);
+  return from < to ? { ayah: `${sura}:${aya}`, from, to } : null;
 }

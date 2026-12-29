@@ -95,7 +95,7 @@ const SaveQuestion: React.FC<Props> = ({ session, answer, onSaved, onDeclined, o
       </div>
       {oldest && (
         <ReciteCard
-          title={t.mushaf.fullTitle}
+          title={t.mushaf.fullTitle(MAX_SAVED)}
           onCancel={() => setOldest(null)}
           actions={
             <>

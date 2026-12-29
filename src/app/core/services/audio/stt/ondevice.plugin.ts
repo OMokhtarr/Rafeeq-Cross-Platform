@@ -35,8 +35,10 @@ export interface NativeReciteError {
     | "model-load-failed"
     | "engine-crashed"
     | "cancelled"
-    /** iOS: a call came in, or the app was left. */
+    /** iOS: a call, or another app, took the microphone. `reciteMicFree` follows. */
     | "interrupted"
+    /** iOS: the app was left. */
+    | "left"
     | "no-key";
   message: string;
 }
@@ -83,6 +85,8 @@ export interface RafeeqRecitePlugin {
   ): Promise<PluginListenerHandle>;
   /** Something is being recited, placed or not, about once a second. Tasmee only. */
   addListener(name: "reciteHeard", cb: () => void): Promise<PluginListenerHandle>;
+  /** iOS: what took the microphone ("interrupted") is over. */
+  addListener(name: "reciteMicFree", cb: () => void): Promise<PluginListenerHandle>;
   addListener(
     name: "reciteError",
     cb: (e: NativeReciteError) => void,

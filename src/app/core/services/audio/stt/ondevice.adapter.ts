@@ -17,7 +17,7 @@ import {
   corpusWordsFor,
 } from "./ondevice-words";
 import type { PluginListenerHandle } from "@capacitor/core";
-import type { NativeReciteEvent, NativeWord } from "./ondevice.plugin";
+import type { NativeReciteError, NativeReciteEvent, NativeWord } from "./ondevice.plugin";
 import { RafeeqRecite } from "./ondevice.plugin";
 import type { ReciteEngine } from "./recite-engine.setting";
 import type { OpenStream, SttPlace, SttStreamEvent, SttWord } from "./types";
@@ -95,6 +95,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         ayah: w.ayah,
         word: corpusStartIndex(engine, w),
         ok: w.ok,
+        ...(w.ok || w.heard?.trim() ? {} : { silent: true as const }),
       }));
 
     const toEvent = async (
@@ -172,6 +173,16 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       onError(message);
     };
 
+    const micLost = (e: NativeReciteError) => {
+      // A session pauses and goes on. When the app is left the page sees to that.
+      if (record && e.code === "left") return;
+      if (record && e.code === "interrupted") {
+        if (!stopped && !finishing) options?.onMicTaken?.();
+        return;
+      }
+      reportError(e.message);
+    };
+
     const sendNotes = (e: NativeReciteEvent) => {
       const timed = e.at !== undefined && e.words;
       if (!e.tajweed && !timed) return;
@@ -216,7 +227,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         if (started && !stopped && !finishing) options?.onHeard?.();
       }),
       RafeeqRecite.addListener("reciteError", (e) => {
-        chain = chain.then(() => reportError(e.message));
+        chain = chain.then(() => micLost(e));
       }),
     ]);
 

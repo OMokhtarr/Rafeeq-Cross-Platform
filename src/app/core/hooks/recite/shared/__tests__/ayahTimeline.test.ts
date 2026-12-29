@@ -62,6 +62,21 @@ it("a jump leaves the skipped ayah without a span", () => {
   expect(playRange(spans, 3, 25, 9000)).toEqual({ ayah: "3:25", from: 2500, to: 9000 });
 });
 
+it("an ayah of which nothing was heard has no span", () => {
+  const silent = (ayah: number, word: number) => ({ ...p(ayah, word), ok: false, silent: true });
+  const t = createAyahTimeline();
+  t.add([p(23, 0)], 3000, true);
+  t.add([silent(24, 0), silent(24, 1), p(25, 0)], 6000, true);
+  t.add([silent(26, 0), p(26, 1)], 9000, true);
+  expect(t.spans(9500).map((s) => s.aya)).toEqual([23, 25, 26]);
+  expect(t.spans(9500)[1]).toEqual(span(25, 3000, 6000));
+});
+
+it("has nothing to play past the end of the sound", () => {
+  // A full disk: the phone counts on, and the file does not grow.
+  expect(playRange([span(23, 9000, 12000)], 3, 23, 8000)).toBeNull();
+});
+
 it("adds the margins inside the recording", () => {
   expect(playRange([span(23, 0, 3000)], 3, 23, 3500)).toEqual({ ayah: "3:23", from: 0, to: 3500 });
   expect(playRange([span(23, 2000, 3000)], 3, 23, 9000)).toEqual({ ayah: "3:23", from: 1500, to: 4000 });

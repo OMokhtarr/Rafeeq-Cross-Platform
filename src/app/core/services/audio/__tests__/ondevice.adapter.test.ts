@@ -435,6 +435,56 @@ describe("recording", () => {
   });
 });
 
+describe("the microphone taken by the phone", () => {
+  const open = async (record?: "new") => {
+    const on = { error: jest.fn(), taken: jest.fn() };
+    await openOnDeviceStream("tasmee")(jest.fn(), on.error, { record, onMicTaken: on.taken });
+    return on;
+  };
+  const report = async (code: string) => {
+    listeners.reciteError({ code, message: "Recitation was interrupted." });
+    await flush();
+  };
+
+  it("a call is no error for a session", async () => {
+    const on = await open("new");
+    await report("interrupted");
+    expect(on.taken).toHaveBeenCalledTimes(1);
+    expect(on.error).not.toHaveBeenCalled();
+  });
+
+  it("leaving the app is left to the page", async () => {
+    const on = await open("new");
+    await report("left");
+    expect(on.taken).not.toHaveBeenCalled();
+    expect(on.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["interrupted", "left"])("%s ends anything else that listens", async (code) => {
+    const on = await open();
+    await report(code);
+    expect(on.error).toHaveBeenCalledTimes(1);
+    expect(on.taken).not.toHaveBeenCalled();
+  });
+});
+
+it("marks the place of a wrong word nothing was heard for", async () => {
+  const onEvent = jest.fn();
+  await openOnDeviceStream("tasmee")(onEvent, jest.fn());
+  listeners.reciteEvent({
+    isFinal: true,
+    words: [
+      { surah: 1, ayah: 2, word: 0, ok: false },
+      { surah: 1, ayah: 2, word: 1, ok: false, heard: "له" },
+    ],
+  });
+  await flush();
+  expect(onEvent.mock.calls[0][0].places).toEqual([
+    { surah: 1, ayah: 2, word: 0, ok: false, silent: true },
+    { surah: 1, ayah: 2, word: 1, ok: false },
+  ]);
+});
+
 describe("finish", () => {
   const change = { surah: 1, ayah: 2, word: 0, reason: "ghunnah" };
   const word = { surah: 1, ayah: 2, word: 0, ok: true };

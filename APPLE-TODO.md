@@ -147,7 +147,9 @@ Checks that apply everywhere:
   - [ ] The nine checks in `TODO.md`, "Tasmee 0.8.1".
   - [ ] The ten checks in `TODO.md`, "Tajweed notes".
   - [ ] Lock the phone, or leave the app, while reciting: the orange dot goes
-        away and the app says recitation was interrupted. The same for a call.
+        away, and on return reciting goes on. The same for a call, also one
+        answered or declined from its banner with the app in sight.
+  - [ ] The same two in a quiz question and in Search by voice: listening ends.
   - [ ] Plug in or connect headphones while reciting: it keeps listening.
   - [ ] Play a recitation right after: it is as loud as before, from the
         speaker, and the lock-screen controls work.

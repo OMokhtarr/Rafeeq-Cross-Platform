@@ -54,9 +54,13 @@ RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
   - "Hear me" on ten slips starts at or just before the right ayah. Try the
     short surahs of Juz Amma too.
   - A 20-minute session: size, time to prepare the sound, and no slowdown.
-  - A call during reciting, a full disk, and closing the app during reciting.
-  - Leaving the app and locking the phone while reciting: the session ends, and
-    its review is there on return.
+  - A full disk, and closing the app during reciting.
+  - Leaving the app and locking the phone while reciting, for 10 seconds: it
+    says "Reciting is paused", then goes on with the start sound, and the review
+    plays both parts. For 11 minutes: the review opens on return.
+  - A call while reciting, answered and declined: it goes on afterwards.
+  - Leaving while the reciter's ayah plays: the microphone stays off until the
+    return.
   - Save, close the app, open the list again: the sound still plays. Save an
     eleventh.
   - The bookmark comes back every way Recite Mode can end.

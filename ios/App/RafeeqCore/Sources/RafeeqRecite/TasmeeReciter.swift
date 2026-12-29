@@ -12,7 +12,10 @@ public final class TasmeeReciter {
         case microphone = "mic-unavailable"
         case model = "model-load-failed"
         case crashed = "engine-crashed"
+        /// A call, or another app, took the microphone.
         case interrupted
+        /// The app is out of sight.
+        case left
     }
 
     /// New headphones close the microphone. It is opened again this many times a run.
@@ -177,9 +180,10 @@ public final class TasmeeReciter {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
     }
 
-    /// End the run, if there is one, because the app may no longer listen.
-    public func interrupt() {
-        if engine != nil { fail(.interrupted) }
+    /// End the run, if there is one, because the app may no longer listen. One that
+    /// is finishing has closed the microphone already and ends by itself.
+    public func interrupt(_ reason: Failure) {
+        if engine != nil, finishDone == nil { fail(reason) }
     }
 
     private func fail(_ reason: Failure) {

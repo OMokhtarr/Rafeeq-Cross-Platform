@@ -53,20 +53,22 @@ public final class SessionRecorder {
         files.async { [folder, store] in
             recording.close()
             let durationMs = RecitationSound.durationMs(recording.url)
-            var made = false
-            if durationMs > 0 {
-                do {
-                    _ = try RecitationSound.make(recording.url, in: folder, id: id)
-                    made = true
-                } catch {
-                    NSLog("RafeeqRecite: no sound file was made: %@", "\(error)")
-                }
-            }
+            let made = durationMs > 0 && Self.makeSound(recording.url, in: folder, id: id)
             if !made { try? store.discard(id) }
             DispatchQueue.main.async {
                 // Dropped while its sound was being made: there is nothing left to offer.
                 done(made && id == self.id ? id : nil, durationMs)
             }
+        }
+    }
+
+    private static func makeSound(_ recorded: URL, in folder: URL, id: String) -> Bool {
+        do {
+            _ = try RecitationSound.make(recorded, in: folder, id: id)
+            return true
+        } catch {
+            NSLog("RafeeqRecite: no sound file was made: %@", "\(error)")
+            return false
         }
     }
 

@@ -199,12 +199,6 @@ it("uses stop for an engine without finish", async () => {
   expect(recite.finished).not.toBeNull();
 });
 
-it("stopping at once does not wait", async () => {
-  await act(async () => recite.stopRecording({ atOnce: true }));
-  expect(last().stop).toHaveBeenCalled();
-  expect(last().finish).not.toHaveBeenCalled();
-});
-
 it("notes are cleared by a new recording", async () => {
   await note(1, "madd");
   await act(async () => recite.stopRecording());

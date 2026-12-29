@@ -19,6 +19,7 @@ import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestM
 import { applyChanges, visibleNotes, type TajweedNotes } from "./recite/shared/tajweedNotes";
 import { countSlips, type SlipCounts } from "./recite/shared/slipCounts";
 import { useSettledMarks } from "./recite/shared/useSettledMarks";
+import { useAwayPause } from "./recite/shared/useAwayPause";
 import { createAyahTimeline, type AyahSpan } from "./recite/shared/ayahTimeline";
 import {
   discardRecording,
@@ -66,8 +67,6 @@ export interface FinishedRecitation {
   sound: "preparing" | { id: string; durationMs: number } | null;
   /** Where each ayah is in the sound, in mushaf order. */
   spans: AyahSpan[];
-  /** Something else took over, such as Search: do not open the review. */
-  quiet: boolean;
 }
 
 export interface RecitePartialTarget {
@@ -130,8 +129,8 @@ export interface UseReciteModeResult {
   /** Start mic capture while armed. */
   startRecording: () => void;
   /** Stop mic capture without leaving recite mode. The last phrase is still
-   *  graded for a moment, unless `atOnce` (something else needs the mic). */
-  stopRecording: (opts?: { atOnce?: boolean }) => void;
+   *  graded for a moment. */
+  stopRecording: () => void;
   /** True while the session is on but its microphone is off (pauseListening). */
   listeningPaused: boolean;
   /** Turn the microphone off without ending the session: the place reached and
@@ -182,10 +181,16 @@ function unrevealedWordPositions(activeVerse: Verse, wordIndex: number): Set<num
 const NO_MARKS: Marks = new Map();
 const NO_NOTES: TajweedNotes = new Map();
 
+interface ReciteModeOptions {
+  tajweedNotes?: boolean;
+  /** The microphone turns on again after a pause. */
+  onListenAgain?: () => void;
+}
+
 export function useReciteMode(
   onAdvancePage: (fromPage: number) => void,
   onNavigateToPage: (page: number) => void,
-  { tajweedNotes = true }: { tajweedNotes?: boolean } = {},
+  { tajweedNotes = true, onListenAgain }: ReciteModeOptions = {},
 ): UseReciteModeResult {
   const [status, setStatus] = useState<ReciteStatus>("idle");
   const [reciteHidden, setReciteHidden] = useState<Set<string>>(new Set());
@@ -237,6 +242,8 @@ export function useReciteMode(
   const silenceHeldRef = useRef(false);
   // True between pauseListening and resumeListening.
   const pausedRef = useRef(false);
+  // The microphone has opened in this recording, so it is allowed.
+  const openedRef = useRef(false);
   // Changes when a recording starts or recite mode is left, so the end of an
   // earlier one is not taken for this one's.
   const sessionRef = useRef(0);
@@ -440,7 +447,7 @@ export function useReciteMode(
 
   // The last phrase has been graded: offer the session, and its sound once its
   // file is made. A session that was put aside or replaced meanwhile stays gone.
-  const finishSession = useCallback(async (session: number, quiet: boolean) => {
+  const finishSession = useCallback(async (session: number) => {
     if (session !== sessionRef.current) return;
     const timeline = timelineRef.current;
     const recorded = recordingSupported();
@@ -449,7 +456,7 @@ export function useReciteMode(
       if (recorded) void discardRecording();
       return;
     }
-    setFinished({ slipsOnly: !recorded, sound: recorded ? "preparing" : null, spans, quiet });
+    setFinished({ slipsOnly: !recorded, sound: recorded ? "preparing" : null, spans });
     if (!recorded) return;
     const sound = await finishRecording().catch(() => null);
     if (session !== sessionRef.current) return;
@@ -458,17 +465,14 @@ export function useReciteMode(
     );
   }, []);
 
-  const stopRecording = useCallback((opts?: { atOnce?: boolean }) => {
+  const stopRecording = useCallback(() => {
     if (!recordingRef.current) return;
     recordingRef.current = false;
     pausedRef.current = false;
     setListeningPaused(false);
     clearLatestMistake();
     const session = sessionRef.current;
-    const ended = opts?.atOnce
-      ? Promise.resolve(driverStopRef.current())
-      : driverFinishRef.current();
-    void ended.then(() => finishSession(session, opts?.atOnce === true));
+    void driverFinishRef.current().then(() => finishSession(session));
     if (durationTimerRef.current !== null) {
       clearInterval(durationTimerRef.current);
       durationTimerRef.current = null;
@@ -520,6 +524,7 @@ export function useReciteMode(
     setNoMatchHint,
     touchLastSpeechAt,
     stopRecording: () => stopRecordingRef.current(),
+    micTaken: () => away.leave(),
     setMarks: (next) => {
       if (next.size) slippedRef.current = true;
       setMarks(next);
@@ -571,9 +576,41 @@ export function useReciteMode(
     [hideWholePage, prefetchNextPage, reveal],
   );
 
+  const pauseListening = useCallback(() => {
+    if (!recordingRef.current || pausedRef.current) return;
+    pausedRef.current = true;
+    openedRef.current = true;
+    setListeningPaused(true);
+    deepgramDriver.pause();
+  }, [deepgramDriver]);
+
+  const listenAgain = useCallback(() => {
+    if (!recordingRef.current || !pausedRef.current) return;
+    pausedRef.current = false;
+    setListeningPaused(false);
+    setLastChunkText("");
+    lastSpeechAtRef.current = Date.now();
+    onListenAgain?.();
+    deepgramDriver.resume();
+  }, [deepgramDriver, onListenAgain]);
+
+  const away = useAwayPause({
+    isOn: () => recordingRef.current && (openedRef.current || deepgramDriver.isListening()),
+    isPaused: () => pausedRef.current,
+    pause: pauseListening,
+    resume: listenAgain,
+    stop: stopRecording,
+  });
+
+  const resumeListening = useCallback(() => {
+    if (!away.defer()) listenAgain();
+  }, [away, listenAgain]);
+
   const startRecording = useCallback(() => {
     if (!activeRef.current || recordingRef.current) return;
     recordingRef.current = true;
+    openedRef.current = false;
+    away.forget();
     setLastChunkText("");
     setRecordingSeconds(0);
     setNoMatchHint(false);
@@ -599,23 +636,7 @@ export function useReciteMode(
         stopRecordingRef.current();
       }
     }, 1000);
-  }, [clearGlow, clearSlips, deepgramDriver, hideWholePage, reveal]);
-
-  const pauseListening = useCallback(() => {
-    if (!recordingRef.current || pausedRef.current) return;
-    pausedRef.current = true;
-    setListeningPaused(true);
-    deepgramDriver.pause();
-  }, [deepgramDriver]);
-
-  const resumeListening = useCallback(() => {
-    if (!recordingRef.current || !pausedRef.current) return;
-    pausedRef.current = false;
-    setListeningPaused(false);
-    setLastChunkText("");
-    lastSpeechAtRef.current = Date.now();
-    deepgramDriver.resume();
-  }, [deepgramDriver]);
+  }, [away, clearGlow, clearSlips, deepgramDriver, hideWholePage, reveal]);
 
   const syncPage = useCallback(
     (page: number, verses: Verse[]) => {
@@ -682,18 +703,6 @@ export function useReciteMode(
   useEffect(() => {
     if (micError) setStatus("mic-error");
   }, [micError]);
-
-  // The phone gives an app out of sight no sound, so leaving it ends the session.
-  // The question for the microphone can hide the page too: that is not leaving.
-  const { isListening } = deepgramDriver;
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState !== "hidden" || !recordingSupported()) return;
-      if (isListening() || pausedRef.current) stopRecordingRef.current();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [isListening]);
 
   // Stop cleanly on unmount (navigating away mid-recitation). Driver stops
   // are read via driverStopRef (kept current above) so this effect doesn't

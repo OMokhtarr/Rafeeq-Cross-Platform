@@ -59,6 +59,7 @@ import WaitingPill from "./recite/WaitingPill";
 import { useReciteReview } from "./recite/useReciteReview";
 import { useReviewMushaf } from "./recite/useReviewMushaf";
 import { useRecordingNote } from "./recite/useRecordingNote";
+import { usePageBefore } from "./recite/usePageBefore";
 import { useSavedSession } from "./recite/useSavedSession";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
 import { useHearAyah } from "./useHearAyah";
@@ -209,6 +210,10 @@ const PageViewer: React.FC = () => {
   const [settings, setSettings] = useState<ReadSettings>(readSettings);
 
   // Recite mode: STT + fuzzy verse matching, driven by long-pressing the play button.
+  const beep = useFeedbackBeep();
+  const chimeAgain = useCallback(() => {
+    if (readSettings().soundEffects) beep("start");
+  }, [beep]);
   const recite = useReciteMode(
     useCallback(
       (fromPage: number) => {
@@ -221,8 +226,6 @@ const PageViewer: React.FC = () => {
     }, []),
     { tajweedNotes: settings.tajweedNotes },
   );
-
-  const beep = useFeedbackBeep();
 
   // Hold: switch between play and recite mode.
   const [modeSwitches, setModeSwitches] = useState(0);
@@ -351,7 +354,7 @@ const PageViewer: React.FC = () => {
   );
   const onScreen = location.pathname === "/viewer";
   const savedSession = useSavedSession(new URLSearchParams(location.search).get("recitation"));
-  const pageBeforeSavedRef = useRef<number | null>(null);
+  const pageBeforeSaved = usePageBefore(savedSession !== null);
   const review = useReciteReview({
     finished: recite.finished,
     items: reviewItems,
@@ -363,25 +366,21 @@ const PageViewer: React.FC = () => {
     // Mode with it. Back from that list must not open the session again, but
     // lead to the page the user was on.
     onSavedClosed: useCallback(() => {
-      if (pageBeforeSavedRef.current) setCurrentPage(pageBeforeSavedRef.current);
-      pageBeforeSavedRef.current = null;
+      const page = pageBeforeSaved.take();
+      if (page) setCurrentPage(page);
       history.replace("/viewer");
       history.push("/saved-recitations");
-    }, [history]),
+    }, [history, pageBeforeSaved]),
   });
   const { close: closeReview, session: reviewSession } = review;
   // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
   const { pauseListening, resumeListening } = recite;
-  const resumeWithChime = useCallback(() => {
-    if (readSettings().soundEffects) beep("start");
-    resumeListening();
-  }, [beep, resumeListening]);
   const hearAyah = useHearAyah({
     recording: recite.status === "recording",
     reviewing: review.open,
     reciter: settings.reciter,
     pauseListening,
-    resumeListening: resumeWithChime,
+    resumeListening,
     onError: () =>
       presentToast({ message: t.mushaf.audioError, duration: 2500, position: "bottom" }),
   });
@@ -402,7 +401,7 @@ const PageViewer: React.FC = () => {
     }, []),
   });
   const showOnMushaf = (item?: ReviewItem) => {
-    if (reviewSession?.saved) pageBeforeSavedRef.current ??= currentPage;
+    if (reviewSession?.saved) pageBeforeSaved.remember(currentPage);
     immersive.showChrome();
     onMushaf.show(item);
   };
@@ -1022,7 +1021,7 @@ const PageViewer: React.FC = () => {
                   }`}
                 >
                   {recite.listeningPaused ? (
-                    t.mushaf.listeningPaused
+                    hearAyah.active ? t.mushaf.listeningPaused : t.mushaf.recitePaused
                   ) : recite.noMatchHint && !recite.identifying ? (
                     t.mushaf.noMatch
                   ) : recite.lastChunkText ? (
@@ -1524,11 +1523,7 @@ const PageViewer: React.FC = () => {
                 type="button"
                 {...tourAttr("viewer.nav")}
                 className="toolbar-button search-button"
-                onClick={() => {
-                  // Search has its own mic: only one session can listen.
-                  if (recite.status === "recording") recite.stopRecording({ atOnce: true });
-                  history.push("/search");
-                }}
+                onClick={() => history.push("/search")}
                 title={t.mushaf.search}
                 aria-label={t.mushaf.search}
               >

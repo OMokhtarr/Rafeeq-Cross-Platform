@@ -1,7 +1,7 @@
 # Recite Mode: recordings, separate counters, pill bars
 
 Date: 2026-12-29. Status: **approved by the owner 2026-12-29**, except
-"Leaving the app", which was added after and waits for a yes. Not built yet.
+"Leaving the app", which was added after and approved the same day. Built.
 
 ## Intent
 
@@ -193,19 +193,24 @@ left.)
 - If the file cannot be created or the disk is full, the recitation goes on. The
   review opens with what was recorded, or says "لم يُسجَّل الصوت" / "The sound was
   not recorded" and offers no save.
-- A call or an engine error ends the session as today. What was recorded until then is reviewed.
+- An engine error ends the session as today. What was recorded until then is reviewed.
+  A call pauses it, see "Leaving the app".
 - Files left by a crash are deleted when the plugin next loads.
 
-### Leaving the app (proposed, not approved yet)
+### Leaving the app
 
-Today reciting cannot go on outside the app. iPhone ends the session at once.
-Android gives an app out of sight only silence, so the session ends after 20
-seconds without a voice.
+Reciting cannot go on outside the app. Before this, iPhone ended the session at
+once, and Android gives an app out of sight only silence, so the session ended
+after 20 seconds without a voice.
 
 - Leaving the app or locking the phone **pauses** the session. Coming back turns
   the microphone on again with the start sound, in the same session and file.
 - After more than 10 minutes away, coming back ends the session and opens the
   review.
+- On iPhone a call pauses it too, also with the app in sight, and it goes on when
+  the call is over. On Android a call puts the app out of sight.
+- An ayah of the reciter that plays when the app is left plays to its end. The
+  microphone turns on again only on return.
 - If the phone closes the app meanwhile, the unsaved recording is lost.
 
 Listening on while the app is out of sight is not part of this. Android would need

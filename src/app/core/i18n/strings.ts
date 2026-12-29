@@ -519,6 +519,7 @@ export interface AppStrings {
     identifying: string;
     rateLimited: string;
     listeningPaused: string;
+    recitePaused: string;
     mistakeWrong: string;
     mistakeMissed: string;
     slipVowel: string;
@@ -551,10 +552,12 @@ export interface AppStrings {
     dontSave: string;
     saved: string;
     savedRecitations: string;
-    fullTitle: string;
+    fullTitle: (max: number) => string;
     replaceOldest: string;
     savedEmpty: string;
+    listFailed: string;
     saveFailed: string;
+    deleteFailed: string;
     deleteRecitation: string;
     deleteLabel: string;
     savedOf: (n: number, max: number) => string;
@@ -1478,6 +1481,7 @@ const ar: AppStrings = {
     identifying: "جاري تحديد الآية…",
     rateLimited: "تم إبطاء الاستماع مؤقتًا (الحد الأقصى للطلبات)…",
     listeningPaused: "المايكروفون متوقف حتى تنتهي الآية",
+    recitePaused: "التسميع متوقف مؤقتًا",
     mistakeWrong: "كلمة خاطئة",
     mistakeMissed: "كلمة ناقصة",
     slipVowel: "حركة خاطئة",
@@ -1521,10 +1525,12 @@ const ar: AppStrings = {
     dontSave: "لا",
     saved: "حُفظ",
     savedRecitations: "التسميعات المحفوظة",
-    fullTitle: "لديك ١٠ تسميعات محفوظة",
+    fullTitle: (max) => `لديك ${toHindiNumbers(max)} تسميعات محفوظة`,
     replaceOldest: "حذف الأقدم والحفظ",
     savedEmpty: "بعد التسميع يمكنك حفظ تلاوتك لتجدها هنا.",
+    listFailed: "تعذّرت قراءة التسميعات المحفوظة. ارجع ثم افتح القائمة مرة أخرى.",
     saveFailed: "تعذّر الحفظ. تأكد من وجود مساحة على الهاتف.",
+    deleteFailed: "تعذّر الحذف. حاول مرة أخرى.",
     deleteRecitation: "حذف هذا التسميع؟",
     deleteLabel: "حذف",
     savedOf: (n, max) => `${toHindiNumbers(n)} من ${toHindiNumbers(max)}`,
@@ -2470,6 +2476,7 @@ const en: AppStrings = {
     identifying: "Identifying the verse…",
     rateLimited: "Slowing down temporarily (rate limit)…",
     listeningPaused: "Microphone off until the ayah ends",
+    recitePaused: "Reciting is paused",
     mistakeWrong: "Wrong word",
     mistakeMissed: "Missed word",
     slipVowel: "Wrong harakah",
@@ -2502,10 +2509,12 @@ const en: AppStrings = {
     dontSave: "No",
     saved: "Saved",
     savedRecitations: "Saved recitations",
-    fullTitle: "You have 10 saved recitations",
+    fullTitle: (max) => `You have ${max} saved recitations`,
     replaceOldest: "Delete the oldest and save",
     savedEmpty: "After reciting, you can save your recitation and find it here.",
+    listFailed: "Couldn't read your saved recitations. Go back and open the list again.",
     saveFailed: "Couldn't save. Check that the phone has free space.",
+    deleteFailed: "Couldn't delete. Try again.",
     deleteRecitation: "Delete this recitation?",
     deleteLabel: "Delete",
     savedOf: (n, max) => `${n} of ${max}`,

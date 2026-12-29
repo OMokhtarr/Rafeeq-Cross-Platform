@@ -19,10 +19,12 @@ jest.mock("../../../core/services/data/metadata.service", () => ({
   getSurahNameIn: (sura: number) => `S${sura}`,
 }));
 jest.mock("../../../shared/components/bottom-nav/BottomNavBar", () => () => null);
+const mockToast = jest.fn();
 jest.mock("@ionic/react", () => ({
   IonPage: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   IonContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   useIonViewWillEnter: () => {},
+  useIonToast: () => [mockToast],
 }));
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const en = STRINGS.en.mushaf;
@@ -64,6 +66,7 @@ const render = () =>
     ),
   );
 beforeEach(() => {
+  mockToast.mockReset();
   localStorage.setItem("rafiq_lang_v1", "en");
   (deleteRecitation as jest.Mock).mockReset().mockResolvedValue(undefined);
   (listRecitations as jest.Mock).mockResolvedValue([
@@ -116,7 +119,7 @@ it("deletes one only after asking", async () => {
   expect(rows()).toHaveLength(1);
 });
 
-it("one that could not be deleted stays", async () => {
+it("one that could not be deleted stays, and it says so", async () => {
   (deleteRecitation as jest.Mock).mockRejectedValue(new Error("busy"));
   await render();
   act(() => rows()[1].querySelector<HTMLElement>(".sr-delete")!.click());
@@ -124,6 +127,14 @@ it("one that could not be deleted stays", async () => {
     [...document.querySelectorAll<HTMLElement>(".rec-card button")].pop()!.click(),
   );
   expect(rows()).toHaveLength(2);
+  expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ message: en.deleteFailed }));
+});
+
+it("a list that cannot be read is not called empty", async () => {
+  (listRecitations as jest.Mock).mockRejectedValue(new Error("busy"));
+  await render();
+  expect(host.textContent).toContain(en.listFailed);
+  expect(host.textContent).not.toContain(en.savedEmpty);
 });
 
 it("says how to get one when there is none", async () => {

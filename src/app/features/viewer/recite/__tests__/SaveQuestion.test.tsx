@@ -128,7 +128,7 @@ describe("with ten saved", () => {
   it("names the oldest before anything is deleted", () => {
     expect(save).not.toHaveBeenCalled();
     const text = document.querySelector(".rec-card")!.textContent;
-    expect(text).toContain(en.fullTitle);
+    expect(text).toContain(en.fullTitle(10));
     expect(text).toContain("S69 1–5");
   });
 
