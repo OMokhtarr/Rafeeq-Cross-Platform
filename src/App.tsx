@@ -48,6 +48,7 @@ import Widgets from "./app/features/settings/Widgets";
 import PlaybackSettings from "./app/features/playback/PlaybackSettings";
 import Account from "./app/features/account/Account";
 import Bookmarks from "./app/features/bookmarks/Bookmarks";
+import SavedRecitations from "./app/features/viewer/pages/SavedRecitations";
 import TafsirSettings from "./app/features/tafsir/TafsirSettings";
 import Hifz from "./app/features/hifz/Hifz";
 import More from "./app/features/more/More";
@@ -261,6 +262,7 @@ const MainRouterOutlet: React.FC = () => {
       <Route exact path="/tracker" component={WorshipTracker} />
       <Route exact path="/account" component={Account} />
       <Route exact path="/bookmarks" component={Bookmarks} />
+      <Route exact path="/saved-recitations" component={SavedRecitations} />
       <Route exact path="/settings" component={Settings} />
       <Route exact path="/mushaf-settings" component={MushafSettings} />
       <Route exact path="/widgets" component={Widgets} />

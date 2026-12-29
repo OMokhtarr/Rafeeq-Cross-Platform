@@ -590,6 +590,9 @@
   opacity: 0.4;
   transition: color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
 }
+.toolbar-button.saved-recitations-button {
+  color: var(--color-gold);
+}
 .toolbar-button.bookmark-button--active {
   color: var(--color-gold);
   opacity: 1;

@@ -157,6 +157,10 @@
   font-size: var(--text-md);
   font-weight: 600;
 }
+.rec-pill-note--small {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
 .rec-pill .rec-pill-btn {
   flex: none;
   min-height: 40px;
@@ -164,6 +168,9 @@
   padding: 0 var(--space-5);
   border-radius: 999px;
   font-size: var(--text-base);
+}
+.rec-pill .rec-pill-btn.rf-btn--secondary {
+  border-color: var(--color-gold);
 }
 .rec-pill--waiting {
   gap: 0;

@@ -1,6 +1,7 @@
 import React, { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import type { ReviewItem } from "../../../../core/hooks/recite/shared/reciteReview";
+import type { ReviewSession } from "../reviewSession";
 import type { FinishedRecitation } from "../../../../core/hooks/useReciteMode";
 import { closeTopOverlay, hasOpenOverlay } from "../../../../core/utils/overlay-registry";
 import { useReciteReview } from "../useReciteReview";
@@ -22,16 +23,24 @@ const finished = (over: Partial<FinishedRecitation> = {}): FinishedRecitation =>
 });
 const reciter = { hear: jest.fn(), stop: jest.fn() };
 const dismiss = jest.fn();
+const savedClosed = jest.fn();
 const NONE: ReviewItem[] = [];
 
 let review: ReturnType<typeof useReciteReview>;
-const Harness: React.FC<{ finished: FinishedRecitation | null }> = ({ finished }) => {
-  review = useReciteReview({ finished, items: NONE, reciter, dismiss });
+interface Given {
+  finished: FinishedRecitation | null;
+  saved?: ReviewSession | null;
+  onScreen?: boolean;
+}
+const Harness: React.FC<Given> = ({ finished, saved = null, onScreen = true }) => {
+  review = useReciteReview({
+    finished, saved, onScreen, items: NONE, reciter, dismiss, onSavedClosed: savedClosed,
+  });
   return null;
 };
 let root: Root;
-const render = (f: FinishedRecitation | null) =>
-  act(async () => root.render(<Harness finished={f} />));
+const render = (f: FinishedRecitation | null, more: Omit<Given, "finished"> = {}) =>
+  act(async () => root.render(<Harness finished={f} {...more} />));
 beforeEach(() => {
   jest.clearAllMocks();
   root = createRoot(document.createElement("div"));
@@ -89,4 +98,66 @@ it("only one sound plays", async () => {
   act(() => review.hearReciter(3, 23));
   expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
   expect(reciter.hear).toHaveBeenCalledWith(3, 23);
+});
+
+it("asks about saving only when there is a new sound to save", async () => {
+  await render(finished({ sound: "preparing" }));
+  expect(review.asks).toBe(false);
+  await render(finished());
+  expect(review.asks).toBe(true);
+  await render(finished({ sound: null }));
+  expect(review.asks).toBe(false);
+});
+
+it("once answered, closing puts the session away", async () => {
+  for (const answer of ["saved", "declined"] as const) {
+    dismiss.mockClear();
+    await render(null);
+    await render(finished());
+    act(() => review.setAnswer(answer));
+    expect([review.open, review.answer]).toEqual([true, answer]);
+    expect(dismiss).not.toHaveBeenCalled();
+    act(() => review.close());
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    // Back can come before the session is gone.
+    expect(review.waiting).toBe(false);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 2)));
+  }
+});
+
+it("a saved session opens over the one that waits, and goes back to the list", async () => {
+  const fresh = finished();
+  await render(fresh);
+  act(() => review.close());
+  const saved = { ...review.session!, id: "old", saved: true };
+  await render(fresh, { saved });
+  expect([review.open, review.session?.id, review.asks, review.waiting]).toEqual([
+    true, "old", false, false,
+  ]);
+  act(() => void closeTopOverlay());
+  expect(savedClosed).toHaveBeenCalledTimes(1);
+  expect(dismiss).not.toHaveBeenCalled();
+  await render(fresh);
+  expect([review.open, review.session?.id, review.waiting]).toEqual([false, "a", true]);
+});
+
+it("a save that ends after the review was closed still puts the session away", async () => {
+  await render(finished());
+  const { setAnswer } = review;
+  act(() => review.close());
+  expect(dismiss).not.toHaveBeenCalled();
+  act(() => setAnswer("saved"));
+  expect(dismiss).toHaveBeenCalledTimes(1);
+  expect(review.waiting).toBe(false);
+});
+
+it("under another page it is silent, and Back is that page's", async () => {
+  const fresh = finished();
+  await render(fresh);
+  mockPlayer.stop.mockClear();
+  await render(fresh, { onScreen: false });
+  expect(mockPlayer.stop).toHaveBeenCalled();
+  expect(hasOpenOverlay()).toBe(false);
+  await render(fresh);
+  expect([review.open, hasOpenOverlay()]).toEqual([true, true]);
 });

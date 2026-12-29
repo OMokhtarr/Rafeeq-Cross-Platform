@@ -544,6 +544,19 @@ export interface AppStrings {
     timeline: string;
     notSaved: string;
     goBack: string;
+    saveQuestion: string;
+    save: string;
+    dontSave: string;
+    saved: string;
+    savedRecitations: string;
+    fullTitle: string;
+    replaceOldest: string;
+    savedEmpty: string;
+    saveFailed: string;
+    deleteRecitation: string;
+    deleteLabel: string;
+    savedOf: (n: number, max: number) => string;
+    fullBody: (name: string, date: string) => string;
     recordingNoteTitle: string;
     recordingNote: string;
     ok: string;
@@ -1499,6 +1512,19 @@ const ar: AppStrings = {
     timeline: "موضع الاستماع",
     notSaved: "لم يُحفظ",
     goBack: "رجوع",
+    saveQuestion: "حفظ التسميع؟",
+    save: "حفظ",
+    dontSave: "لا",
+    saved: "حُفظ",
+    savedRecitations: "التسميعات المحفوظة",
+    fullTitle: "لديك ١٠ تسميعات محفوظة",
+    replaceOldest: "حذف الأقدم والحفظ",
+    savedEmpty: "بعد التسميع يمكنك حفظ تلاوتك لتجدها هنا.",
+    saveFailed: "تعذّر الحفظ. تأكد من وجود مساحة على الهاتف.",
+    deleteRecitation: "حذف هذا التسميع؟",
+    deleteLabel: "حذف",
+    savedOf: (n, max) => `${toHindiNumbers(n)} من ${toHindiNumbers(max)}`,
+    fullBody: (name, date) => `لحفظ هذا التسميع سيُحذف الأقدم: ${name}، ${date}.`,
     recordingNoteTitle: "تسجيل تلاوتك",
     recordingNote: "يُسجَّل تسميعك على هاتفك لتستمع إليه بعد التلاوة، ولا يُرسل إلى أي مكان.",
     ok: "حسنًا",
@@ -2465,6 +2491,19 @@ const en: AppStrings = {
     timeline: "Place in the recording",
     notSaved: "Not saved",
     goBack: "Go back",
+    saveQuestion: "Save this recitation?",
+    save: "Save",
+    dontSave: "No",
+    saved: "Saved",
+    savedRecitations: "Saved recitations",
+    fullTitle: "You have 10 saved recitations",
+    replaceOldest: "Delete the oldest and save",
+    savedEmpty: "After reciting, you can save your recitation and find it here.",
+    saveFailed: "Couldn't save. Check that the phone has free space.",
+    deleteRecitation: "Delete this recitation?",
+    deleteLabel: "Delete",
+    savedOf: (n, max) => `${n} of ${max}`,
+    fullBody: (name, date) => `To save this one, the oldest will be deleted: ${name}, ${date}.`,
     recordingNoteTitle: "Your recitation is recorded",
     recordingNote:
       "Your recitation is recorded on your phone so you can hear it afterwards. It isn't sent anywhere.",

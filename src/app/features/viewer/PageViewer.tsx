@@ -52,11 +52,15 @@ import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteCountersPill from "./ReciteCountersPill";
 import ReciteCard from "./recite/ReciteCard";
 import ReciteReview from "./recite/ReciteReview";
+import SaveQuestion from "./recite/SaveQuestion";
+import ViewerSavedButton from "./recite/ViewerSavedButton";
 import WaitingPill from "./recite/WaitingPill";
 import { useReciteReview } from "./recite/useReciteReview";
 import { useRecordingNote } from "./recite/useRecordingNote";
+import { useSavedSession } from "./recite/useSavedSession";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
 import { useHearAyah } from "./useHearAyah";
+import { useViewerLink } from "./useViewerLink";
 import { notePositionKeys } from "../../core/hooks/recite/shared/tajweedNotes";
 import type { ReciteMistake } from "../../core/hooks/recite/shared/useLatestMistake";
 import SurahCalligraphy, {
@@ -341,11 +345,20 @@ const PageViewer: React.FC = () => {
     }),
     [],
   );
+  const savedSession = useSavedSession(new URLSearchParams(location.search).get("recitation"));
   const review = useReciteReview({
     finished: recite.finished,
     items: reviewItems,
+    saved: savedSession,
+    onScreen: location.pathname === "/viewer",
     reciter: reviewReciter,
     dismiss: recite.dismissFinished,
+    // Forward to a new list, as going back would throw this page away and Recite
+    // Mode with it. Back from that list must not open the session again.
+    onSavedClosed: useCallback(() => {
+      history.replace("/viewer");
+      history.push("/saved-recitations");
+    }, [history]),
   });
   const { close: closeReview, session: reviewSession } = review;
   const showReviewPage = useCallback(
@@ -377,6 +390,12 @@ const PageViewer: React.FC = () => {
   });
 
   hearAyahRef.current = hearAyah;
+
+  // A saved session can be opened while the reciter is playing.
+  const reviewSounds = review.open && (review.player.playing || hearAyah.active);
+  useEffect(() => {
+    if (reviewSounds && queue.state.isPlaying) queue.pause();
+  }, [reviewSounds]);
 
   // While its ayah plays the pill stays on that mistake, with its Stop button,
   // even if the phrase settled by the pause cleared or replaced it.
@@ -431,17 +450,7 @@ const PageViewer: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const raw = parseInt(params.get("page") || "", 10);
-    if (Number.isFinite(raw) && raw >= 1 && raw !== currentPage) {
-      setCurrentPage(raw);
-    }
-    const v = params.get("v");
-    if (v && /^\d+:\d+$/.test(v)) {
-      flashAyah(v);
-    }
-  }, [location.search]);
+  useViewerLink({ onPage: setCurrentPage, onVerse: flashAyah });
 
   // Load the current page: persist any reveal progress from the page we're
   // leaving, then fetch and install the new page's verses.
@@ -1476,30 +1485,11 @@ const PageViewer: React.FC = () => {
             )}
 
             <div className="toolbar-right">
-              <button
-                type="button"
-                {...tourAttr("viewer.nav")}
-                className={`toolbar-button bookmark-button${
-                  pageSaved ? " bookmark-button--active" : ""
-                }`}
-                onClick={() => history.push("/bookmarks")}
-                title="Bookmarks"
-                aria-label="Bookmarks"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill={pageSaved ? "currentColor" : "none"}
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                </svg>
-              </button>
+              <ViewerSavedButton
+                reciteMode={reciteMode}
+                pageSaved={pageSaved}
+                onOpen={(path) => history.push(path)}
+              />
               <button
                 type="button"
                 {...tourAttr("viewer.nav")}
@@ -1650,6 +1640,17 @@ const PageViewer: React.FC = () => {
               onStopReciter={hearAyah.stop}
               onShowPage={showReviewPage}
               onBack={closeReview}
+              footer={
+                review.asks && (
+                  <SaveQuestion
+                    session={reviewSession}
+                    answer={review.answer}
+                    onSaved={() => review.setAnswer("saved")}
+                    onDeclined={() => review.setAnswer("declined")}
+                    onShowSaved={() => history.push("/saved-recitations")}
+                  />
+                )
+              }
             />
           )}
           {recordingNote.open && (
