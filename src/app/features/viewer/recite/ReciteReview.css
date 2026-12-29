@@ -1,0 +1,178 @@
+/* The review covers the viewer, nav and all, in the viewer's own colours. */
+.rec-review {
+  position: absolute;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-content);
+  color: var(--color-text-primary);
+  animation: rec-pill-in 0.2s ease-out;
+}
+[data-theme="night"] .rec-review {
+  background: #0a0a0a;
+}
+
+.rec-pill--review {
+  top: 8px;
+  height: 50px;
+  padding-inline: 4px;
+}
+/* As in ReciteCountersPill.css, for the pill's place at the top. */
+.rec-review-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-gold);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rec-review-icon:active {
+  background: var(--color-gold-faint);
+}
+.rec-review-icon:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -3px;
+}
+.rec-review-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-pill--review .rec-counts {
+  margin-inline: var(--space-2);
+}
+
+.rec-review-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 66px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rec-review-content {
+  max-width: var(--max-width-mobile, 600px);
+  margin: 0 auto;
+  padding: 0 var(--space-4) calc(var(--safe-inset-bottom) + 84px);
+}
+
+.rec-review-sound:not(:empty) {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+.rec-review-sound p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+}
+
+.rec-review-ayah {
+  padding: var(--space-3) 0 var(--space-4);
+  border-top: 1px solid var(--color-gold-subtle);
+}
+.rec-review-ayah h3 {
+  margin: 0;
+  color: var(--color-gold);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.rec-review-ayah ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-review-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rec-review-row:active {
+  background: var(--color-gold-faint);
+}
+.rec-review-row:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+}
+.rec-review-what {
+  flex: 1;
+}
+.rec-review-word {
+  font-family: var(--font-arabic);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 2;
+}
+
+.rec-review-hear {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.rec-review-hear .rf-btn {
+  flex: 1;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-base);
+}
+.rec-review-hear .rf-btn--secondary {
+  border-color: var(--color-gold);
+}
+.rec-review-hear [aria-busy="true"] {
+  opacity: 0.7;
+}
+
+.rec-review-clean {
+  margin: 0;
+  padding: var(--space-6) 0 var(--space-2);
+  border-top: 1px solid var(--color-gold-subtle);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-align: center;
+}
+.rec-review-limits {
+  margin: 0;
+  padding-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.rec-review-ayah + .rec-review-limits {
+  border-top: 1px solid var(--color-gold-subtle);
+}
+.rec-review-clean + .rec-review-limits {
+  padding-top: 0;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-review {
+    animation: none;
+  }
+}

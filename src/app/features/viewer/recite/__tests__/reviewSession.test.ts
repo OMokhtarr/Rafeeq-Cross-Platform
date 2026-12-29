@@ -53,6 +53,9 @@ it("knows the state of the sound", () => {
   const sound = (s: FinishedRecitation["sound"]) => fromFinished(finished({ sound: s }), [], AT)!;
   expect(sound("preparing")).toMatchObject({ sound: "preparing", id: null, durationMs: 0 });
   expect(sound(null)).toMatchObject({ sound: "none", id: null });
+  expect(
+    fromFinished(finished({ sound: null, slipsOnly: true }), [slip("3:23:4", "wrong")], AT),
+  ).toMatchObject({ sound: "unsupported", id: null });
 });
 
 it("is nothing without an ayah or a slip", () => {

@@ -1,0 +1,81 @@
+.rec-track {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rec-track-line {
+  position: relative;
+  flex: 1;
+  height: var(--touch-target);
+}
+.rec-track-line::before,
+.rec-track-line i {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--color-gold-subtle);
+}
+.rec-track-line i {
+  background: var(--color-gold);
+  transition: width 0.2s linear;
+}
+
+.rec-track-tick {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  margin: -7px 0 0 -2px;
+  border-radius: 2px;
+  background: #d32f2f;
+}
+.rec-track-tick--tajweed {
+  background: #b45309;
+}
+[data-theme="night"] .rec-track-tick {
+  background: #ff6b6b;
+}
+[data-theme="night"] .rec-track-tick--tajweed {
+  background: #ffb74d;
+}
+
+/* The slider itself is unseen: the line above is what it moves. */
+.rec-track-line input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rec-track-line:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.rec-track-line:focus-within:not(:has(:focus-visible)) {
+  outline: none;
+}
+
+.rec-track-time {
+  min-width: 2.6em;
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-track-line i {
+    transition: none;
+  }
+}

@@ -525,7 +525,6 @@ export interface AppStrings {
     slipMadd: string;
     slipGhunnah: string;
     slipQalqalah: string;
-    reviewCount: (n: number) => string;
     reviewOpen: string;
     reviewTitle: string;
     reviewLimits: string;
@@ -536,6 +535,18 @@ export interface AppStrings {
     tajweedCount: (n: number) => string;
     hearAyah: string;
     stopAyah: string;
+    hearMe: string;
+    hearReciter: string;
+    showOnMushaf: string;
+    noSlipsNoticed: string;
+    soundMissing: string;
+    soundPreparing: string;
+    timeline: string;
+    notSaved: string;
+    goBack: string;
+    recordingNoteTitle: string;
+    recordingNote: string;
+    ok: string;
   };
 
   playback: {
@@ -1458,12 +1469,6 @@ const ar: AppStrings = {
     slipMadd: "المد قصير",
     slipGhunnah: "لم تُسمع الغنة",
     slipQalqalah: "لم تُسمع القلقلة",
-    reviewCount: (n) => {
-      if (n === 1) return "ملاحظة واحدة";
-      if (n === 2) return "ملاحظتان";
-      const few = n % 100 >= 3 && n % 100 <= 10;
-      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"}`;
-    },
     reviewOpen: "مراجعة",
     reviewTitle: "مراجعة التسميع",
     reviewLimits: "لا يفحص التطبيق كل أحكام التجويد، وقد تفوته بعض الأخطاء.",
@@ -1485,6 +1490,18 @@ const ar: AppStrings = {
     },
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
+    hearMe: "استمع لتلاوتي",
+    hearReciter: "استمع للقارئ",
+    showOnMushaf: "عرض في المصحف",
+    noSlipsNoticed: "لم يلاحظ التطبيق أخطاء",
+    soundMissing: "لم يُسجَّل الصوت",
+    soundPreparing: "جاري تجهيز الصوت…",
+    timeline: "موضع الاستماع",
+    notSaved: "لم يُحفظ",
+    goBack: "رجوع",
+    recordingNoteTitle: "تسجيل تلاوتك",
+    recordingNote: "يُسجَّل تسميعك على هاتفك لتستمع إليه بعد التلاوة، ولا يُرسل إلى أي مكان.",
+    ok: "حسنًا",
   },
   playback: {
     title: "إعدادات التشغيل",
@@ -2429,7 +2446,6 @@ const en: AppStrings = {
     slipMadd: "Madd too short",
     slipGhunnah: "Ghunnah not heard",
     slipQalqalah: "Qalqalah not heard",
-    reviewCount: (n) => (n === 1 ? "1 note" : `${n} notes`),
     reviewOpen: "Review",
     reviewTitle: "Recitation review",
     reviewLimits: "The app doesn't check every tajweed rule and may miss some slips.",
@@ -2440,6 +2456,19 @@ const en: AppStrings = {
     tajweedCount: (n) => (n === 1 ? "1 tajweed note" : `${n} tajweed notes`),
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",
+    hearMe: "Hear me",
+    hearReciter: "Hear the reciter",
+    showOnMushaf: "Show on the mushaf",
+    noSlipsNoticed: "The app noticed no slips",
+    soundMissing: "The sound was not recorded",
+    soundPreparing: "Preparing the sound…",
+    timeline: "Place in the recording",
+    notSaved: "Not saved",
+    goBack: "Go back",
+    recordingNoteTitle: "Your recitation is recorded",
+    recordingNote:
+      "Your recitation is recorded on your phone so you can hear it afterwards. It isn't sent anywhere.",
+    ok: "OK",
   },
   playback: {
     title: "Playback Settings",

@@ -988,7 +988,8 @@
    The bars give way to pills (ReciteCountersPill.css) that share their bands
    with the page strip and the page number, so both stay in view. Only these
    overlays change: the bands keep their padding, so the text never moves. */
-.mushaf-container.reciting .rfq-tab-bar {
+.mushaf-container.reciting .rfq-tab-bar,
+.mushaf-container.review-waiting .rfq-tab-bar {
   transform: none;
   opacity: 0;
   visibility: hidden;
@@ -1009,7 +1010,8 @@
 /* Not sideways, where the strip and the number are part of the scrolling page
    and a new height would move the text. */
 @media not all and (orientation: landscape) and (max-height: 560px) {
-  .mushaf-container.reciting .page-edge-bottom {
+  .mushaf-container.reciting .page-edge-bottom,
+  .mushaf-container.review-waiting .page-edge-bottom {
     bottom: calc(var(--safe-inset-bottom) + 7px);
     padding-block: 0;
     line-height: 50px;
@@ -1021,6 +1023,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mushaf-container.reciting .rfq-tab-bar,
+  .mushaf-container.review-waiting .rfq-tab-bar,
   .rec-pill--top {
     transition: none;
   }

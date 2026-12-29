@@ -15,7 +15,8 @@ export interface ReviewSession {
   /** ISO. */
   recordedAt: string;
   durationMs: number;
-  sound: "preparing" | "ready" | "none";
+  /** "unsupported" where nothing is ever recorded, as on the web. */
+  sound: "preparing" | "ready" | "none" | "unsupported";
   from: AyahRef;
   to: AyahRef;
   /** Mushaf order. */
@@ -27,7 +28,7 @@ const inOrder = (a: AyahRef, b: AyahRef) => a.sura - b.sura || a.aya - b.aya;
 
 /** Null when no ayah was placed and nothing was said wrong: nothing to review. */
 export function fromFinished(
-  { sound, spans }: FinishedRecitation,
+  { slipsOnly, sound, spans }: FinishedRecitation,
   items: ReviewItem[],
   recordedAt: string,
 ): ReviewSession | null {
@@ -39,7 +40,7 @@ export function fromFinished(
     saved: false,
     recordedAt,
     durationMs: file?.durationMs ?? 0,
-    sound: sound === "preparing" ? "preparing" : file ? "ready" : "none",
+    sound: slipsOnly ? "unsupported" : sound === "preparing" ? "preparing" : file ? "ready" : "none",
     from: ayahs[0],
     to: ayahs[ayahs.length - 1],
     slips: items,

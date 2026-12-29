@@ -50,8 +50,11 @@ import PlaybackSettings from "../playback/PlaybackSettings";
 import type { Verse } from "../../shared/models/verse.model";
 import { useReciteMicError } from "../../core/hooks/useReciteMicError";
 import ReciteCountersPill from "./ReciteCountersPill";
-import ReciteReviewBar from "./ReciteReviewBar";
-import ReciteReviewSheet from "./ReciteReviewSheet";
+import ReciteCard from "./recite/ReciteCard";
+import ReciteReview from "./recite/ReciteReview";
+import WaitingPill from "./recite/WaitingPill";
+import { useReciteReview } from "./recite/useReciteReview";
+import { useRecordingNote } from "./recite/useRecordingNote";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
 import { useHearAyah } from "./useHearAyah";
 import { notePositionKeys } from "../../core/hooks/recite/shared/tajweedNotes";
@@ -258,13 +261,16 @@ const PageViewer: React.FC = () => {
     }
   }, [recite.status, beep]);
 
+  // Said once, before the first session that is recorded.
+  const recordingNote = useRecordingNote();
+
   // Tap: open playback settings, or start/stop listening in recite mode.
   const handlePlayTap = () => {
     if (reciteMode) {
       if (recite.status === "recording") {
         recite.stopRecording();
       } else {
-        recite.startRecording();
+        recordingNote.before(recite.startRecording);
       }
     } else {
       sheetOpenTimeRef.current = Date.now();
@@ -317,31 +323,42 @@ const PageViewer: React.FC = () => {
     }
   }, [queue.state.currentVerse, queue.state.isPlaying, queue.state.isLoading]);
 
-  // The review of a recording that has ended: offered in the bottom bar when
-  // there is something to look at. With nothing found nothing is said, since the
-  // app does not hear every slip.
+  // The review of a session that has ended opens by itself. Through a ref, as
+  // hearing an ayah below depends on the review being open.
   const reviewItems = useMemo(
     () => buildReview(recite.marks, recite.notes),
     [recite.marks, recite.notes],
   );
-  const reviewShown =
-    recite.finished !== null && recite.status !== "recording" && reviewItems.length > 0;
-  const [reviewRequested, setReviewRequested] = useState(false);
-  const reviewOpen = reviewShown && reviewRequested;
-  const closeReview = useCallback(() => setReviewRequested(false), []);
-  const goToSlip = useCallback(
-    ({ sura, aya }: ReviewItem) => {
-      closeReview();
-      const page = estimatePageForVerse(sura, aya);
-      if (page) setCurrentPage(page);
-      flashAyah(`${sura}:${aya}`);
-    },
-    [closeReview, flashAyah],
+  const hearAyahRef = useRef<Pick<ReturnType<typeof useHearAyah>, "hear" | "stop">>();
+  const [heardAyah, setHeardAyah] = useState<string | null>(null);
+  const reviewReciter = useMemo(
+    () => ({
+      hear: (sura: number, aya: number) => {
+        setHeardAyah(`${sura}:${aya}`);
+        void hearAyahRef.current?.hear(sura, aya);
+      },
+      stop: () => hearAyahRef.current?.stop(),
+    }),
+    [],
   );
-  // A new recording must not find the last one's sheet open.
-  useEffect(() => {
-    if (!reviewShown) setReviewRequested(false);
-  }, [reviewShown]);
+  const review = useReciteReview({
+    finished: recite.finished,
+    items: reviewItems,
+    reciter: reviewReciter,
+    dismiss: recite.dismissFinished,
+  });
+  const { close: closeReview, session: reviewSession } = review;
+  const showReviewPage = useCallback(
+    (item?: ReviewItem) => {
+      const ayah = item ?? reviewSession?.from;
+      if (!ayah) return;
+      closeReview();
+      const page = estimatePageForVerse(ayah.sura, ayah.aya);
+      if (page) setCurrentPage(page);
+      flashAyah(`${ayah.sura}:${ayah.aya}`);
+    },
+    [closeReview, flashAyah, reviewSession],
+  );
 
   // Hearing the ayah of a mistake, with the recite microphone off meanwhile.
   const { pauseListening, resumeListening } = recite;
@@ -351,7 +368,7 @@ const PageViewer: React.FC = () => {
   }, [beep, resumeListening]);
   const hearAyah = useHearAyah({
     recording: recite.status === "recording",
-    reviewing: reviewOpen,
+    reviewing: review.open,
     reciter: settings.reciter,
     pauseListening,
     resumeListening: resumeWithChime,
@@ -359,10 +376,11 @@ const PageViewer: React.FC = () => {
       presentToast({ message: t.mushaf.audioError, duration: 2500, position: "bottom" }),
   });
 
+  hearAyahRef.current = hearAyah;
+
   // While its ayah plays the pill stays on that mistake, with its Stop button,
   // even if the phrase settled by the pause cleared or replaced it.
   const [heardMistake, setHeardMistake] = useState<ReciteMistake | null>(null);
-  const [heardAyah, setHeardAyah] = useState<string | null>(null);
   const shownMistake = hearAyah.active ? heardMistake : recite.latestMistake;
 
   const audio = useAudioPlayer();
@@ -890,7 +908,7 @@ const PageViewer: React.FC = () => {
 
   // Onboarding. The page tour waits for a quiet page; the contextual tours
   // play the first time their bar or sheet appears.
-  const quietPage = !showPlaybackBar && !isRecording && !reviewShown && sheetVerseKey === null && !playbackSheetOpen;
+  const quietPage = !showPlaybackBar && !isRecording && reviewSession === null && !recordingNote.open && sheetVerseKey === null && !playbackSheetOpen;
   usePageTour(["viewer", "viewer.listen", "viewer.recite", "viewer.landscape", "viewer.similar", "viewer.surahName"], {
     ready: !loading && verses.length > 0 && quietPage,
     onBeforeStart: immersive.showChrome,
@@ -923,7 +941,7 @@ const PageViewer: React.FC = () => {
         <div
           className={`mushaf-container ${
             immersive.chromeVisible ? "" : "immersive"
-          }${reciteMode ? " recite-mode" : ""}${isRecording ? " reciting" : ""}`}
+          }${reciteMode ? " recite-mode" : ""}${isRecording ? " reciting" : ""}${review.waiting ? " review-waiting" : ""}`}
           style={{ "--hold-ms": `${HOLD_PRESS_MS}ms` } as React.CSSProperties}
         >
           {/* ── Toolbar, or the top pill while reciting ── */}
@@ -1614,26 +1632,43 @@ const PageViewer: React.FC = () => {
             />
           )}
 
-          {reviewShown && (
-            <ReciteReviewBar
-              count={reviewItems.length}
-              onOpen={() => setReviewRequested(true)}
-              onClose={recite.dismissFinished}
+          {review.waiting && reviewSession && (
+            <WaitingPill
+              session={reviewSession}
+              page={currentPage}
+              onOpen={review.reopen}
+              onClose={review.dismiss}
             />
           )}
-          <ReciteReviewSheet
-            open={reviewOpen}
-            items={reviewItems}
-            hearing={hearAyah.active ? heardAyah : null}
-            loading={hearAyah.loading}
-            onHear={(sura, aya) => {
-              setHeardAyah(`${sura}:${aya}`);
-              void hearAyah.hear(sura, aya);
-            }}
-            onStopHearing={hearAyah.stop}
-            onGo={goToSlip}
-            onClose={closeReview}
-          />
+          {review.open && reviewSession && (
+            <ReciteReview
+              session={reviewSession}
+              player={review.player}
+              hearing={hearAyah.active ? heardAyah : null}
+              loadingReciter={hearAyah.loading}
+              onHearReciter={review.hearReciter}
+              onStopReciter={hearAyah.stop}
+              onShowPage={showReviewPage}
+              onBack={closeReview}
+            />
+          )}
+          {recordingNote.open && (
+            <ReciteCard
+              title={t.mushaf.recordingNoteTitle}
+              onCancel={recordingNote.cancel}
+              actions={
+                <button
+                  type="button"
+                  className="rf-btn rf-btn--primary"
+                  onClick={recordingNote.accept}
+                >
+                  {t.mushaf.ok}
+                </button>
+              }
+            >
+              {t.mushaf.recordingNote}
+            </ReciteCard>
+          )}
 
           {/* ── Verse action sheet (long‑press) ── */}
           <VerseActionSheet
