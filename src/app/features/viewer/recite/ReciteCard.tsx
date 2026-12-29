@@ -19,12 +19,23 @@ const ReciteCard: React.FC<Props> = ({ title, children, actions, onCancel }) => 
   const cardRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
+  // Whether the press began on the backdrop. The microphone button opens this
+  // card as the finger lifts, and the click of that same tap then lands here.
+  const pressedRef = useRef(false);
   useEffect(() => {
     cardRef.current?.focus();
     return registerOverlay(() => cancelRef.current());
   }, []);
   return createPortal(
-    <div className="rec-card-dim" onClick={onCancel}>
+    <div
+      className="rec-card-dim"
+      onPointerDown={(e) => {
+        pressedRef.current = e.target === e.currentTarget;
+      }}
+      onClick={() => {
+        if (pressedRef.current) onCancel();
+      }}
+    >
       <div
         ref={cardRef}
         className="rec-card"
