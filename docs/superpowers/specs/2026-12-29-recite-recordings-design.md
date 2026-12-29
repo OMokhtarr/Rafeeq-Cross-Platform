@@ -1,6 +1,7 @@
 # Recite Mode: recordings, separate counters, pill bars
 
-Date: 2026-12-29. Status: **waiting for the owner's approval**. Not built yet.
+Date: 2026-12-29. Status: **approved by the owner 2026-12-29**, except
+"Leaving the app", which was added after and waits for a yes. Not built yet.
 
 ## Intent
 
@@ -173,12 +174,12 @@ left.)
 
 ### Native, both platforms
 
-- `start` gains `record?: boolean`, used only by Recite Mode with Tasmee. A new
-  session creates one `TasmeeRecording` in the cache folder; it is set on the
+- `start` gains `record?: "new" | "continue"`, used only by Recite Mode with
+  Tasmee. `"new"` creates one `TasmeeRecording` in the cache folder; it is set on the
   engine **before** `engine.start()`.
 - "Hear the ayah" stops the run and starts another, with a new engine. The same
-  `TasmeeRecording` object is set on it, so one session is one file. `start`
-  therefore also gets `continueRecording?: boolean`. The reciter's voice is not
+  `TasmeeRecording` object is set on it, so one session is one file. That is
+  `"continue"`. The reciter's voice is not
   recorded, as the microphone is off then.
 - `reciteEvent` gains `at?: number`, the milliseconds into the recording, from
   `eventSample`, read inside the engine's own callback. A stalled session, a
@@ -187,14 +188,30 @@ left.)
   (`.m4a`, mono, about 32 kbps, about 0.24 MB a minute) off the main thread. It
   returns `{ id, durationMs }`. If encoding fails, a WAV file is used instead.
 - `saveRecording(id, details)`, `listRecordings()`, `deleteRecording(id)`,
-  `discardRecording()` and `recordingUrl(id)`. File handling is native so that
+  `discardRecording()` and `recordingPath(id)`. File handling is native so that
   sound and details are always written and deleted together.
 - If the file cannot be created or the disk is full, the recitation goes on. The
   review opens with what was recorded, or says "لم يُسجَّل الصوت" / "The sound was
   not recorded" and offers no save.
-- A call, leaving the app on iPhone, or an engine error ends the session as
-  today. What was recorded until then is reviewed.
+- A call or an engine error ends the session as today. What was recorded until then is reviewed.
 - Files left by a crash are deleted when the plugin next loads.
+
+### Leaving the app (proposed, not approved yet)
+
+Today reciting cannot go on outside the app. iPhone ends the session at once.
+Android gives an app out of sight only silence, so the session ends after 20
+seconds without a voice.
+
+- Leaving the app or locking the phone **pauses** the session. Coming back turns
+  the microphone on again with the start sound, in the same session and file.
+- After more than 10 minutes away, coming back ends the session and opens the
+  review.
+- If the phone closes the app meanwhile, the unsaved recording is lost.
+
+Listening on while the app is out of sight is not part of this. Android would need
+a microphone service with a permanent notification, a new permission, and a Play
+Console declaration with a video. On iPhone the page's own code may be suspended
+out of sight, so following the ayahs would have to move into Swift.
 
 ### Where it is kept
 
@@ -303,6 +320,7 @@ Parts 1 and 2 can ship alone. Part 3 must not ship before the legal pages.
 - "Hear me" on ten slips starts at or just before the right ayah.
 - A 20-minute session: size, time to prepare the sound, and no slowdown.
 - A call during reciting, a full disk, and closing the app during reciting.
+- Leaving the app and locking the phone for 10 seconds and for 11 minutes.
 - The bookmark comes back every way Recite Mode can end.
 - Both themes, both languages, odd and even pages, a small phone, landscape.
 - Phones 360px wide or less have less free space above the page, and today's bar
