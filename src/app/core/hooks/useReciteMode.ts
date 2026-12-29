@@ -19,7 +19,12 @@ import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestM
 import { applyChanges, visibleNotes, type TajweedNotes } from "./recite/shared/tajweedNotes";
 import { countSlips, type SlipCounts } from "./recite/shared/slipCounts";
 import { useSettledMarks } from "./recite/shared/useSettledMarks";
-import { createAyahTimeline } from "./recite/shared/ayahTimeline";
+import { createAyahTimeline, type AyahSpan } from "./recite/shared/ayahTimeline";
+import {
+  discardRecording,
+  finishRecording,
+  recordingSupported,
+} from "../services/audio/recitations.service";
 import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
 
 /**
@@ -53,6 +58,18 @@ import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
  */
 export type ReciteStatus = "idle" | "armed" | "recording" | "mic-error";
 
+/** A session that has ended and whose last phrase has been graded. */
+export interface FinishedRecitation {
+  /** Nothing was recorded, as on the web: there is no sound and nothing to save. */
+  slipsOnly: boolean;
+  /** "preparing" until its file is made; null when there is none. */
+  sound: "preparing" | { id: string; durationMs: number } | null;
+  /** Where each ayah is in the sound, in mushaf order. */
+  spans: AyahSpan[];
+  /** Something else took over, such as Search: do not open the review. */
+  quiet: boolean;
+}
+
 export interface RecitePartialTarget {
   sura: number;
   aya: number;
@@ -77,10 +94,11 @@ export interface UseReciteModeResult {
   notes: TajweedNotes;
   /** The slips that stand now: word mistakes and tajweed apart, one per word. */
   counts: SlipCounts;
-  /** True once a recording has ended and its last phrase has been graded. */
-  reviewReady: boolean;
-  /** Put the review aside; the words stay marked. */
-  dismissReview: () => void;
+  /** The session that just ended, until it is put aside, a new one starts or
+   *  recite mode is left. Null when no ayah was placed and nothing was marked. */
+  finished: FinishedRecitation | null;
+  /** Put it aside and delete its sound unless it was saved; the words stay marked. */
+  dismissFinished: () => void;
   /** The mistake to offer help with: the newest red word or note, null once it
    *  is corrected. */
   latestMistake: ReciteMistake | null;
@@ -183,7 +201,7 @@ export function useReciteMode(
   );
   const settledMarks = useSettledMarks(marks);
   const counts = useMemo(() => countSlips(settledMarks, notes), [settledMarks, notes]);
-  const [reviewReady, setReviewReady] = useState(false);
+  const [finished, setFinished] = useState<FinishedRecitation | null>(null);
   const {
     latest: latestMistake,
     observe: observeMistakes,
@@ -209,6 +227,8 @@ export function useReciteMode(
   const recordingRef = useRef(false);
   // Where each ayah of this recording sits in its sound.
   const timelineRef = useRef(createAyahTimeline());
+  // Whether anything has been marked or noted in this recording.
+  const slippedRef = useRef(false);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Timestamp (ms) of the last chunk that produced real transcript text —
   // drives the "stopped talking" auto-stop.
@@ -408,11 +428,35 @@ export function useReciteMode(
     sessionRef.current += 1;
     setMarks(NO_MARKS);
     setAllNotes(NO_NOTES);
-    setReviewReady(false);
+    slippedRef.current = false;
+    setFinished(null);
     clearLatestMistake();
   }, [clearLatestMistake]);
 
-  const dismissReview = useCallback(() => setReviewReady(false), []);
+  const dismissFinished = useCallback(() => {
+    setFinished(null);
+    if (recordingSupported()) void discardRecording();
+  }, []);
+
+  // The last phrase has been graded: offer the session, and its sound once its
+  // file is made. A session that was put aside or replaced meanwhile stays gone.
+  const finishSession = useCallback(async (session: number, quiet: boolean) => {
+    if (session !== sessionRef.current) return;
+    const timeline = timelineRef.current;
+    const recorded = recordingSupported();
+    const spans = timeline.spans(0);
+    if (!spans.length && !slippedRef.current) {
+      if (recorded) void discardRecording();
+      return;
+    }
+    setFinished({ slipsOnly: !recorded, sound: recorded ? "preparing" : null, spans, quiet });
+    if (!recorded) return;
+    const sound = await finishRecording().catch(() => null);
+    if (session !== sessionRef.current) return;
+    setFinished(
+      (cur) => cur && { ...cur, sound, spans: timeline.spans(sound?.durationMs ?? 0) },
+    );
+  }, []);
 
   const stopRecording = useCallback((opts?: { atOnce?: boolean }) => {
     if (!recordingRef.current) return;
@@ -424,9 +468,7 @@ export function useReciteMode(
     const ended = opts?.atOnce
       ? Promise.resolve(driverStopRef.current())
       : driverFinishRef.current();
-    void ended.then(() => {
-      if (session === sessionRef.current) setReviewReady(true);
-    });
+    void ended.then(() => finishSession(session, opts?.atOnce === true));
     if (durationTimerRef.current !== null) {
       clearInterval(durationTimerRef.current);
       durationTimerRef.current = null;
@@ -450,7 +492,7 @@ export function useReciteMode(
     setShowingAll(false);
     clearGlow();
     if (activeRef.current) setStatus("armed");
-  }, [clearGlow, clearLatestMistake, reveal]);
+  }, [clearGlow, clearLatestMistake, finishSession, reveal]);
   stopRecordingRef.current = stopRecording;
 
   const driverDeps: ReciteDriverDeps = {
@@ -479,10 +521,14 @@ export function useReciteMode(
     touchLastSpeechAt,
     stopRecording: () => stopRecordingRef.current(),
     setMarks: (next) => {
+      if (next.size) slippedRef.current = true;
       setMarks(next);
       observeMistakes(next);
     },
-    noteTajweed: (changes) => setAllNotes((cur) => applyChanges(cur, changes)),
+    noteTajweed: (changes) => {
+      if (changes.length) slippedRef.current = true;
+      setAllNotes((cur) => applyChanges(cur, changes));
+    },
     notePlaces: (places, at, isFinal) => timelineRef.current.add(places, at, isFinal),
     glowWords: (words, isFinal) => {
       glowQueue.phraseAccepted(words, isFinal);
@@ -606,6 +652,8 @@ export function useReciteMode(
   );
 
   const disarm = useCallback(() => {
+    // What was not saved goes with the session.
+    if (activeRef.current && recordingSupported()) void discardRecording();
     activeRef.current = false;
     recordingRef.current = false;
     pausedRef.current = false;
@@ -640,6 +688,7 @@ export function useReciteMode(
   // need to depend on the (stable but hook-identity-changing) driver objects.
   useEffect(() => {
     return () => {
+      if (activeRef.current && recordingSupported()) void discardRecording();
       activeRef.current = false;
       recordingRef.current = false;
       sessionRef.current += 1;
@@ -656,8 +705,8 @@ export function useReciteMode(
     marks,
     notes,
     counts,
-    reviewReady,
-    dismissReview,
+    finished,
+    dismissFinished,
     latestMistake,
     reciteGlow,
     micError,

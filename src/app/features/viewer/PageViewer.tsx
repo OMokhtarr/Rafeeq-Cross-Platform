@@ -325,7 +325,7 @@ const PageViewer: React.FC = () => {
     [recite.marks, recite.notes],
   );
   const reviewShown =
-    recite.reviewReady && recite.status !== "recording" && reviewItems.length > 0;
+    recite.finished !== null && recite.status !== "recording" && reviewItems.length > 0;
   const [reviewRequested, setReviewRequested] = useState(false);
   const reviewOpen = reviewShown && reviewRequested;
   const closeReview = useCallback(() => setReviewRequested(false), []);
@@ -1618,7 +1618,7 @@ const PageViewer: React.FC = () => {
             <ReciteReviewBar
               count={reviewItems.length}
               onOpen={() => setReviewRequested(true)}
-              onClose={recite.dismissReview}
+              onClose={recite.dismissFinished}
             />
           )}
           <ReciteReviewSheet
