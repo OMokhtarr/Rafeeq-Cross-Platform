@@ -1,5 +1,7 @@
 package com.rafeeq.quranquiz.recite
 
+import org.goldenquran.tasmee.TasmeeRecording
+
 /**
  * One on-device recitation engine behind [RafeeqRecitePlugin]. Only one runs at a time.
  *
@@ -12,8 +14,11 @@ interface ReciteBackend {
      */
     fun prepare(onProgress: (Long, Long) -> Unit, done: (String?) -> Unit)
 
-    /** Open the mic and listen. [hint] is where the reciter is expected to start, if known. */
-    fun start(hint: Hint?, sink: ReciteSink)
+    /**
+     * Open the mic and listen. [hint] is where the reciter is expected to start, if known.
+     * [recording] is written with what the mic hears, by an engine that can record: Tasmee.
+     */
+    fun start(hint: Hint?, sink: ReciteSink, recording: TasmeeRecording? = null)
 
     /** Close the mic. Nothing more reaches the sink of the run that was stopped. */
     fun stop()

@@ -66,6 +66,17 @@ export interface RafeeqRecitePlugin {
   /** Closes the mic and resolves once the run has ended; its last finals still
    *  arrive until then. A stop or a new start ends it at once. */
   finish(): Promise<void>;
+  /** Closes the recording and makes its sound file. Null when nothing was recorded. */
+  finishRecording(): Promise<{ recording: { id: string; durationMs: number } | null }>;
+  /** Keeps the unsaved recording `id`, with its details as JSON text. */
+  saveRecording(args: { id: string; details: string }): Promise<void>;
+  /** The details of every saved recording, in no order. */
+  listRecordings(): Promise<{ details: string[] }>;
+  deleteRecording(args: { id: string }): Promise<void>;
+  /** Deletes the recording that was not saved, if any. */
+  discardRecording(): Promise<void>;
+  /** The sound file of a recording, saved or not. Rejects when it is gone. */
+  recordingPath(args: { id: string }): Promise<{ path: string }>;
   addListener(
     name: "reciteEvent",
     cb: (e: NativeReciteEvent) => void,

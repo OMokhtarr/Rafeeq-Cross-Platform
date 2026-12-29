@@ -29,6 +29,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.goldenquran.tasmee.TasmeeRecording
 
 /**
  * Tilawa (yazinsai), on the device after a one-time download: the SDK fetches its lite model
@@ -86,7 +87,7 @@ class TilawaBackend(context: Context) : ReciteBackend {
         }
     }
 
-    override fun start(hint: Hint?, sink: ReciteSink) {
+    override fun start(hint: Hint?, sink: ReciteSink, recording: TasmeeRecording?) {
         stop()
         val id = run
         this.sink = sink
