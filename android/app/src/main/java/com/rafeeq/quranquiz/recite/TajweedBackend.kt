@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.goldenquran.tasmee.TasmeeRecording
 
 /**
  * TajweedFormer V4 (Quran Lab, NPL-1.3), on the device after a one-time download of its model
@@ -77,7 +78,7 @@ class TajweedBackend(context: Context) : ReciteBackend {
         }
     }
 
-    override fun start(hint: Hint?, sink: ReciteSink) {
+    override fun start(hint: Hint?, sink: ReciteSink, recording: TasmeeRecording?) {
         stop()
         val id = run
         this.sink = sink

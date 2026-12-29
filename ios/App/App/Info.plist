@@ -40,7 +40,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Rafeeq uses your location to work out prayer times and the Qibla direction.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Rafeeq listens in Recite mode to follow your recitation and mark mistakes.</string>
+	<string>Rafeeq listens in Recite mode to follow your recitation and mark mistakes, and records it on your phone so you can hear it again.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

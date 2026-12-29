@@ -519,19 +519,52 @@ export interface AppStrings {
     identifying: string;
     rateLimited: string;
     listeningPaused: string;
+    recitePaused: string;
     mistakeWrong: string;
     mistakeMissed: string;
     slipVowel: string;
     slipMadd: string;
     slipGhunnah: string;
     slipQalqalah: string;
-    reviewCount: (n: number) => string;
     reviewOpen: string;
     reviewTitle: string;
     reviewLimits: string;
     mistakeAyah: (n: string) => string;
+    reciteBegin: string;
+    noSlipsYet: string;
+    mistakesCount: (n: number) => string;
+    tajweedCount: (n: number) => string;
     hearAyah: string;
     stopAyah: string;
+    hearMe: string;
+    hearReciter: string;
+    me: string;
+    reciter: string;
+    showOnMushaf: string;
+    noSlipsNoticed: string;
+    soundMissing: string;
+    soundPreparing: string;
+    timeline: string;
+    notSaved: string;
+    goBack: string;
+    saveQuestion: string;
+    save: string;
+    dontSave: string;
+    saved: string;
+    savedRecitations: string;
+    fullTitle: (max: number) => string;
+    replaceOldest: string;
+    savedEmpty: string;
+    listFailed: string;
+    saveFailed: string;
+    deleteFailed: string;
+    deleteRecitation: string;
+    deleteLabel: string;
+    savedOf: (n: number, max: number) => string;
+    fullBody: (name: string, date: string) => string;
+    recordingNoteTitle: string;
+    recordingNote: string;
+    ok: string;
   };
 
   playback: {
@@ -1448,24 +1481,63 @@ const ar: AppStrings = {
     identifying: "جاري تحديد الآية…",
     rateLimited: "تم إبطاء الاستماع مؤقتًا (الحد الأقصى للطلبات)…",
     listeningPaused: "المايكروفون متوقف حتى تنتهي الآية",
+    recitePaused: "التسميع متوقف مؤقتًا",
     mistakeWrong: "كلمة خاطئة",
     mistakeMissed: "كلمة ناقصة",
     slipVowel: "حركة خاطئة",
     slipMadd: "المد قصير",
     slipGhunnah: "لم تُسمع الغنة",
     slipQalqalah: "لم تُسمع القلقلة",
-    reviewCount: (n) => {
-      if (n === 1) return "ملاحظة واحدة";
-      if (n === 2) return "ملاحظتان";
-      const few = n % 100 >= 3 && n % 100 <= 10;
-      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"}`;
-    },
     reviewOpen: "مراجعة",
     reviewTitle: "مراجعة التسميع",
     reviewLimits: "لا يفحص التطبيق كل أحكام التجويد، وقد تفوته بعض الأخطاء.",
     mistakeAyah: (n) => `في الآية ${n}`,
+    reciteBegin: "ابدأ التلاوة",
+    noSlipsYet: "لا أخطاء حتى الآن",
+    mistakesCount: (n) => {
+      if (n === 1) return "خطأ واحد";
+      if (n === 2) return "خطآن";
+      const rest = n % 100;
+      const noun = n === 0 || (rest >= 3 && rest <= 10) ? "أخطاء" : rest > 10 ? "خطأً" : "خطأ";
+      return `${toHindiNumbers(n)} ${noun}`;
+    },
+    tajweedCount: (n) => {
+      if (n === 1) return "ملاحظة تجويد";
+      if (n === 2) return "ملاحظتا تجويد";
+      const few = n === 0 || (n % 100 >= 3 && n % 100 <= 10);
+      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"} تجويد`;
+    },
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
+    hearMe: "استمع لتلاوتي",
+    hearReciter: "استمع للقارئ",
+    me: "تلاوتي",
+    reciter: "القارئ",
+    showOnMushaf: "عرض في المصحف",
+    noSlipsNoticed: "لم يلاحظ التطبيق أخطاء",
+    soundMissing: "لم يُسجَّل الصوت",
+    soundPreparing: "جاري تجهيز الصوت…",
+    timeline: "موضع الاستماع",
+    notSaved: "لم يُحفظ",
+    goBack: "رجوع",
+    saveQuestion: "حفظ التسميع؟",
+    save: "حفظ",
+    dontSave: "لا",
+    saved: "حُفظ",
+    savedRecitations: "التسميعات المحفوظة",
+    fullTitle: (max) => `لديك ${toHindiNumbers(max)} تسميعات محفوظة`,
+    replaceOldest: "حذف الأقدم والحفظ",
+    savedEmpty: "بعد التسميع يمكنك حفظ تلاوتك لتجدها هنا.",
+    listFailed: "تعذّرت قراءة التسميعات المحفوظة. ارجع ثم افتح القائمة مرة أخرى.",
+    saveFailed: "تعذّر الحفظ. تأكد من وجود مساحة على الهاتف.",
+    deleteFailed: "تعذّر الحذف. حاول مرة أخرى.",
+    deleteRecitation: "حذف هذا التسميع؟",
+    deleteLabel: "حذف",
+    savedOf: (n, max) => `${toHindiNumbers(n)} من ${toHindiNumbers(max)}`,
+    fullBody: (name, date) => `لحفظ هذا التسميع سيُحذف الأقدم: ${name}، ${date}.`,
+    recordingNoteTitle: "تسجيل تلاوتك",
+    recordingNote: "يُسجَّل تسميعك على هاتفك لتستمع إليه بعد التلاوة، ولا يُرسل إلى أي مكان.",
+    ok: "حسنًا",
   },
   playback: {
     title: "إعدادات التشغيل",
@@ -1613,7 +1685,7 @@ const ar: AppStrings = {
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
     tajweedNotes: "ملاحظات التجويد",
-    tajweedNotesDesc: "تُظهر أخطاء المد والغنة والقلقلة أثناء التسميع",
+    tajweedNotesDesc: "تُظهر أخطاء الحركات والمد والغنة والقلقلة أثناء التسميع",
     mushafType: "نوع المصحف",
     mushafScreen: {
       title: "نوع المصحف",
@@ -2404,19 +2476,53 @@ const en: AppStrings = {
     identifying: "Identifying the verse…",
     rateLimited: "Slowing down temporarily (rate limit)…",
     listeningPaused: "Microphone off until the ayah ends",
+    recitePaused: "Reciting is paused",
     mistakeWrong: "Wrong word",
     mistakeMissed: "Missed word",
     slipVowel: "Wrong harakah",
     slipMadd: "Madd too short",
     slipGhunnah: "Ghunnah not heard",
     slipQalqalah: "Qalqalah not heard",
-    reviewCount: (n) => (n === 1 ? "1 note" : `${n} notes`),
     reviewOpen: "Review",
     reviewTitle: "Recitation review",
     reviewLimits: "The app doesn't check every tajweed rule and may miss some slips.",
     mistakeAyah: (n) => `in ayah ${n}`,
+    reciteBegin: "Start reciting",
+    noSlipsYet: "No slips noticed so far",
+    mistakesCount: (n) => (n === 1 ? "1 mistake" : `${n} mistakes`),
+    tajweedCount: (n) => (n === 1 ? "1 tajweed note" : `${n} tajweed notes`),
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",
+    hearMe: "Hear me",
+    hearReciter: "Hear the reciter",
+    me: "Me",
+    reciter: "Reciter",
+    showOnMushaf: "Show on the mushaf",
+    noSlipsNoticed: "The app noticed no slips",
+    soundMissing: "The sound was not recorded",
+    soundPreparing: "Preparing the sound…",
+    timeline: "Place in the recording",
+    notSaved: "Not saved",
+    goBack: "Go back",
+    saveQuestion: "Save this recitation?",
+    save: "Save",
+    dontSave: "No",
+    saved: "Saved",
+    savedRecitations: "Saved recitations",
+    fullTitle: (max) => `You have ${max} saved recitations`,
+    replaceOldest: "Delete the oldest and save",
+    savedEmpty: "After reciting, you can save your recitation and find it here.",
+    listFailed: "Couldn't read your saved recitations. Go back and open the list again.",
+    saveFailed: "Couldn't save. Check that the phone has free space.",
+    deleteFailed: "Couldn't delete. Try again.",
+    deleteRecitation: "Delete this recitation?",
+    deleteLabel: "Delete",
+    savedOf: (n, max) => `${n} of ${max}`,
+    fullBody: (name, date) => `To save this one, the oldest will be deleted: ${name}, ${date}.`,
+    recordingNoteTitle: "Your recitation is recorded",
+    recordingNote:
+      "Your recitation is recorded on your phone so you can hear it afterwards. It isn't sent anywhere.",
+    ok: "OK",
   },
   playback: {
     title: "Playback Settings",
@@ -2562,7 +2668,7 @@ const en: AppStrings = {
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
     tajweedNotes: "Tajweed notes",
-    tajweedNotesDesc: "Shows madd, ghunnah and qalqalah slips while you recite",
+    tajweedNotesDesc: "Shows harakah, madd, ghunnah and qalqalah slips while you recite",
     mushafType: "Mushaf type",
     mushafScreen: {
       title: "Mushaf type",

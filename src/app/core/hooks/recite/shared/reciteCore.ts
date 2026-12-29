@@ -11,7 +11,7 @@ import {
   verseWordCount,
   type RecitePosition,
 } from "../../../services/quran/recite-matcher.service";
-import type { TajweedChange } from "../../../services/audio/speech-to-text-stream.service";
+import type { SttPlace, TajweedChange } from "../../../services/audio/speech-to-text-stream.service";
 import type { ExpectedWord, Marks } from "../../../services/quran/recite-aligner.service";
 import type { RevealAnimator } from "./useRevealAnimator";
 
@@ -43,11 +43,16 @@ export interface ReciteDriverDeps {
   setNoMatchHint: (v: boolean) => void;
   touchLastSpeechAt: () => void;
   stopRecording: () => void;
+  /** A call took the microphone. */
+  micTaken: () => void;
   /** The session's red words changed (recite mistake detection). */
   setMarks: (marks: Marks) => void;
   /** Words whose harakat or tajweed verdict changed. They may still come while
    *  the session is paused or has just stopped, for the last phrase. */
   noteTajweed: (changes: TajweedChange[]) => void;
+  /** Words placed by `at` ms into the recording. They too may still come for
+   *  the last phrase of a paused or stopped session. */
+  notePlaces: (places: SttPlace[], at: number, isFinal: boolean) => void;
   /** Words an interim or final accepted as recited (they glow once shown).
    *  A final ends the phrase, so its words can glow again when re-said. */
   glowWords: (words: ExpectedWord[], isFinal: boolean) => void;
@@ -72,6 +77,8 @@ export interface ReciteDriver {
   pause: () => void;
   /** Opens the microphone again and carries on from where `pause` left off. */
   resume: () => void;
+  /** The microphone is open: not still being asked for, and not paused. */
+  isListening: () => boolean;
   /** The reveal position jumped without speech (manual reveal buttons, a
    *  page landing under the session) — continue matching from `pos` so the
    *  words passed over are not treated as skipped. */

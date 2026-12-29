@@ -10,6 +10,7 @@ interface MockStream {
   onEvent: (e: SttStreamEvent) => void;
   onError: (message: string) => void;
   onHeard?: () => void;
+  record?: string;
   stopped: boolean;
 }
 const mockStreams: MockStream[] = [];
@@ -17,9 +18,9 @@ jest.mock("../../services/audio/speech-to-text-stream.service", () => ({
   openSttStream: (
     onEvent: MockStream["onEvent"],
     onError: MockStream["onError"],
-    options?: { onHeard?: () => void },
+    options?: { onHeard?: () => void; record?: string },
   ) => {
-    const stream: MockStream = { onEvent, onError, onHeard: options?.onHeard, stopped: false };
+    const stream: MockStream = { onEvent, onError, onHeard: options?.onHeard, record: options?.record, stopped: false };
     mockStreams.push(stream);
     return Promise.resolve({
       stop: () => {
@@ -136,6 +137,15 @@ it("carries on from the same place with the red words kept", async () => {
   await say("أولئك على هدى من ربهم", true);
   await wait(3000);
   expect(recite.recitePartialTarget).toMatchObject({ sura: 2, aya: 5, revealedWordCount: 5 });
+});
+
+it("a pause goes on in the same recording", async () => {
+  act(() => recite.pauseListening());
+  await act(async () => recite.resumeListening());
+  expect(mockStreams.map((s) => s.record)).toEqual(["new", "continue"]);
+  act(() => recite.stopRecording());
+  await act(async () => recite.startRecording());
+  expect(last().record).toBe("new");
 });
 
 it("clears the mistake when the ayah is said right after hearing it", async () => {

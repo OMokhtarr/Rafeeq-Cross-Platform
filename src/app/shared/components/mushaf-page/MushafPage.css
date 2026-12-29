@@ -251,6 +251,17 @@
   text-decoration-color: #ffb74d;
 }
 
+/* The slip a review is about: a ring that takes no room, so the line stays put.
+   No taller than the word, as the line cuts off what is above and below it. */
+.mushaf-word-outlined::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+  border: 2px solid var(--color-gold);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
 /* Recite glow: a green copy of the word (own all-green font palette, set
    inline) laid over it that holds, then fades. Never intercepts taps. */
 .mushaf-word--glowing {

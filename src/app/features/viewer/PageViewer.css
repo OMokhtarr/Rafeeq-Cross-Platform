@@ -263,8 +263,8 @@
   }
 }
 
-/* Recording bar — replaces the entire toolbar row while recite mode is
-   actively capturing, so duration + live transcript have the full width. */
+/* Recording bar — the inside of the top pill while recite mode is actively
+   capturing, so duration + live transcript have the full width. */
 .recite-recording-bar {
   display: flex;
   align-items: center;
@@ -589,6 +589,9 @@
   color: var(--color-gold);
   opacity: 0.4;
   transition: color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+}
+.toolbar-button.saved-recitations-button {
+  color: var(--color-gold);
 }
 .toolbar-button.bookmark-button--active {
   color: var(--color-gold);
@@ -982,6 +985,54 @@
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
+}
+
+/* ── Reciting: pill bars ────────────────────────────────────────────────
+   The bars give way to pills (ReciteCountersPill.css) that share their bands
+   with the page strip and the page number, so both stay in view. Only these
+   overlays change: the bands keep their padding, so the text never moves. */
+.mushaf-container.reciting .rfq-tab-bar,
+.mushaf-container.review-waiting .rfq-tab-bar {
+  transform: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s 0.2s;
+}
+.mushaf-container.immersive .rec-pill--top {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.rec-pill--top {
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+/* The toolbar coming back after a recitation. */
+.top-toolbar--back {
+  animation: rec-pill-in 0.2s ease-out;
+}
+/* Not sideways, where the strip and the number are part of the scrolling page
+   and a new height would move the text. */
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .mushaf-container.reciting .page-edge-bottom,
+  .mushaf-container.review-waiting .page-edge-bottom {
+    bottom: calc(var(--safe-inset-bottom) + 7px);
+    padding-block: 0;
+    line-height: 50px;
+  }
+  .mushaf-container.reciting .page-edge-top {
+    padding-block: 4px 0;
+    line-height: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-container.reciting .rfq-tab-bar,
+  .mushaf-container.review-waiting .rfq-tab-bar,
+  .rec-pill--top {
+    transition: none;
+  }
+  .top-toolbar--back {
+    animation: none;
+  }
 }
 
 .mushaf-page {
@@ -1926,6 +1977,16 @@
   }
   .mushaf-page {
     padding: 10px 4px;
+  }
+  /* Reciting shows its bars all the time, so here too the page keeps clear of
+     them. From entering Recite Mode, not from the first word: the text must not
+     move once reciting starts. */
+  .mushaf-container.recite-mode .mushaf-content {
+    margin: 0;
+    padding: var(--bottom-nav-height, 65px) 0;
+  }
+  .mushaf-container.recite-mode .mushaf-page {
+    padding: 16px 6px;
   }
 }
 

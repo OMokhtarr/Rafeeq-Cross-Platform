@@ -21,6 +21,7 @@ import org.goldenquran.tasmee.TasmeeChecker
 import org.goldenquran.tasmee.TasmeeEngine
 import org.goldenquran.tasmee.TasmeePhonemeLane
 import org.goldenquran.tasmee.TasmeePhonemeSpans
+import org.goldenquran.tasmee.TasmeeRecording
 import org.goldenquran.tasmee.TrackedAyah
 import org.goldenquran.tasmee.TrackedSession
 import org.goldenquran.tasmee.WordMatchStatus
@@ -147,12 +148,14 @@ class TasmeeBackend(context: Context) : ReciteBackend {
         }
     }
 
-    override fun start(hint: Hint?, sink: ReciteSink) {
+    override fun start(hint: Hint?, sink: ReciteSink, recording: TasmeeRecording?) {
         stop()
         val id = run
         this.sink = sink
         val engine = (warm ?: newEngine()).also { warm = null }
         this.engine = engine
+        // The retry after a busy mic starts this same engine, so it goes on in the same file.
+        engine.recording = recording
         onlySurah = hint?.surah
         detector = newDetector(id, onlySurah)
         startJob = scope.launch {

@@ -19,6 +19,7 @@ export type {
   SttStreamHandle,
   OpenStream,
   OpenStreamOptions,
+  SttPlace,
   TajweedChange,
   TajweedReason,
 } from "./stt/types";

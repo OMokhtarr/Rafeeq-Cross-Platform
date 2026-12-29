@@ -1,0 +1,52 @@
+.rec-card-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-3) var(--space-3) calc(var(--safe-inset-bottom) + var(--space-5));
+  background: rgba(0, 0, 0, 0.55);
+}
+.rec-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--max-width-mobile, 600px) - 2 * var(--space-3));
+  padding: var(--space-5);
+  background: #ffffff;
+  border: 1px solid var(--color-gold);
+  border-radius: 25px;
+  color: var(--color-text-primary);
+}
+[data-theme="night"] .rec-card {
+  background: #1c1a18;
+  border-color: rgba(212, 180, 140, 0.4);
+}
+.rec-card:focus {
+  outline: none;
+}
+.rec-card h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.rec-card p {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+  line-height: 1.7;
+}
+.rec-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.rec-card-actions .rf-btn {
+  flex: 1;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 999px;
+  font-size: var(--text-base);
+}
+.rec-card-actions .rf-btn--secondary {
+  border-color: var(--color-gold);
+}

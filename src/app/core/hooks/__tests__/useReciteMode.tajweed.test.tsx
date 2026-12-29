@@ -119,23 +119,32 @@ it("a missed word hides its note, in the bar too", async () => {
   expect(recite.latestMistake).toBeNull();
 });
 
-it("shows only wrong harakat with tajweed notes off", async () => {
+it("shows no notes with tajweed notes off", async () => {
   act(() => root.render(<Harness tajweedNotes={false} />));
   await note(1, "madd");
   await note(2, "vowel");
-  expect(notes()).toEqual([["2:3:2", "vowel"]]);
+  expect(notes()).toEqual([]);
+});
+
+it("counts mistakes and tajweed slips apart", async () => {
+  await note(1, "vowel");
+  await say("رزقناهم ينفقون", true);
+  await act(async () => jest.advanceTimersByTime(600));
+  expect(recite.counts).toEqual({ mistakes: 1, tajweed: 1 });
+  await note(1, null);
+  expect(recite.counts).toEqual({ mistakes: 1, tajweed: 0 });
 });
 
 it("stopping waits for the last phrase", async () => {
   act(() => recite.stopRecording());
   expect(recite.status).toBe("armed");
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).toBeNull();
   await note(4, "madd");
   await act(async () => last().finished());
   expect(notes()).toEqual([["2:3:4", "madd"]]);
-  expect(recite.reviewReady).toBe(true);
-  act(() => recite.dismissReview());
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).not.toBeNull();
+  act(() => recite.dismissFinished());
+  expect(recite.finished).toBeNull();
 });
 
 it("drops late notes of an earlier recording", async () => {
@@ -145,7 +154,7 @@ it("drops late notes of an earlier recording", async () => {
   await note(4, "madd", { stream: first });
   await act(async () => first.finished());
   expect(notes()).toEqual([]);
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).toBeNull();
 });
 
 it("leaving while finishing shows no review", async () => {
@@ -154,7 +163,7 @@ it("leaving while finishing shows no review", async () => {
   act(() => recite.disarm());
   expect(last().stop).toHaveBeenCalled();
   await act(async () => last().finished());
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).toBeNull();
   expect(notes()).toEqual([]);
   expect(recite.marks.size).toBe(0);
 });
@@ -170,12 +179,13 @@ it("pausing to hear an ayah keeps the notes of its phrase", async () => {
 });
 
 it("stopping while paused still waits for the phrase before the pause", async () => {
+  await note(4, "madd");
   act(() => recite.pauseListening());
   act(() => recite.stopRecording());
   await act(async () => {});
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).toBeNull();
   await act(async () => last().finished());
-  expect(recite.reviewReady).toBe(true);
+  expect(recite.finished).not.toBeNull();
 });
 
 it("uses stop for an engine without finish", async () => {
@@ -183,15 +193,10 @@ it("uses stop for an engine without finish", async () => {
   mockHasFinish = false;
   await act(async () => recite.arm(2, mockPage));
   await act(async () => recite.startRecording());
+  await note(4, "madd");
   await act(async () => recite.stopRecording());
   expect(last().stop).toHaveBeenCalled();
-  expect(recite.reviewReady).toBe(true);
-});
-
-it("stopping at once does not wait", async () => {
-  await act(async () => recite.stopRecording({ atOnce: true }));
-  expect(last().stop).toHaveBeenCalled();
-  expect(last().finish).not.toHaveBeenCalled();
+  expect(recite.finished).not.toBeNull();
 });
 
 it("notes are cleared by a new recording", async () => {
@@ -201,5 +206,5 @@ it("notes are cleared by a new recording", async () => {
   expect(notes()).toHaveLength(1);
   await act(async () => recite.startRecording());
   expect(notes()).toEqual([]);
-  expect(recite.reviewReady).toBe(false);
+  expect(recite.finished).toBeNull();
 });

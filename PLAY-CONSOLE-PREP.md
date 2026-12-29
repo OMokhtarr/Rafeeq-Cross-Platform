@@ -324,7 +324,8 @@ QF — the QF end-user policy is <https://quran.com/privacy>, not the
 developer-privacy packet).
 
 **Commitments the policy makes** (keep the app true to them): recite audio is
-opt-in, live-only and never stored; religious information is treated as
+opt-in, kept only on the phone, and only if the person saves it (at most 10
+recordings, not in backups or sync); religious information is treated as
 sensitive data; no AI training on user content and no ad profiling;
 API-related breaches reported to Quran Foundation **within 24 hours**;
 deletion requests answered within 30 days. `terms.html` carries the QF

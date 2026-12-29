@@ -82,6 +82,8 @@ describe("quiz recite with an on-device engine", () => {
     expect(openSttStream).toHaveBeenCalledTimes(1);
     expect(latest.micError).not.toBe("OFFLINE");
     expect((openSttStream as jest.Mock).mock.calls[0][2].hint).toEqual({ surah: 2, ayah: 255, word: 3 });
+    // Quizzes are never recorded.
+    expect((openSttStream as jest.Mock).mock.calls[0][2].record).toBeUndefined();
   });
 
   it("counts the hint over the corpus words, not the page words", async () => {

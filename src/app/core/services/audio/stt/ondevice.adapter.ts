@@ -17,10 +17,10 @@ import {
   corpusWordsFor,
 } from "./ondevice-words";
 import type { PluginListenerHandle } from "@capacitor/core";
-import type { NativeReciteEvent, NativeWord } from "./ondevice.plugin";
+import type { NativeReciteError, NativeReciteEvent, NativeWord } from "./ondevice.plugin";
 import { RafeeqRecite } from "./ondevice.plugin";
 import type { ReciteEngine } from "./recite-engine.setting";
-import type { OpenStream, SttStreamEvent, SttWord } from "./types";
+import type { OpenStream, SttPlace, SttStreamEvent, SttWord } from "./types";
 
 type Engine = Exclude<ReciteEngine, "soniox">;
 type Hint = { surah: number; ayah: number; word: number };
@@ -40,6 +40,7 @@ export function cancelPendingOnDeviceStart(): void {
 export function openOnDeviceStream(engine: Engine): OpenStream {
   return async (onEvent, onError, options) => {
     const hint = options?.hint;
+    const record = engine === "tasmee" ? options?.record : undefined;
     const nativeHint: Hint | undefined = hint && {
       ...hint,
       word: corpusIndexToEngine(engine, hint.surah, hint.ayah, hint.word),
@@ -88,6 +89,15 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       return out;
     };
 
+    const toPlaces = (native: NativeWord[]): SttPlace[] =>
+      native.map((w) => ({
+        surah: w.surah,
+        ayah: w.ayah,
+        word: corpusStartIndex(engine, w),
+        ok: w.ok,
+        ...(w.ok || w.heard?.trim() ? {} : { silent: true as const }),
+      }));
+
     const toEvent = async (
       e: NativeReciteEvent,
     ): Promise<SttStreamEvent | null> => {
@@ -102,13 +112,9 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         text: words.map((w) => w.word).join(" "),
         isFinal: e.isFinal,
         words,
-        places: e.words.map((w) => ({
-          surah: w.surah,
-          ayah: w.ayah,
-          word: corpusStartIndex(engine, w),
-          ok: w.ok,
-        })),
+        places: toPlaces(e.words),
         ...(e.tajweed ? { tajweed: e.tajweed } : {}),
+        ...(e.at === undefined ? {} : { at: e.at }),
       };
     };
 
@@ -127,7 +133,8 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
     };
 
     // The mic is closed and the last phrase is being graded: only its tajweed
-    // changes go through, since stopping never reveals anything.
+    // changes and its time in the recording go through, since stopping never
+    // reveals anything.
     let finishing = false;
     const finish = async () => {
       if (stopped || finishing) return;
@@ -166,8 +173,25 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
       onError(message);
     };
 
+    const micLost = (e: NativeReciteError) => {
+      // A session pauses and goes on. When the app is left the page sees to that.
+      if (record && e.code === "left") return;
+      if (record && e.code === "interrupted") {
+        if (!stopped && !finishing) options?.onMicTaken?.();
+        return;
+      }
+      reportError(e.message);
+    };
+
     const sendNotes = (e: NativeReciteEvent) => {
-      if (e.tajweed) onEvent({ text: "", isFinal: e.isFinal, tajweed: e.tajweed });
+      const timed = e.at !== undefined && e.words;
+      if (!e.tajweed && !timed) return;
+      onEvent({
+        text: "",
+        isFinal: e.isFinal,
+        ...(e.tajweed ? { tajweed: e.tajweed } : {}),
+        ...(timed ? { at: e.at, places: toPlaces(timed) } : {}),
+      });
     };
 
     // One promise chain keeps events and errors in arrival order across the
@@ -203,7 +227,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         if (started && !stopped && !finishing) options?.onHeard?.();
       }),
       RafeeqRecite.addListener("reciteError", (e) => {
-        chain = chain.then(() => reportError(e.message));
+        chain = chain.then(() => micLost(e));
       }),
     ]);
 
@@ -219,6 +243,7 @@ export function openOnDeviceStream(engine: Engine): OpenStream {
         RafeeqRecite.start({
           engine,
           ...(nativeHint ? { hint: nativeHint } : {}),
+          ...(record ? { record } : {}),
         }).then(() => {
           started = true;
         }),

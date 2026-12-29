@@ -1,3 +1,4 @@
+import AVFoundation
 import TasmeeEngine
 import XCTest
 @testable import RafeeqRecite
@@ -234,22 +235,32 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertEqual(done, 1)
     }
 
-    /// Al-Ikhlas from a real voice, found and followed without a hint. The
-    /// recording is fetched by ios-compile.yml.
+    /// Al-Ikhlas from a real voice, found and followed without a hint, and
+    /// recorded. The recitation is fetched by ios-compile.yml.
     func testFollowsARealRecitation() throws {
         guard let path = ProcessInfo.processInfo.environment["RECITATION"] else {
             throw XCTSkip("RECITATION is not set")
         }
         let reciter = TasmeeReciter(quranText: Self.quranText)
         var failure: TasmeeReciter.Failure?
+        let clip = try AVAudioFile(forReading: URL(fileURLWithPath: path))
+        let pcm = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).pcm")
+        defer { try? FileManager.default.removeItem(at: pcm) }
+        let recording = try TasmeeRecording(url: pcm)
+        /// Where in the recording each event was heard, in samples.
+        var heardAt: [Int64] = []
         reciter.start(
-            hint: nil, listen: { $0.feedTestWav(URL(fileURLWithPath: path)) },
+            hint: nil, listen: { $0.feedTestWav(URL(fileURLWithPath: path)) }, recording: recording,
             onWords: { words, isFinal, changed in
                 self.sent.append((words, isFinal))
                 self.notes += changed
+                heardAt.append(recording.eventSample)
             },
             onFailure: { failure = $0 })
         wait(upTo: 60) { failure != nil || self.settled.contains { $0.ayah == 4 && $0.word == 4 } }
+        // The last word can settle before the clip has ended.
+        let halfASecond = Int64(TasmeeRecording.rate / 2)
+        wait(upTo: 5) { recording.samples >= clip.length - halfASecond }
         reciter.stop()
 
         XCTAssertNil(failure)
@@ -261,5 +272,11 @@ final class TasmeeTrackerTests: XCTestCase {
         XCTAssertTrue(settled.allSatisfy(\.ok), "\(settled)")
         // A master reciter: every note would be a false one.
         XCTAssertEqual(notes.filter { $0.reason != nil }, [])
+
+        recording.close()
+        let recorded = Double(RecitationSound.durationMs(pcm)) / 1_000
+        XCTAssertEqual(recorded, Double(clip.length) / clip.fileFormat.sampleRate, accuracy: 0.5)
+        XCTAssertEqual(heardAt, heardAt.sorted())
+        XCTAssertGreaterThan(heardAt.last ?? 0, 0)
     }
 }

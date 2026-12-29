@@ -3,7 +3,7 @@
 "NSAlarmKitUsageDescription" = "يرنّ رفيق بالمنبّهات التي تضبطها حول مواقيت الصلاة.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
 "NSLocationWhenInUseUsageDescription" = "يستخدم رفيق موقعك لحساب مواقيت الصلاة واتجاه القبلة.";
-"NSMicrophoneUsageDescription" = "يستمع رفيق في وضع التسميع ليتابع تلاوتك ويُظهر الأخطاء.";
+"NSMicrophoneUsageDescription" = "يستمع رفيق في وضع التسميع ليتابع تلاوتك ويُظهر الأخطاء، ويسجّلها على هاتفك لتسمعها مرة أخرى.";
 "Continue reading" = "متابعة القراءة";
 "Hifz review" = "خطة المراجعة";
 "Azkar" = "الأذكار";

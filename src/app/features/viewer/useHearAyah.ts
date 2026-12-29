@@ -91,9 +91,12 @@ export function useHearAyah({
   }, [isPlaying, finish]);
 
   // The session ended or the review closed under it: go quiet, and leave the
-  // microphone alone.
+  // microphone alone. A session can end straight into its review.
+  const wasRecordingRef = useRef(recording);
   useEffect(() => {
-    if (recording || reviewing || !holdingRef.current) return;
+    const ended = wasRecordingRef.current && !recording;
+    wasRecordingRef.current = recording;
+    if (recording || (reviewing && !ended) || !holdingRef.current) return;
     holdingRef.current = false;
     silence();
   }, [recording, reviewing, silence]);
