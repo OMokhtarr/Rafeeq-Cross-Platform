@@ -23,6 +23,8 @@ export interface NativeReciteEvent {
   text?: string;
   /** On finals, from Tasmee only. */
   tajweed?: TajweedChange[];
+  /** Milliseconds into the recording. Only while recording. */
+  at?: number;
 }
 
 export interface NativeReciteError {
@@ -56,6 +58,8 @@ export interface RafeeqRecitePlugin {
   start(
     args: NativeEngineArgs & {
       hint?: { surah: number; ayah: number; word: number };
+      /** Tasmee only: a new recording, or on in the current one after a pause. */
+      record?: "new" | "continue";
     },
   ): Promise<void>;
   stop(): Promise<void>;

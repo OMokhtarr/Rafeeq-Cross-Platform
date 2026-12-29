@@ -79,7 +79,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   const streamHandleRef = useRef<SttStreamHandle | null>(null);
   // A closed stream whose last phrase is still being graded.
   const finishingRef = useRef<{ handle: SttStreamHandle; done: Promise<void> } | null>(null);
-  // Counts recordings, so a note that comes late counts only for its own: a
+  // Counts recordings, so a note or place that comes late counts only for its own: a
   // pause and the end of a phrase after stopping belong to the recording.
   const recordingIdRef = useRef(0);
   // The stream now being listened to. One that was paused may still deliver a
@@ -272,7 +272,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
   // Streaming engine: one continuous socket, words arrive near-live. No
   // speech gate or chunk cadence needed — leading silence just streams
   // until the silence timeout ends the session.
-  const openStream = useCallback(() => {
+  const openStream = useCallback((record: "new" | "continue") => {
     const id = ++streamIdRef.current;
     const current = () => id === streamIdRef.current;
     const recordingId = recordingIdRef.current;
@@ -280,8 +280,11 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     finishingRef.current = null;
     openSttStream(
       (event) => {
-        if (event.tajweed && recordingId === recordingIdRef.current) {
-          deps.noteTajweed(event.tajweed);
+        if (recordingId === recordingIdRef.current) {
+          if (event.places && event.at !== undefined) {
+            deps.notePlaces(event.places, event.at, event.isFinal);
+          }
+          if (event.tajweed) deps.noteTajweed(event.tajweed);
         }
         if (current()) handleStreamEvent(event);
       },
@@ -293,6 +296,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
         deps.stopRecording();
       },
       {
+        record,
         // Recitation whose words cannot be placed yet is no silence.
         onHeard: () => {
           if (current()) deps.touchLastSpeechAt();
@@ -322,7 +326,7 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     setMicError(null);
     identify.startIdentifying();
     deps.setIdentifying(true);
-    openStream();
+    openStream("new");
   }, [deps, identify, openStream]);
 
   const stop = useCallback(() => {
@@ -358,10 +362,12 @@ export function useDeepgramDriver(deps: ReciteDriverDeps): ReciteDriver {
     void finish();
   }, [finish, handleStreamEvent, identify]);
 
+  const resume = useCallback(() => openStream("continue"), [openStream]);
+
   const moveCursor = useCallback((pos: RecitePosition) => {
     const tracker = trackerRef.current;
     if (tracker) tracker.reset({ cursor: pos, marks: tracker.committed().marks }, TRACKER_OPTIONS);
   }, []);
 
-  return { micError, start, stop, finish, pause, resume: openStream, moveCursor };
+  return { micError, start, stop, finish, pause, resume, moveCursor };
 }

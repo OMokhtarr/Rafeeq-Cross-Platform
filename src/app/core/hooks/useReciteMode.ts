@@ -19,6 +19,7 @@ import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestM
 import { applyChanges, visibleNotes, type TajweedNotes } from "./recite/shared/tajweedNotes";
 import { countSlips, type SlipCounts } from "./recite/shared/slipCounts";
 import { useSettledMarks } from "./recite/shared/useSettledMarks";
+import { createAyahTimeline } from "./recite/shared/ayahTimeline";
 import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
 
 /**
@@ -206,6 +207,8 @@ export function useReciteMode(
   const activeRef = useRef(false);
   // True only while the mic is actively capturing.
   const recordingRef = useRef(false);
+  // Where each ayah of this recording sits in its sound.
+  const timelineRef = useRef(createAyahTimeline());
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Timestamp (ms) of the last chunk that produced real transcript text —
   // drives the "stopped talking" auto-stop.
@@ -480,6 +483,7 @@ export function useReciteMode(
       observeMistakes(next);
     },
     noteTajweed: (changes) => setAllNotes((cur) => applyChanges(cur, changes)),
+    notePlaces: (places, at, isFinal) => timelineRef.current.add(places, at, isFinal),
     glowWords: (words, isFinal) => {
       glowQueue.phraseAccepted(words, isFinal);
       // Words already on screen (a restart over revealed text) glow now;
@@ -529,6 +533,7 @@ export function useReciteMode(
     setNoMatchHint(false);
     setIdentifying(true);
     clearSlips();
+    timelineRef.current = createAyahTimeline();
     clearGlow();
     // Starting to recite: hide the page and reveal word-by-word as matched.
     reveal.reset(versesRef.current.length ? firstWordPosition(versesRef.current[0]) : null);

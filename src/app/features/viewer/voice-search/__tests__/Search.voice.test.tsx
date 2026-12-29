@@ -125,6 +125,8 @@ describe("search by voice", () => {
     await render();
     await click(button(tv.button));
     expect(openOnDeviceStream).toHaveBeenCalledWith("tasmee");
+    // A search is never recorded.
+    expect(open.mock.calls[0][2]?.record).toBeUndefined();
     expect(pause).toHaveBeenCalled();
     expect(host.textContent).toContain(tv.listening);
     await hear(2, 255);

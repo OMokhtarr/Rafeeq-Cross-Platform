@@ -399,6 +399,42 @@ describe("tajweed changes", () => {
   });
 });
 
+describe("recording", () => {
+  const word = { surah: 1, ayah: 2, word: 0, ok: true };
+
+  it.each(["new", "continue"] as const)("asks Tasmee for a %s recording", async (record) => {
+    await openOnDeviceStream("tasmee")(jest.fn(), jest.fn(), { record });
+    expect(plugin.start).toHaveBeenCalledWith({ engine: "tasmee", record });
+  });
+
+  it("asks no other engine", async () => {
+    await openOnDeviceStream("tilawa")(jest.fn(), jest.fn(), { record: "new" });
+    expect(plugin.start).toHaveBeenCalledWith({ engine: "tilawa" });
+  });
+
+  it("passes the time in the recording, only when there is one", async () => {
+    const onEvent = jest.fn();
+    await openOnDeviceStream("tasmee")(onEvent, jest.fn(), { record: "new" });
+    listeners.reciteEvent({ isFinal: false, words: [word], at: 1250 });
+    listeners.reciteEvent({ isFinal: true, words: [word] });
+    await flush();
+    expect(onEvent.mock.calls[0][0].at).toBe(1250);
+    expect(onEvent.mock.calls[1][0]).not.toHaveProperty("at");
+  });
+
+  it("passes the time of the last phrase while finishing", async () => {
+    const onEvent = jest.fn();
+    const handle = await openOnDeviceStream("tasmee")(onEvent, jest.fn(), { record: "new" });
+    plugin.finish.mockImplementation(async () => {
+      listeners.reciteEvent({ isFinal: true, words: [word], at: 9000 });
+    });
+    await handle.finish!();
+    expect(onEvent.mock.calls).toEqual([
+      [{ text: "", isFinal: true, at: 9000, places: [{ surah: 1, ayah: 2, word: 0, ok: true }] }],
+    ]);
+  });
+});
+
 describe("finish", () => {
   const change = { surah: 1, ayah: 2, word: 0, reason: "ghunnah" };
   const word = { surah: 1, ayah: 2, word: 0, ok: true };

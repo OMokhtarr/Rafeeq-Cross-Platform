@@ -46,13 +46,16 @@ export interface SttStreamEvent {
   places?: SttPlace[];
   /** Harakat and tajweed verdicts that changed, from the engine that judges them. */
   tajweed?: TajweedChange[];
+  /** Milliseconds into the recording by which these words were heard. Only
+   *  while recording. */
+  at?: number;
 }
 
 export interface SttStreamHandle {
   /** Closes the socket and releases the mic. Safe to call more than once. */
   stop: () => void;
   /** Closes the mic, then delivers what the last phrase still changes in
-   *  `tajweed` and nothing else. Resolves when nothing more will come. Only
+   *  `tajweed` and, while recording, its places and time; no text. Resolves when nothing more will come. Only
    *  the on-device engines have it. */
   finish?: () => Promise<void>;
 }
@@ -61,6 +64,9 @@ export interface OpenStreamOptions {
   /** Where recitation is expected to start. `word` is the 0-based index in
    *  the bundled corpus. Only the on-device engines use it. */
   hint?: { surah: number; ayah: number; word: number };
+  /** Record what is recited: in a new file, or on in the current one. Tasmee
+   *  only. Without it nothing is recorded. */
+  record?: "new" | "continue";
   /** Something is being recited, whether or not its words could be placed,
    *  about once a second. Tasmee only: it can hear for a while without sending
    *  a word, where the other engines send all they hear. */
