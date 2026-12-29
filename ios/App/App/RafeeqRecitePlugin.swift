@@ -10,12 +10,24 @@ import UIKit
 class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "RafeeqRecitePlugin"
     let jsName = "RafeeqRecite"
-    let pluginMethods: [CAPPluginMethod] = ["isAvailable", "prepare", "start", "stop", "finish"]
-        .map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods: [CAPPluginMethod] = [
+        "isAvailable", "prepare", "start", "stop", "finish", "finishRecording", "saveRecording",
+        "listRecordings", "deleteRecording", "discardRecording", "recordingPath",
+    ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    private let recordings = RecitationStore(
+        unsaved: RafeeqRecitePlugin.folder(in: .cachesDirectory),
+        saved: RafeeqRecitePlugin.folder(in: .applicationSupportDirectory))
+
+    private static func folder(in place: FileManager.SearchPathDirectory) -> URL {
+        FileManager.default.urls(for: place, in: .userDomainMask)[0].appendingPathComponent("recitations")
+    }
 
     // Main queue only from here down.
     private lazy var reciter = TasmeeReciter(
         quranText: Bundle.main.url(forResource: "quran-text", withExtension: "json", subdirectory: "public/data"))
+    private lazy var recorder = SessionRecorder(
+        folder: RafeeqRecitePlugin.folder(in: .cachesDirectory), store: recordings)
     /// The latest start. A stop or a newer start changes it, so the answer to
     /// an older microphone prompt no longer opens the microphone.
     private var latestStart = 0
@@ -24,6 +36,8 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     /// The app may play sound in the background, so iOS would leave the
     /// microphone open there. Leaving the app or a call ends the run instead.
     override func load() {
+        // What a closed or crashed app left unsaved is gone when it opens again.
+        recordings.clearUnsaved()
         observe(UIScene.didEnterBackgroundNotification) { $0.object is UIWindowScene } // Not the car's screen.
         observe(AVAudioSession.interruptionNotification) { note in
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
@@ -59,6 +73,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
         let place = call.getObject("hint")
         let hint = ReciteHint(
             surah: place?["surah"] as? Int ?? 0, ayah: place?["ayah"] as? Int ?? 0, word: place?["word"] as? Int ?? -1)
+        let record = call.getString("record")
         DispatchQueue.main.async {
             self.latestStart += 1
             let id = self.latestStart
@@ -66,7 +81,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
                 DispatchQueue.main.async {
                     guard id == self.latestStart else { return self.reject(call, "cancelled") }
                     guard allowed else { return self.reject(call, "mic-denied") }
-                    self.listen(from: hint)
+                    self.listen(from: hint, record: record)
                     call.resolve()
                 }
             }
@@ -90,9 +105,70 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func listen(from hint: ReciteHint?) {
+    /// Closes the recording and makes its sound file; null when nothing was recorded.
+    @objc func finishRecording(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.recorder.finish { id, durationMs in
+                let recording: Any = id.map { ["id": $0, "durationMs": durationMs] as Any } ?? NSNull()
+                call.resolve(["recording": recording])
+            }
+        }
+    }
+
+    @objc func discardRecording(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.recorder.discard()
+            call.resolve()
+        }
+    }
+
+    @objc func saveRecording(_ call: CAPPluginCall) {
+        withRecordings(call) {
+            try $0.save(call.getString("id") ?? "", details: call.getString("details") ?? "")
+            return [:]
+        }
+    }
+
+    @objc func listRecordings(_ call: CAPPluginCall) {
+        withRecordings(call) { ["details": $0.list()] }
+    }
+
+    @objc func deleteRecording(_ call: CAPPluginCall) {
+        withRecordings(call) {
+            try $0.delete(call.getString("id") ?? "")
+            return [:]
+        }
+    }
+
+    /// The sound file of a recording, saved or not; rejects when it is gone.
+    @objc func recordingPath(_ call: CAPPluginCall) {
+        withRecordings(call) {
+            guard let sound = try $0.sound(call.getString("id") ?? "") else { throw CocoaError(.fileNoSuchFile) }
+            return ["path": sound.path]
+        }
+    }
+
+    /// Answers `call` with what `work` gives; a file that cannot be read or written rejects it.
+    private func withRecordings(_ call: CAPPluginCall, _ work: (RecitationStore) throws -> [String: Any]) {
+        do {
+            call.resolve(try work(recordings))
+        } catch {
+            NSLog("RafeeqRecite: recording: %@", "\(error)")
+            reject(call, "recording-failed")
+        }
+    }
+
+    /// `record` is "new" for a new session, "continue" to go on in the same
+    /// recording. Without it an unsaved recording is left alone: a quiz or a voice
+    /// search is not a session.
+    private func listen(from hint: ReciteHint?, record: String?) {
+        // Nothing of an older run may be written once its recording is closed.
+        reciter.stop()
+        let recording = record == "new" ? recorder.begin() : record == "continue" ? recorder.current : nil
+        let timed = recording != nil
         reciter.start(
             hint: hint,
+            recording: recording,
             onHeard: { [weak self] in self?.notifyListeners("reciteHeard", data: [:]) },
             onWords: { [weak self] words, isFinal, notes in
                 let list = words.map { word -> [String: Any] in
@@ -111,6 +187,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
                         ]
                     }
                 }
+                if timed, let at = self?.recorder.eventMs() { event["at"] = at }
                 self?.notifyListeners("reciteEvent", data: event)
             },
             onFailure: { [weak self] failure in
@@ -132,6 +209,7 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
         case "model-missing": return "The recitation engine is not available."
         case "model-load-failed": return "The recitation engine could not be loaded."
         case "cancelled": return "Recitation was stopped before it began."
+        case "recording-failed": return "The recording could not be read or written."
         case "interrupted": return "Recitation was interrupted."
         default: return "The recitation engine stopped unexpectedly."
         }

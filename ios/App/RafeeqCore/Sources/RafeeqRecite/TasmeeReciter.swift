@@ -78,17 +78,20 @@ public final class TasmeeReciter {
 
     /// Open the microphone, which must be allowed already, and listen. `onHeard`
     /// is called while something is recited, whether or not its words can be
-    /// placed, about once a second.
+    /// placed, about once a second. `recording` is written with what the microphone
+    /// hears.
     public func start(
-        hint: ReciteHint?, onHeard: @escaping () -> Void,
+        hint: ReciteHint?, recording: TasmeeRecording? = nil, onHeard: @escaping () -> Void,
         onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
-        start(hint: hint, listen: { $0.start() }, onHeard: onHeard, onWords: onWords, onFailure: onFailure)
+        start(
+            hint: hint, listen: { $0.start() }, recording: recording, onHeard: onHeard, onWords: onWords,
+            onFailure: onFailure)
     }
 
     /// `listen` gives the engine its sound: the microphone, or a recording in tests.
     func start(
-        hint: ReciteHint?, listen: @escaping (TasmeeEngine) -> Void,
+        hint: ReciteHint?, listen: @escaping (TasmeeEngine) -> Void, recording: TasmeeRecording? = nil,
         onHeard: @escaping () -> Void = {},
         onWords: @escaping ([ReciteWord], Bool, [ReciteNote]) -> Void, onFailure: @escaping (Failure) -> Void
     ) {
@@ -97,6 +100,8 @@ public final class TasmeeReciter {
         let engine = warm ?? newEngine()
         warm = nil
         self.engine = engine
+        // New headphones start this same engine again, so it goes on in the same file.
+        engine.recording = recording
         self.onFailure = onFailure
         restarts = 0
         DispatchQueue.global(qos: .userInitiated).async { [weak self, lastWords] in
