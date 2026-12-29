@@ -109,8 +109,8 @@ class RafeeqRecitePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func finishRecording(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.recorder.finish { id, durationMs in
-                let recording: Any = id.map { ["id": $0, "durationMs": durationMs] as Any } ?? NSNull()
-                call.resolve(["recording": recording])
+                guard let id else { return call.resolve(["recording": NSNull()]) }
+                call.resolve(["recording": ["id": id, "durationMs": durationMs] as [String: Any]])
             }
         }
     }
