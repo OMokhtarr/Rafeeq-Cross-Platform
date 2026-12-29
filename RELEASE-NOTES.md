@@ -8,6 +8,46 @@ The release name is only shown in Play Console, never to users.
 
 ---
 
+## 1.1.0 (versionCode 35) — 2026-12-29
+
+**Release name:** `35 (1.1.0)`
+
+New since 34: recite mode records the recitation on the phone, to hear it back
+and save up to 10, with mistakes and tajweed notes counted apart and shown on
+the mushaf; and a call or leaving the app pauses it (PR #178). The rest of the
+notes sum up 30 to 34, for everyone coming from 29 or from closed testing. No
+new plugin. The privacy policy that covers the recordings is live since
+2026-12-29. First build of PR #178's Kotlin, and not yet tried on a phone: go
+through "Recordings of recite sessions" in `TODO.md`. The in-app What's new
+deck gets two cards: hearing your recitation, and stepping away from it.
+
+```
+<en-US>
+• New: hear your own recitation after recite mode, see your slips on the mushaf, and save up to 10
+• Mistakes and tajweed notes are counted apart
+• A call or leaving the app pauses your recitation
+• Recite mode is free, works offline and keeps up without pauses
+• Rafeeq is completely free, no subscription
+• Search by reciting part of a verse
+• Free sync of your notes, Hifz and settings
+• Save mushaf pages, customise every widget
+• Move to any point of a surah in the car
+</en-US>
+<ar>
+• جديد: استمع إلى تسميعك بعد أن تنتهي، وشاهد أخطاءك على المصحف، واحفظ حتى ١٠ تسميعات
+• عدّاد للأخطاء وآخر لملاحظات التجويد
+• يتوقف التسميع مؤقتًا عند المكالمة أو الخروج من التطبيق
+• وضع التسميع مجاني، يعمل دون اتصال ويتابعك دون توقف
+• رفيق مجاني بالكامل، بلا اشتراك
+• البحث بتلاوة جزء من آية
+• مزامنة ملاحظاتك وحفظك وإعداداتك مجانًا
+• حفظ صفحات المصحف وتخصيص كل الأدوات
+• انتقل إلى أي موضع من السورة في السيارة
+</ar>
+```
+
+---
+
 ## 1.1.0 (versionCode 34) — 2026-12-28
 
 **Release name:** `34 (1.1.0)`

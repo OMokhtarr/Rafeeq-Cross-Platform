@@ -1,6 +1,6 @@
 # TODO
 
-Rafeeq is live on Google Play (production), versionCode 29 (1.1.0); 34 is the next production build.
+Rafeeq is live on Google Play (production), versionCode 29 (1.1.0); 35 is the next production build.
 
 ## Next up
 
@@ -14,7 +14,8 @@ The app has no paid part any more: no paywall, no RevenueCat, and recite, Hifz
 streak restore and sync are free. On Android recite uses Tasmee, on the phone.
 RevenueCat showed 0 active subscriptions and 0 trials on 2026-12-23.
 
-- [ ] **Test version 34 before production.** Seek in the car, then check recite in the viewer and both quizzes in airplane
+- [ ] **Test version 35 before production.** Seek in the car, go through "Recordings
+      of recite sessions" below, then check recite in the viewer and both quizzes in airplane
       mode too.
 - [ ] **Stop sales in Play Console** once the free build is live on production:
       deactivate the `monthly` and `yearly` base plans of `rafeeq_pro`, then

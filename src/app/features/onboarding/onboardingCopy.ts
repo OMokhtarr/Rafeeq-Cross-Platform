@@ -386,6 +386,10 @@ const ar: OnboardingCopy = {
       title: "استمع لتسميعك",
       body: "يُسجَّل تسميعك على هاتفك لتعيد سماعه، وترى أخطاءه وملاحظات تجويده على المصحف. ويمكنك حفظ ١٠ تسميعات.",
     },
+    recitePauses: {
+      title: "اخرج وعُد إلى تسميعك",
+      body: "إذا جاءتك مكالمة أو خرجت من التطبيق توقف التسميع مؤقتًا، ثم يكمل من موضعك حين تعود خلال ١٠ دقائق.",
+    },
   },
   settings: {
     section: "الجولات والنصائح",
@@ -739,6 +743,10 @@ const en: OnboardingCopy = {
     reciteRecordings: {
       title: "Hear your own recitation",
       body: "Recite mode records you on your phone, so you can hear your slips and see them on the mushaf. You can save 10 recitations.",
+    },
+    recitePauses: {
+      title: "Step away and carry on",
+      body: "A call, or leaving the app, now pauses your recitation. Come back within 10 minutes and it goes on from where you were.",
     },
   },
   settings: {
