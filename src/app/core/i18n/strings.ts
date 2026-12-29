@@ -1613,7 +1613,7 @@ const ar: AppStrings = {
     tajweed: "ألوان التجويد",
     tajweedDesc: "تلوين أحكام التجويد في الآيات",
     tajweedNotes: "ملاحظات التجويد",
-    tajweedNotesDesc: "تُظهر أخطاء المد والغنة والقلقلة أثناء التسميع",
+    tajweedNotesDesc: "تُظهر أخطاء الحركات والمد والغنة والقلقلة أثناء التسميع",
     mushafType: "نوع المصحف",
     mushafScreen: {
       title: "نوع المصحف",
@@ -2562,7 +2562,7 @@ const en: AppStrings = {
     tajweed: "Tajweed Colors",
     tajweedDesc: "Color-code tajweed rules in verses",
     tajweedNotes: "Tajweed notes",
-    tajweedNotesDesc: "Shows madd, ghunnah and qalqalah slips while you recite",
+    tajweedNotesDesc: "Shows harakah, madd, ghunnah and qalqalah slips while you recite",
     mushafType: "Mushaf type",
     mushafScreen: {
       title: "Mushaf type",

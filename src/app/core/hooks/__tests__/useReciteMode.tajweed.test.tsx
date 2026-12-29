@@ -119,11 +119,11 @@ it("a missed word hides its note, in the bar too", async () => {
   expect(recite.latestMistake).toBeNull();
 });
 
-it("shows only wrong harakat with tajweed notes off", async () => {
+it("shows no notes with tajweed notes off", async () => {
   act(() => root.render(<Harness tajweedNotes={false} />));
   await note(1, "madd");
   await note(2, "vowel");
-  expect(notes()).toEqual([["2:3:2", "vowel"]]);
+  expect(notes()).toEqual([]);
 });
 
 it("stopping waits for the last phrase", async () => {

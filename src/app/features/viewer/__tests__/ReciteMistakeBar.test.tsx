@@ -58,7 +58,7 @@ it.each<[SlipKind, string]>([
 
 it.each<[SlipKind, boolean]>([
   ["wrong", false],
-  ["vowel", false],
+  ["vowel", true],
   ["madd", true],
   ["qalqalah", true],
 ])("marks %s as a tajweed note: %s", (kind, orange) => {

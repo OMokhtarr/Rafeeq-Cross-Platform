@@ -20,6 +20,10 @@ export type TajweedNotes = ReadonlyMap<string, TajweedReason>;
 /** Everything a word can be shown for. */
 export type SlipKind = MarkKind | TajweedReason;
 
+/** How a word was said, a harakah included; not whether it was said. */
+export const isTajweed = (kind: SlipKind): kind is TajweedReason =>
+  kind !== "missed" && kind !== "wrong";
+
 /** Reasons people see. Take one out if the device test shows it is unreliable. */
 export const SHOWN_REASONS: ReadonlySet<TajweedReason> = new Set<TajweedReason>([
   "vowel",
@@ -42,38 +46,30 @@ export function applyChanges(notes: TajweedNotes, changes: TajweedChange[]): Taj
   return changed ? next : notes;
 }
 
-/** The notes to show: none on a word that is already red, and with `tajweedOn`
- *  false only wrong harakat, which are mistakes and not tajweed. */
+/** The notes to show: none on a word that is already red, and none at all with
+ *  `tajweedOn` false. */
 export function visibleNotes(
   notes: TajweedNotes,
   marks: Marks,
   tajweedOn: boolean,
 ): TajweedNotes {
+  if (!tajweedOn) return new Map();
   return new Map(
-    [...notes].filter(
-      ([key, reason]) =>
-        SHOWN_REASONS.has(reason) && !marks.has(key) && (tajweedOn || reason === "vowel"),
-    ),
+    [...notes].filter(([key, reason]) => SHOWN_REASONS.has(reason) && !marks.has(key)),
   );
 }
 
 /** Keys `sura:aya:position` for MushafPage, for the words of `verses`. */
-export function notePositionKeys(
-  notes: TajweedNotes,
-  verses: Verse[],
-): { mistakes: Set<string>; tajweed: Set<string> } {
-  const mistakes = new Set<string>();
-  const tajweed = new Set<string>();
-  if (notes.size === 0) return { mistakes, tajweed };
+export function notePositionKeys(notes: TajweedNotes, verses: Verse[]): Set<string> {
+  const keys = new Set<string>();
+  if (notes.size === 0) return keys;
   for (const { sura, aya, words = [] } of verses) {
     // "end" is a recitable word in the app's inverted charType model.
     words
       .filter((w) => w.charType === "end")
       .forEach((w, i) => {
-        const reason = notes.get(`${sura}:${aya}:${i}`);
-        if (!reason) return;
-        (reason === "vowel" ? mistakes : tajweed).add(`${sura}:${aya}:${w.position}`);
+        if (notes.has(`${sura}:${aya}:${i}`)) keys.add(`${sura}:${aya}:${w.position}`);
       });
   }
-  return { mistakes, tajweed };
+  return keys;
 }

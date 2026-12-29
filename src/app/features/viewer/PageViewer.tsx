@@ -845,12 +845,7 @@ const PageViewer: React.FC = () => {
   // Landscape scrolls the page, so the verse being played, jumped to or
   // recited can sit below the fold. Bring it into view when it changes.
   // A no-op in portrait, where the whole page always fits.
-  // Wrong harakat are mistakes, so they share the red marks.
   const noteKeys = useMemo(() => notePositionKeys(recite.notes, verses), [recite.notes, verses]);
-  const mistakeWords = useMemo(
-    () => new Set([...recite.reciteMistakes, ...noteKeys.mistakes]),
-    [recite.reciteMistakes, noteKeys],
-  );
   const reciteGlow = isRecording ? recite.reciteGlow : undefined;
   useEffect(() => {
     const el = contentRef.current;
@@ -1558,8 +1553,8 @@ const PageViewer: React.FC = () => {
                   selected={selected}
                   hidden={displayHiddenForPage}
                   partialTarget={displayPartialTargetForPage}
-                  mistakes={recite.status !== "idle" ? mistakeWords : undefined}
-                  tajweedNotes={recite.status !== "idle" ? noteKeys.tajweed : undefined}
+                  mistakes={recite.status !== "idle" ? recite.reciteMistakes : undefined}
+                  tajweedNotes={recite.status !== "idle" ? noteKeys : undefined}
                   glow={reciteGlow}
                   green={greenVerse ? new Set([greenVerse]) : undefined}
                   onVerseLongPress={handleVerseLongPress}

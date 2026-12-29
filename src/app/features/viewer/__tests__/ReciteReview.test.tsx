@@ -79,7 +79,7 @@ describe("the sheet", () => {
     expect([...host.querySelectorAll(".recite-review-row")].map((r) => r.textContent)).toEqual([
       "word1Missed word", "word4Madd too short", "word0Wrong harakah",
     ]);
-    expect(host.querySelectorAll(".slip-label--tajweed")).toHaveLength(1);
+    expect(host.querySelectorAll(".slip-label--tajweed")).toHaveLength(2);
   });
 
   it("always ends with what the app does not check", async () => {

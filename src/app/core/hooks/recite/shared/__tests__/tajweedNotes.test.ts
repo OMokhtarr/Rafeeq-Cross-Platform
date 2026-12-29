@@ -1,7 +1,7 @@
 import type { Verse, VerseWord } from "../../../../../shared/models/verse.model";
 import type { TajweedReason } from "../../../../services/audio/speech-to-text-stream.service";
 import type { Marks } from "../../../../services/quran/recite-aligner.service";
-import { applyChanges, notePositionKeys, visibleNotes } from "../tajweedNotes";
+import { applyChanges, isTajweed, notePositionKeys, visibleNotes } from "../tajweedNotes";
 
 const change = (word: number, reason: TajweedReason | null) => ({ surah: 2, ayah: 3, word, reason });
 
@@ -19,12 +19,17 @@ it("a marked word hides its note", () => {
   expect([...visibleNotes(notes, marks, true).keys()]).toEqual(["2:3:2"]);
 });
 
-it("keeps only wrong harakat when tajweed notes are off", () => {
+it("shows no notes, not even harakat, when tajweed notes are off", () => {
   const notes = applyChanges(new Map(), [change(1, "vowel"), change(2, "madd")]);
-  expect([...visibleNotes(notes, new Map(), false).values()]).toEqual(["vowel"]);
+  expect([...visibleNotes(notes, new Map(), false)]).toEqual([]);
 });
 
-it("gives page keys by word position, apart for harakat and tajweed", () => {
+it("a wrong harakah is tajweed; a missed or wrong word is not", () => {
+  expect((["vowel", "madd", "ghunnah", "qalqalah"] as const).every(isTajweed)).toBe(true);
+  expect((["missed", "wrong"] as const).some(isTajweed)).toBe(false);
+});
+
+it("gives page keys by word position", () => {
   const word = (position: number, charType: VerseWord["charType"]): VerseWord => ({
     position, charType, text_uthmani: "", codeV2: "", lineNumber: 0, pageNumber: 2,
   });
@@ -39,8 +44,5 @@ it("gives page keys by word position, apart for harakat and tajweed", () => {
     change(3, "qalqalah"),
     { surah: 2, ayah: 4, word: 0, reason: "madd" },
   ]);
-  expect(notePositionKeys(notes, [verse])).toEqual({
-    mistakes: new Set(["2:3:1"]),
-    tajweed: new Set(["2:3:3"]),
-  });
+  expect(notePositionKeys(notes, [verse])).toEqual(new Set(["2:3:1", "2:3:3"]));
 });
