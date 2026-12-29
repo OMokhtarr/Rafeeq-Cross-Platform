@@ -238,7 +238,7 @@ Rafeeq - رفيق: قرآن وأذكار
 
 ## What's New (limit 4000)
 
-### 1.1.3 (build 7), since 1.1.2 (build 6)
+### 1.1.3 (build 8), since 1.1.2 (build 6)
 
 English:
 
