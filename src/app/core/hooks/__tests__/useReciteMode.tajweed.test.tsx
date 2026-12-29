@@ -126,6 +126,15 @@ it("shows no notes with tajweed notes off", async () => {
   expect(notes()).toEqual([]);
 });
 
+it("counts mistakes and tajweed slips apart", async () => {
+  await note(1, "vowel");
+  await say("رزقناهم ينفقون", true);
+  await act(async () => jest.advanceTimersByTime(600));
+  expect(recite.counts).toEqual({ mistakes: 1, tajweed: 1 });
+  await note(1, null);
+  expect(recite.counts).toEqual({ mistakes: 1, tajweed: 0 });
+});
+
 it("stopping waits for the last phrase", async () => {
   act(() => recite.stopRecording());
   expect(recite.status).toBe("armed");

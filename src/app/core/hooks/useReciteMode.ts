@@ -17,6 +17,8 @@ import { useRevealAnimator } from "./recite/shared/useRevealAnimator";
 import { useWordGlow } from "./recite/shared/useWordGlow";
 import { useLatestMistake, type ReciteMistake } from "./recite/shared/useLatestMistake";
 import { applyChanges, visibleNotes, type TajweedNotes } from "./recite/shared/tajweedNotes";
+import { countSlips, type SlipCounts } from "./recite/shared/slipCounts";
+import { useSettledMarks } from "./recite/shared/useSettledMarks";
 import { useDeepgramDriver } from "./recite/deepgram/deepgramDriver";
 
 /**
@@ -72,6 +74,8 @@ export interface UseReciteModeResult {
   /** Words said with a wrong harakah or without a tajweed rule, apart from the
    *  red ones. Kept and cleared like `reciteMistakes`. */
   notes: TajweedNotes;
+  /** The slips that stand now: word mistakes and tajweed apart, one per word. */
+  counts: SlipCounts;
   /** True once a recording has ended and its last phrase has been graded. */
   reviewReady: boolean;
   /** Put the review aside; the words stay marked. */
@@ -178,6 +182,8 @@ export function useReciteMode(
     () => visibleNotes(allNotes, marks, tajweedNotes),
     [allNotes, marks, tajweedNotes],
   );
+  const settledMarks = useSettledMarks(marks);
+  const counts = useMemo(() => countSlips(settledMarks, notes), [settledMarks, notes]);
   const [reviewReady, setReviewReady] = useState(false);
   const {
     latest: latestMistake,
@@ -647,6 +653,7 @@ export function useReciteMode(
     reciteMistakes,
     marks,
     notes,
+    counts,
     reviewReady,
     dismissReview,
     latestMistake,
