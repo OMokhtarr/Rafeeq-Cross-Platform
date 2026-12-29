@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recite Mode screens</title>
+<style>body{margin:0;padding:24px;font-family:system-ui,sans-serif;background:#f4f4f6;color:#1c1c1e}</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap">
+<style>
+.fl{--gold:#d4b48c;--green:#0f7a5a;--red:#ff6b6b;--amber:#ffb74d;--bg:#0a0a0a;--pill:#1c1a18;--tx:#e8e8e8;--mut:#a59d90;--ln:rgba(212,180,140,.32)}
+.fl *{box-sizing:border-box}
+.fl-grid{display:grid;grid-template-columns:repeat(auto-fill,320px);gap:40px 34px;justify-content:center;margin-top:26px}
+.fl-it h3{margin:0 0 4px;font-size:17px}
+.fl-it>p{margin:0 0 12px;font-size:14px;line-height:1.45;min-height:82px;opacity:.85}
+.ph{position:relative;width:320px;height:690px;border-radius:30px;border:6px solid #2b2b2b;background:var(--bg);color:var(--tx);overflow:hidden;direction:rtl;font-family:"Noto Naskh Arabic","Segoe UI",sans-serif;font-size:13px}
+.ph svg{display:block;flex:none}
+.sb{position:absolute;inset:0 0 auto;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:600 12px system-ui;direction:ltr;color:#ddd}
+.pill{position:absolute;inset-inline:9px;height:50px;border-radius:25px;background:var(--pill);border:1px solid var(--ln);display:flex;align-items:center;gap:6px;padding:0 5px;z-index:4;box-shadow:0 4px 16px rgba(0,0,0,.55)}
+.pill.t{top:52px;height:38px}.pill.t .ic{width:34px;height:34px}.pill.t .rv .ic{width:30px}.pill.t .rv .ic:first-child{width:36px}.pill.t.solo{top:34px;height:46px}.pill.b{bottom:22px}.flat{position:absolute;left:0;right:0;background:#0a0a0a;display:flex;align-items:center;z-index:4}.flat.t{top:28px;height:50px;border-bottom:1px solid var(--gold);padding:0 6px;gap:4px}.flat.b{bottom:0;height:70px;border-top:1px solid var(--gold);padding-bottom:16px}
+.pill.pn{left:9px;right:56px}.pill.pn.ev{left:56px;right:9px}
+.home{position:absolute;bottom:7px;left:50%;width:110px;height:4px;margin-left:-55px;border-radius:2px;background:#ccc;z-index:12}
+.no{position:absolute;bottom:35px;right:18px;font:700 17px "Amiri",serif;color:var(--mut)}
+.no.ev{right:auto;left:18px}.edge{position:absolute;top:29px;inset-inline:18px;display:flex;justify-content:space-between;color:var(--mut);font-size:13px}.edge b{color:#f4ecd8;font-weight:400}
+.ic{width:40px;height:40px;display:grid;place-items:center;color:var(--tx)}
+.ic.mic{border-radius:50%;background:#3a3128;color:var(--gold);position:relative}
+.ic.mic.on{box-shadow:0 0 0 2px #b3342f}
+.ic.g{color:var(--gold)}
+.cap{flex:1;text-align:center;line-height:1.35;font-size:14px}.cap small{display:block;color:var(--mut);font-size:11px}
+.tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;color:var(--mut)}
+.tm{font:600 13px system-ui;color:var(--gold);direction:ltr}
+.rv{display:flex;background:#3a3128;border-radius:20px;color:var(--gold)}.rv .ic{width:33px;color:var(--gold)}
+.rv .ic:first-child{background:#6b5641;border-radius:20px;width:40px}
+.ct{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:15px;padding:0 6px}
+.ct.m svg{color:var(--red)}.ct.j svg{color:var(--amber)}.ct.z{opacity:.55}
+.sy{flex:1;min-width:0;line-height:1.3;border-inline-start:1px solid var(--ln);padding-inline-start:9px;font-size:13px}.sy small{display:block;color:var(--mut);font-size:11px}
+.go{width:38px;height:38px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
+.pg{position:absolute;inset:92px 9px 80px;display:flex;flex-direction:column}
+.li{flex:1;display:flex;justify-content:space-between;align-items:center;white-space:nowrap;font-family:"Amiri Quran","Amiri",serif;font-size:var(--fs,15px);line-height:1;border-bottom:1px solid transparent}
+.li.h{border-bottom-color:#2a2a2a}
+.w{padding:7px 0}.w.x{visibility:hidden}.w.lit{background:rgba(15,122,90,.38);box-shadow:3px 0 0 rgba(15,122,90,.38),-3px 0 0 rgba(15,122,90,.38)}
+.w.m,.w.j{text-decoration:underline dotted var(--red) 2px;text-underline-offset:.5em}.w.j{text-decoration-color:var(--amber)}
+.w.sel{outline:1.500px solid var(--gold);outline-offset:1px;border-radius:5px}
+.card~.no{z-index:9}.n{font:700 9px "Amiri",serif;color:#f4ecd8;background:#17463f;border:1px solid var(--gold);border-radius:50%;width:17px;height:17px;display:grid;place-items:center;flex:none}
+.nav{justify-content:space-around;padding:0 8px}.nav span{display:grid;justify-items:center;gap:1px;font-size:10px;color:#8a8a8a}.nav span.a{color:#fff;background:#383838;border-radius:18px;padding:3px 11px}
+.ls{position:absolute;inset:94px 16px 80px;overflow:hidden}
+.pl{display:flex;align-items:center;gap:10px;direction:ltr;font:12px system-ui;color:var(--mut)}
+.br{position:relative;flex:1;height:14px}.br:before,.br i{content:"";position:absolute;left:0;right:0;top:6px;height:3px;border-radius:2px;background:#3a3a3a}.br i{right:auto;background:var(--gold)}
+.br u{position:absolute;top:1px;width:4px;height:12px;border-radius:2px;background:var(--red)}.br u.j{background:var(--amber)}
+.ay{padding:10px 0 12px;border-top:1px solid rgba(212,180,140,.16)}.pl+.ay{margin-top:12px}
+.ay h4{margin:0 0 2px;font-size:13px;color:var(--mut);font-weight:600}
+.sl{display:flex;align-items:center;gap:8px;min-height:38px}.sl .ct{padding:0}.sl .w{margin-inline-start:auto;font:20px/1 "Amiri Quran","Amiri",serif;padding:4px 2px 9px}
+.tw{display:flex;gap:8px;margin-top:5px}
+.bt{flex:1;min-height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:13px}.bt.p{background:var(--green);color:#fff}.bt.s{border:1px solid var(--gold)}.bt.f{flex:none;padding:0 18px;min-height:40px}
+.se{padding:12px 0;border-bottom:1px solid rgba(212,180,140,.16);display:flex;align-items:center;gap:10px}.se div{flex:1}.se b{display:block;font-size:15px}.se small{color:var(--mut)}
+.card{position:absolute;inset-inline:9px;bottom:76px;background:var(--pill);border:1px solid var(--ln);border-radius:25px;padding:14px;z-index:9;box-shadow:0 4px 22px rgba(0,0,0,.7)}
+.card h4{margin:0;font-size:16px}.card p{margin:4px 0 12px;color:#c9c2b6;line-height:1.6}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8}
+</style>
+<h2>Recite Mode from start to end</h2>
+<p class="subtitle">Read them in order, 1 to 11. Screens 1 and 9 use your bars as they are now; the pills belong to reciting and reviewing. The marked words are made-up examples, and the page's tajweed colours are left out here so the marks are easy to see.</p>
+<div class="fl"><div class="fl-grid" id="g"></div></div>
+<script>
+(function(){
+const Q=[["أَلَمْ","تَرَ","إِلَى","ٱلَّذِينَ","أُوتُوا۟","نَصِيبًا","مِّنَ","ٱلْكِتَٰبِ","يُدْعَوْنَ","إِلَىٰ","كِتَٰبِ","ٱللَّهِ","لِيَحْكُمَ","بَيْنَهُمْ","ثُمَّ","يَتَوَلَّىٰ","فَرِيقٌ","مِّنْهُمْ","وَهُم","مُّعْرِضُونَ"],["ذَٰلِكَ","بِأَنَّهُمْ","قَالُوا۟","لَن","تَمَسَّنَا","ٱلنَّارُ","إِلَّآ","أَيَّامًا","مَّعْدُودَٰتٍ","وَغَرَّهُمْ","فِى","دِينِهِم","مَّا","كَانُوا۟","يَفْتَرُونَ"],["فَكَيْفَ","إِذَا","جَمَعْنَٰهُمْ","لِيَوْمٍ","لَّا","رَيْبَ","فِيهِ","وَوُفِّيَتْ","كُلُّ","نَفْسٍ","مَّا","كَسَبَتْ","وَهُمْ","لَا","يُظْلَمُونَ"],["قُلِ","ٱللَّهُمَّ","مَٰلِكَ","ٱلْمُلْكِ","تُؤْتِى","ٱلْمُلْكَ","مَن","تَشَآءُ","وَتَنزِعُ","ٱلْمُلْكَ","مِمَّن","تَشَآءُ","وَتُعِزُّ","مَن","تَشَآءُ","وَتُذِلُّ","مَن","تَشَآءُ","بِيَدِكَ","ٱلْخَيْرُ","إِنَّكَ","عَلَىٰ","كُلِّ","شَىْءٍ","قَدِيرٌ"],["تُولِجُ","ٱلَّيْلَ","فِى","ٱلنَّهَارِ","وَتُولِجُ","ٱلنَّهَارَ","فِى","ٱلَّيْلِ","وَتُخْرِجُ","ٱلْحَىَّ","مِنَ","ٱلْمَيِّتِ","وَتُخْرِجُ","ٱلْمَيِّتَ","مِنَ","ٱلْحَىِّ","وَتَرْزُقُ","مَن","تَشَآءُ","بِغَيْرِ","حِسَابٍ"],["لَّا","يَتَّخِذِ","ٱلْمُؤْمِنُونَ","ٱلْكَٰفِرِينَ","أَوْلِيَآءَ","مِن","دُونِ","ٱلْمُؤْمِنِينَ","وَمَن","يَفْعَلْ","ذَٰلِكَ","فَلَيْسَ","مِنَ","ٱللَّهِ","فِى","شَىْءٍ","إِلَّآ","أَن","تَتَّقُوا۟","مِنْهُمْ","تُقَىٰةً","وَيُحَذِّرُكُمُ","ٱللَّهُ","نَفْسَهُۥ","وَإِلَى","ٱللَّهِ","ٱلْمَصِيرُ"],["قُلْ","إِن","تُخْفُوا۟","مَا","فِى","صُدُورِكُمْ","أَوْ","تُبْدُوهُ","يَعْلَمْهُ","ٱللَّهُ","وَيَعْلَمُ","مَا","فِى","ٱلسَّمَٰوَٰتِ","وَمَا","فِى","ٱلْأَرْضِ","وَٱللَّهُ","عَلَىٰ","كُلِّ","شَىْءٍ","قَدِيرٌ"]],C=[11,9,10,8,10,8,10,11,10,9,9,11,8,12,9];
+const ws=[];Q.forEach((v,i)=>v.forEach((w,j)=>ws.push({w,a:23+i,e:j===v.length-1})));
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const M={5:'j',16:'m',26:'j',28:'m'};
+const s=(d,z=20,x='')=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${x} aria-hidden="true">${d}</svg>`;
+const I={mic:s('<path d="M12 2a3.500 3.500 0 013.500 3.500v6a3.500 3.500 0 01-7 0v-6A3.500 3.500 0 0112 2zM19 11a7 7 0 01-14 0M12 18v4M8 22h8"/>'),eye:s('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),off:s('<path d="M3 3l18 18M10 5.200A10 10 0 0112 5c6 0 10 7 10 7a18 18 0 01-3 3.600M6.500 6.600A17 17 0 002 12s4 7 10 7a10 10 0 005-1.400"/>'),bm:s('<path d="M6 3h12v18l-6-5-6 5z"/>'),se:s('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+x:s('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',19),tj:s('<path d="M5 7c2.500-4 5.500-3 7-1s5 2 7-2"/><path d="M3 14v2c0 3 3 4 9 4s9-1 9-4v-2"/>',20),
+p:'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',st:'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+bk:s('<path d="M9 5l7 7-7 7"/>'),book:s('<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>'),hist:s('<path d="M4 6h16M4 12h10M4 18h7M17 14v7l5-3.500z"/>'),bin:s('<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',18),n1:s('<path d="M14 6l-6 6 6 6"/>',17),n2:s('<path d="M18 6l-6 6 6 6M11 6l-6 6 6 6"/>',17)};
+const page=o=>{let k=0;return `<div class="pg">${C.map(n=>{let h=0,t='';for(let i=0;i<n;i++,k++){const w=ws[k],hid=o.to!==undefined&&k>=o.to;if(hid)h=1;const m=M[k]&&!hid&&(o.marks===undefined||k<o.marks)?M[k]:'';t+=`<span class="w ${hid?'x':''} ${m} ${o.lit===w.a?'lit':''} ${o.sel===k?'sel':''}">${w.w}</span>`;if(w.e)t+=`<span class="n">${ar(w.a)}</span>`}return `<div class="li ${h?'h':''}">${t}</div>`}).join('')}</div>`};
+const ct=(k,n)=>`<span class="ct ${k} ${n?'':'z'}">${k==='m'?I.x:I.tj}${ar(n)}</span>`;
+const edge=`<div class="edge"><b>آل عمران</b><span>جزء ${ar(3)}، حزب ${ar(6)}</span></div>`;
+const rec=(t,tx,rv)=>edge+`<div class="pill t"><span class="ic mic on">${I.mic}</span><span class="tm">${t}</span><span class="tx">${tx}</span>${rv?`<span class="rv"><span class="ic">${I.off}</span><span class="ic">${I.n1}</span><span class="ic">${I.n2}</span></span>`:''}</div>`;
+const cnt=(a,b,say,sub,go=1,p=53)=>`<span class="no ${p%2?'':'ev'}">${ar(p)}</span><div class="pill b pn ${p%2?'':'ev'}">${ct('m',a)}${ct('j',b)}<span class="sy">${say}${sub?`<small>${sub}</small>`:''}</span>${go?`<span class="go">${I.p}</span>`:''}</div>`;
+const nav=`<div class="flat b nav">${[['الرئيسية','<path d="M4 11l8-7 8 7v9H4z"/>'],['القرآن','<path d="M12 6v14M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2z"/>',1],['اختبارات','<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-1 .8-1.500 1-1.500 2M12 17v.1"/>'],['أذكار','<circle cx="12" cy="12" r="8" stroke-dasharray="2 4"/>'],['الحفظ','<path d="M12 4a4 4 0 00-7 3 4 4 0 001 8 3 3 0 006 2zM12 4a4 4 0 017 3 4 4 0 01-1 8"/>'],['المزيد','<path d="M5 12h.1M12 12h.1M19 12h.1"/>']].map(([l,d,a])=>`<span class="${a?'a':''}">${s(d,18)}${l}</span>`).join('')}</div>`;
+const bar=p=>`<div class="br"><i style="width:${p}%"></i><u class="j" style="left:22%"></u><u style="left:40%"></u><u class="j" style="left:60%"></u><u style="left:67%"></u></div>`;
+const head=(t,x,solo=1)=>`${solo?"":edge}<div class="pill t ${solo?"solo":""}"><span class="ic">${I.bk}</span><span style="flex:1;font-size:14px;font-weight:600;white-space:nowrap">${t}</span>${x}</div>`;
+const two=(a,b)=>`<div class="tw"><span class="bt p">${a?I.st:I.p}${a?'إيقاف':'استمع لتلاوتي'}</span><span class="bt s">${I.p}استمع للقارئ</span></div>`;
+const sl=(k,l)=>`<div class="sl"><span class="ct ${M[k]}">${M[k]==='m'?I.x:I.tj}</span>${l}<span class="w ${M[k]}">${ws[k].w}</span></div>`;
+const list=`<div class="ls"><div class="pl"><span class="go">${I.p}</span>${bar(0)}<span>0:47</span></div>
+<div class="ay"><h4>الآية ${ar(23)}</h4>${sl(5,'حركة خاطئة')}${sl(16,'كلمة ناقصة')}${two()}</div><div class="ay"><h4>الآية ${ar(24)}</h4>${sl(26,'المد قصير')}${sl(28,'كلمة خاطئة')}${two()}</div></div>`;
+const range=`آل عمران ${ar(23)}–${ar(25)}`;
+const sess=(t,d,a,b)=>`<div class="se"><div><b>${t}</b><small>${d}</small></div>${ct('m',a)}${ct('j',b)}<span style="color:var(--mut)">${I.bin}</span></div>`;
+const F=[
+['1. Before you start','Your bars, exactly as they are today. Nothing changes until you tap the microphone.',`<div class="flat t"><span class="ic mic">${I.mic}</span><span class="ic">${I.eye}</span><span class="cap">آل عمران<small style="white-space:nowrap">ص ${ar(53)}، جزء ${ar(3)}، حزب ${ar(6)}</small></span><span class="ic">${I.se}</span><span class="ic">${I.bm}</span></div>${page({marks:0})}${nav}`],
+['2. Finding your place','The bars turn into pills. The surah, juz and hizb sit above, and the page number sits in its own corner.',rec('0:01','جاري تحديد الآية…')+page({to:0})+cnt(0,0,'<span style="color:var(--mut)">ابدأ التلاوة</span>','',0)],
+['3. Reciting','Words appear as you say them, as they do now. Both counters stay in view.',rec('0:21','لِيَحْكُمَ بَيْنَهُمْ',1)+page({to:16,marks:0})+cnt(0,0,'<span style="color:var(--mut)">لا أخطاء حتى الآن</span>','',0)],
+['4. An even page','On even pages the page number moves to the left corner, as it does today, and the pill moves over for it.',rec('0:21','…',1)+`<div class="pg">${C.map(()=>'<div class="li h"></div>').join('')}</div>`+cnt(0,0,'<span style="color:var(--mut)">لا أخطاء حتى الآن</span>','',0,54)],
+['5. A slip','The counter goes up and the pill names the slip. Green plays that ayah by the reciter.',rec('0:38','أَيَّامًا مَّعْدُودَٰتٍ',1)+page({to:30})+cnt(2,2,'كلمة خاطئة',`في الآية ${ar(24)}`)],
+['6. Tap the page','Only the top pill slides away. The surah, juz, hizb, page number and counters stay where they were.',edge+page({to:47})+cnt(2,2,'كلمة خاطئة',`في الآية ${ar(24)}`)],
+['7. You stop','The review opens at once, with your voice ready to play. Here you choose whether to save it.',head(range,ct('m',2)+ct('j',2))+list+`<div class="pill b" style="padding:0 5px 0 5px"><span style="flex:1;padding-inline-start:12px">حفظ التسميع؟</span><span class="bt f" style="color:var(--mut)">لا</span><span class="bt p f">حفظ</span></div>`],
+['8. Only when 10 are saved','The app names the oldest one before replacing it. Nothing is deleted without asking.',head(range,ct('m',2)+ct('j',2))+list+`<div class="dim"></div><div class="card"><h4>لديك ${ar(10)} تسميعات محفوظة</h4><p>لحفظ هذا التسميع سيُحذف الأقدم: الملك ${ar(1)}–${ar(5)}، ${ar(3)} ديسمبر.</p><div class="tw"><span class="bt s">رجوع</span><span class="bt p">حذف الأقدم والحفظ</span></div></div>`],
+['9. Saved recitations','A normal page, opened from the Hifz tab, with your normal bottom bar. The bin deletes one, after asking.',`<div class="flat t" style="border:0"><span class="ic">${I.bk}</span><span style="flex:1;font-size:16px;font-weight:600">التسميعات المحفوظة</span><span style="color:var(--mut);padding-inline-end:12px">${ar(4)} من ${ar(10)}</span></div>`+`<div class="ls">${sess(range,'اليوم، 0:47',2,2)}${sess(`الكهف ${ar(1)}–${ar(10)}`,'أمس، 4:12',5,3)}${sess(`يس ${ar(1)}–${ar(12)}`,'الجمعة، 3:05',1,4)}${sess(`الملك ${ar(1)}–${ar(5)}`,`${ar(3)} ديسمبر، 1:48`,0,2)}</div>${nav.replace('<span class="a">','<span>').replace(/<span class="">(?=(?:(?!<span class).)*الحفظ)/,'<span class="a">')}`],
+['10. Listening on the mushaf','From the book icon in the review. The ayah you are hearing is lit, and the pages turn by themselves.',head(range,ct('m',2)+ct('j',2),0)+page({lit:23})+`<span class="no">${ar(53)}</span><div class="pill b pn" style="direction:ltr;padding-right:14px"><span class="go">${I.st}</span>${bar(30)}<span class="tm">0:14</span></div>`],
+['11. One slip on the mushaf','From tapping its word, in the list or on the page. Compare your voice with the reciter.',head(range,ct('m',2)+ct('j',2),0)+page({lit:24,sel:28})+`<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="ct m" style="padding:0">${I.x}</span><h4>كلمة خاطئة</h4><span style="color:var(--mut)">الآية ${ar(24)}</span><span style="margin-inline-start:auto;color:var(--mut)">إغلاق</span></div>${two(1)}</div><span class="no">${ar(53)}</span>`]];
+F[6][2]=F[6][2].replace('</span></div><div class="ls">',`</span><span class="ic g">${I.book}</span></div><div class="ls">`);
+document.getElementById('g').innerHTML=F.map(([h,p,b])=>`<div class="fl-it"><h3>${h}</h3><p>${p}</p><div class="ph"><div class="sb"><span>3:31</span><span>50%</span></div>${b}<div class="home"></div></div></div>`).join('');
+const fit=()=>{const g=document.getElementById('g');g.style.setProperty('--fs','20px');let r=9;g.querySelector('.pg').querySelectorAll('.li').forEach(l=>{let u=0;[...l.children].forEach(c=>u+=c.getBoundingClientRect().width);r=Math.min(r,(l.clientWidth-(l.children.length-1)*2.500)/u)});g.style.setProperty('--fs',Math.min(18,20*r).toFixed(2)+'px')};
+fit();document.fonts&&document.fonts.load('20px "Amiri Quran"','ٱلله').then(()=>document.fonts.ready).then(fit);
+})();
+</script>
+
+</body>
+</html>
