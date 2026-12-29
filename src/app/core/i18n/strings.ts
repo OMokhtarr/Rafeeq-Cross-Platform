@@ -530,6 +530,10 @@ export interface AppStrings {
     reviewTitle: string;
     reviewLimits: string;
     mistakeAyah: (n: string) => string;
+    reciteBegin: string;
+    noSlipsYet: string;
+    mistakesCount: (n: number) => string;
+    tajweedCount: (n: number) => string;
     hearAyah: string;
     stopAyah: string;
   };
@@ -1464,6 +1468,21 @@ const ar: AppStrings = {
     reviewTitle: "مراجعة التسميع",
     reviewLimits: "لا يفحص التطبيق كل أحكام التجويد، وقد تفوته بعض الأخطاء.",
     mistakeAyah: (n) => `في الآية ${n}`,
+    reciteBegin: "ابدأ التلاوة",
+    noSlipsYet: "لا أخطاء حتى الآن",
+    mistakesCount: (n) => {
+      if (n === 1) return "خطأ واحد";
+      if (n === 2) return "خطآن";
+      const rest = n % 100;
+      const noun = n === 0 || (rest >= 3 && rest <= 10) ? "أخطاء" : rest > 10 ? "خطأً" : "خطأ";
+      return `${toHindiNumbers(n)} ${noun}`;
+    },
+    tajweedCount: (n) => {
+      if (n === 1) return "ملاحظة تجويد";
+      if (n === 2) return "ملاحظتا تجويد";
+      const few = n === 0 || (n % 100 >= 3 && n % 100 <= 10);
+      return `${toHindiNumbers(n)} ${few ? "ملاحظات" : "ملاحظة"} تجويد`;
+    },
     hearAyah: "استمع للآية",
     stopAyah: "إيقاف",
   },
@@ -2415,6 +2434,10 @@ const en: AppStrings = {
     reviewTitle: "Recitation review",
     reviewLimits: "The app doesn't check every tajweed rule and may miss some slips.",
     mistakeAyah: (n) => `in ayah ${n}`,
+    reciteBegin: "Start reciting",
+    noSlipsYet: "No slips noticed so far",
+    mistakesCount: (n) => (n === 1 ? "1 mistake" : `${n} mistakes`),
+    tajweedCount: (n) => (n === 1 ? "1 tajweed note" : `${n} tajweed notes`),
     hearAyah: "Hear the ayah",
     stopAyah: "Stop",
   },

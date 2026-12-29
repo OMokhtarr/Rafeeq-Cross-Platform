@@ -50,18 +50,6 @@ it("goes when its word is corrected", () => {
   expect(hook.latest).toBeNull();
 });
 
-it("stays away once dismissed, until another mistake", () => {
-  see("2:3:4");
-  settle();
-  act(() => hook.dismiss());
-  see("2:3:4");
-  settle();
-  expect(hook.latest).toBeNull();
-  see("2:3:4", "2:5:0");
-  settle();
-  expect(hook.latest).toMatchObject({ aya: 5 });
-});
-
 describe("harakat and tajweed notes", () => {
   const notes = (...entries: [string, TajweedReason][]) =>
     act(() => hook.observeNotes(new Map(entries)));
@@ -95,12 +83,5 @@ describe("harakat and tajweed notes", () => {
     notes(["2:3:4", "madd"]);
     settle();
     expect(hook.latest).toMatchObject({ key: "2:3:0", kind: "wrong" });
-  });
-
-  it("stays away once dismissed", () => {
-    notes(["2:3:4", "madd"]);
-    act(() => hook.dismiss());
-    notes(["2:3:4", "madd"]);
-    expect(hook.latest).toBeNull();
   });
 });

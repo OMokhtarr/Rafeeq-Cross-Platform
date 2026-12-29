@@ -81,10 +81,8 @@ export interface UseReciteModeResult {
   /** Put the review aside; the words stay marked. */
   dismissReview: () => void;
   /** The mistake to offer help with: the newest red word or note, null once it
-   *  is corrected or dismissed. */
+   *  is corrected. */
   latestMistake: ReciteMistake | null;
-  /** Put the latest mistake aside; its word stays red. */
-  dismissMistake: () => void;
   /** Words just recited correctly, as `sura:aya:position` → generation —
    *  each glows once as the reveal shows it, then fades. Cleared when a
    *  recording starts or stops and when recite mode is exited. */
@@ -189,7 +187,6 @@ export function useReciteMode(
     latest: latestMistake,
     observe: observeMistakes,
     observeNotes,
-    dismiss: dismissMistake,
     clear: clearLatestMistake,
   } = useLatestMistake();
   const [listeningPaused, setListeningPaused] = useState(false);
@@ -657,7 +654,6 @@ export function useReciteMode(
     reviewReady,
     dismissReview,
     latestMistake,
-    dismissMistake,
     reciteGlow,
     micError,
     recordingSeconds,

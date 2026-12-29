@@ -112,7 +112,7 @@ export const ALL_TOURS: Record<TourId, TourStep[]> = {
   "viewer.verseSheet": [{ key: "actions" }, { key: "tafsir" }, { key: "swipe", gesture: "swipe" }],
   "viewer.playbackSheet": [{ key: "range" }, { key: "quick" }, { key: "reciter" }, { key: "speed" }],
   "viewer.playbackBar": [{ key: "controls" }],
-  "viewer.reciteBar": [{ key: "transcript" }, { key: "stop" }],
+  "viewer.reciteBar": [{ key: "transcript" }, { key: "counters" }, { key: "stop" }],
   // Its own tour: the reveal buttons only appear once the verse is recognised,
   // well after the recording (and the tour above) has started.
   "viewer.reciteReveal": [{ key: "reveal", union: true }],

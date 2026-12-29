@@ -49,7 +49,7 @@ import { markPageRead, isPageMarkedRead } from "../hifz/hifz.service";
 import PlaybackSettings from "../playback/PlaybackSettings";
 import type { Verse } from "../../shared/models/verse.model";
 import { useReciteMicError } from "../../core/hooks/useReciteMicError";
-import ReciteMistakeBar from "./ReciteMistakeBar";
+import ReciteCountersPill from "./ReciteCountersPill";
 import ReciteReviewBar from "./ReciteReviewBar";
 import ReciteReviewSheet from "./ReciteReviewSheet";
 import { buildReview, type ReviewItem } from "../../core/hooks/recite/shared/reciteReview";
@@ -359,7 +359,7 @@ const PageViewer: React.FC = () => {
       presentToast({ message: t.mushaf.audioError, duration: 2500, position: "bottom" }),
   });
 
-  // While its ayah plays the bar stays on that mistake, with its Stop button,
+  // While its ayah plays the pill stays on that mistake, with its Stop button,
   // even if the phrase settled by the pause cleared or replaced it.
   const [heardMistake, setHeardMistake] = useState<ReciteMistake | null>(null);
   const [heardAyah, setHeardAyah] = useState<string | null>(null);
@@ -743,6 +743,11 @@ const PageViewer: React.FC = () => {
   // back to normal play-mode behavior — visibility is its job until the user
   // actually starts reciting.
   const isRecording = recite.status === "recording";
+  // The toolbar fades back in after a recitation, but not when the page opens.
+  const [hasRecited, setHasRecited] = useState(false);
+  useEffect(() => {
+    if (isRecording) setHasRecited(true);
+  }, [isRecording]);
   const displayHiddenForPage = isRecording
     ? recite.showingAll
       ? new Set<string>()
@@ -918,14 +923,12 @@ const PageViewer: React.FC = () => {
         <div
           className={`mushaf-container ${
             immersive.chromeVisible ? "" : "immersive"
-          }`}
+          }${reciteMode ? " recite-mode" : ""}${isRecording ? " reciting" : ""}`}
+          style={{ "--hold-ms": `${HOLD_PRESS_MS}ms` } as React.CSSProperties}
         >
-          {/* ── Toolbar ── */}
-          <div
-            className={`top-toolbar${anyPageHidden ? " top-toolbar--revealing" : ""}`}
-            style={{ "--hold-ms": `${HOLD_PRESS_MS}ms` } as React.CSSProperties}
-          >
-            {recite.status === "recording" ? (
+          {/* ── Toolbar, or the top pill while reciting ── */}
+          {isRecording ? (
+            <div className="rec-pill rec-pill--top">
               <div className="recite-recording-bar">
                 <button
                   type="button"
@@ -1091,8 +1094,13 @@ const PageViewer: React.FC = () => {
                   </div>
                 )}
               </div>
-            ) : (
-              <>
+            </div>
+          ) : (
+          <div
+            className={`top-toolbar${anyPageHidden ? " top-toolbar--revealing" : ""}${
+              hasRecited ? " top-toolbar--back" : ""
+            }`}
+          >
             <div className="toolbar-left">
               {!showPlaybackBar && (
                 <button
@@ -1502,9 +1510,8 @@ const PageViewer: React.FC = () => {
                 </svg>
               </button>
             </div>
-              </>
-            )}
           </div>
+          )}
 
           {/* ── Mushaf Content ── */}
           <div
@@ -1589,20 +1596,21 @@ const PageViewer: React.FC = () => {
           </div>
 
           <BottomNavBar active="quran" />
-          {isRecording && shownMistake && (
-            <ReciteMistakeBar
-              mistake={shownMistake}
-              active={hearAyah.active}
+          {isRecording && (
+            <ReciteCountersPill
+              counts={recite.counts}
+              showTajweed={settings.tajweedNotes}
+              latest={shownMistake}
+              identifying={recite.identifying}
+              page={currentPage}
+              hearing={hearAyah.active}
               loading={hearAyah.loading}
               onHear={() => {
+                if (!shownMistake) return;
                 setHeardMistake(shownMistake);
                 void hearAyah.hear(shownMistake.sura, shownMistake.aya);
               }}
               onStop={hearAyah.stop}
-              onClose={() => {
-                hearAyah.stop();
-                recite.dismissMistake();
-              }}
             />
           )}
 

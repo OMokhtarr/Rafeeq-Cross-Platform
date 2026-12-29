@@ -102,6 +102,7 @@ const ar: OnboardingCopy = {
     },
     "viewer.reciteBar": {
       transcript: { title: "ما تقرؤه", body: "يظهر هنا ما يسمعه رفيق، وتنكشف الآيات كلما قرأتها صحيحة." },
+      counters: { title: "الأخطاء والتجويد", body: "الأحمر للكلمات الخاطئة أو الناقصة، والبرتقالي للحركات والتجويد. اضغط الزر الأخضر لسماع الآية من القارئ." },
       stop: { title: "إنهاء التسميع", body: "اضغط لإيقاف الاستماع." },
     },
     "viewer.reciteReveal": {
@@ -444,6 +445,7 @@ const en: OnboardingCopy = {
     },
     "viewer.reciteBar": {
       transcript: { title: "What you recite", body: "What Rafeeq hears shows here, and verses appear as you recite them correctly." },
+      counters: { title: "Mistakes and tajweed", body: "Red is for wrong or missed words, orange for harakat and tajweed. The green button plays the ayah by the reciter." },
       stop: { title: "Stop reciting", body: "Tap to stop listening." },
     },
     "viewer.reciteReveal": {

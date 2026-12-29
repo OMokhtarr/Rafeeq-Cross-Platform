@@ -1,5 +1,5 @@
 /**
- * LATEST MISTAKE — the one word the "hear the ayah" bar is about.
+ * LATEST MISTAKE — the one word the bottom pill names while reciting.
  *
  * Marks change with every interim: a word can turn red and clear again a
  * moment later when the engine revises what it heard. A mistake is reported
@@ -66,8 +66,6 @@ export function useLatestMistake() {
     });
   }, []);
 
-  const dismiss = useCallback(() => setLatest(null), []);
-
   const clear = useCallback(() => {
     cancelTimers();
     marksRef.current = new Map();
@@ -77,5 +75,5 @@ export function useLatestMistake() {
 
   useEffect(() => cancelTimers, [cancelTimers]);
 
-  return { latest, observe, observeNotes, dismiss, clear };
+  return { latest, observe, observeNotes, clear };
 }

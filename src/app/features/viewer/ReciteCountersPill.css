@@ -1,0 +1,161 @@
+/* Pill bars: what the normal bars give way to while reciting and in a review.
+   They float in the bands the page keeps free above and below its text
+   (PageViewer.css), so nothing on the page moves or is covered. */
+.rec-pill {
+  position: absolute;
+  z-index: 101;
+  left: 11px;
+  right: 11px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: calc(var(--max-width-mobile, 600px) - 22px);
+  margin-inline: auto;
+  background: #ffffff;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  color: var(--color-text-primary);
+  box-shadow: 0 2px 10px rgba(74, 54, 20, 0.16);
+  animation: rec-pill-in 0.2s ease-out;
+}
+[data-theme="night"] .rec-pill {
+  background: #1c1a18;
+  border-color: rgba(212, 180, 140, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* Under the page strip, which takes the first 24px of the 80px band. */
+.rec-pill--top {
+  top: 30px;
+  height: 44px;
+  padding-inline: 4px;
+}
+/* The bar's own buttons, round like the pill around them. */
+.rec-pill--top .toolbar-button.play-button {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 50%;
+}
+.rec-pill--top .toolbar-button.play-button--recite.play-button--listening::after {
+  border-radius: 50%;
+}
+.rec-pill--top .hide-button-group,
+.rec-pill--top .toolbar-button.hide-toggle-button {
+  border-radius: 999px;
+}
+
+.rec-pill--bottom {
+  bottom: calc(var(--safe-inset-bottom) + 7px);
+  gap: var(--space-2);
+  height: 50px;
+  padding-inline: 12px 2px;
+}
+/* Physical sides: the page number is right on odd pages and left on even ones,
+   in both languages. */
+.rec-pill--odd {
+  right: 56px;
+}
+.rec-pill--even {
+  left: 56px;
+}
+
+/* Sideways, the page number scrolls with the page: there is nothing to clear. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .rec-pill--odd {
+    right: 11px;
+  }
+  .rec-pill--even {
+    left: 11px;
+  }
+}
+
+.rec-counts {
+  display: inline-flex;
+  flex: none;
+  gap: 10px;
+}
+.rec-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rec-count--zero {
+  opacity: 0.55;
+}
+
+.slip-icon {
+  flex: none;
+}
+.slip-icon--mistake {
+  color: #d32f2f;
+}
+.slip-icon--tajweed {
+  color: #b45309;
+}
+[data-theme="night"] .slip-icon--mistake {
+  color: #ff6b6b;
+}
+[data-theme="night"] .slip-icon--tajweed {
+  color: #ffb74d;
+}
+
+.rec-pill-say {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--color-gold-subtle);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.rec-pill-say p {
+  margin: 0;
+}
+.rec-pill-say .slip-label {
+  text-decoration: none;
+}
+.rec-pill-sub {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+}
+.rec-pill-quiet {
+  color: var(--color-text-secondary);
+}
+
+.rec-pill-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  background: var(--color-quran);
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-on-dark);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rec-pill-play:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.rec-pill-play[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+@keyframes rec-pill-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-pill {
+    animation: none;
+  }
+}
