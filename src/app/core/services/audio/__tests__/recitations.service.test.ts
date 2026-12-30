@@ -95,14 +95,14 @@ describe("loadSound", () => {
     made.length = 0;
     URL.createObjectURL = jest.fn((blob: Blob) => { made.push(blob); return "blob:sound"; }) as never;
   });
-  const answer = (ok: boolean) => {
+  const answer = (status: number, bytes = 3) => {
     global.fetch = jest.fn(async () => ({
-      ok, status: ok ? 200 : 404, arrayBuffer: async () => new ArrayBuffer(3),
+      ok: status === 200, status, arrayBuffer: async () => new ArrayBuffer(bytes),
     })) as never;
   };
 
   it("gives a sound to play, with the type its file has", async () => {
-    answer(true);
+    answer(200);
     native.recordingPath.mockResolvedValueOnce({ path: "/x/a.m4a" });
     expect(await loadSound("a")).toBe("blob:sound");
     expect(global.fetch).toHaveBeenCalledWith("https://localhost/_capacitor_file_/x/a.m4a");
@@ -112,7 +112,21 @@ describe("loadSound", () => {
   });
 
   it("fails when the file is gone", async () => {
-    answer(false);
+    answer(404);
+    native.recordingPath.mockResolvedValue({ path: "/x/a.m4a" });
+    await expect(loadSound("a")).rejects.toThrow();
+  });
+
+  // Capacitor's iOS file server answers for a sound file without an HTTP status.
+  it("takes a sound that comes without a status, as on the iPhone", async () => {
+    answer(0);
+    native.recordingPath.mockResolvedValue({ path: "/x/a.m4a" });
+    expect(await loadSound("a")).toBe("blob:sound");
+    expect(made[0].size).toBe(3);
+  });
+
+  it("fails when nothing comes without a status", async () => {
+    answer(0, 0);
     native.recordingPath.mockResolvedValue({ path: "/x/a.m4a" });
     await expect(loadSound("a")).rejects.toThrow();
   });

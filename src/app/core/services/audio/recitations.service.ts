@@ -112,7 +112,10 @@ export async function deleteRecitation(id: string): Promise<void> {
 export async function loadSound(id: string): Promise<string> {
   const { path } = await RafeeqRecite.recordingPath({ id });
   const response = await fetch(Capacitor.convertFileSrc(path));
-  if (!response.ok) throw new Error(`no sound: ${response.status}`);
+  // Capacitor's iOS file server gives a sound file no HTTP status, which reads as 0.
+  if (!response.ok && response.status !== 0) throw new Error(`no sound: ${response.status}`);
+  const sound = await response.arrayBuffer();
+  if (sound.byteLength === 0) throw new Error("no sound: empty");
   const type = path.endsWith(".wav") ? "audio/wav" : "audio/mp4";
-  return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type }));
+  return URL.createObjectURL(new Blob([sound], { type }));
 }
