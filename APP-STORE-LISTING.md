@@ -25,7 +25,7 @@ Rules this copy keeps to (App Review rejects listings that break them):
 
 ---
 
-## Measured lengths (19 Dec 2026; name and keywords 22 Dec, description 24 Dec)
+## Measured lengths (19 Dec 2026; name and keywords 22 Dec, description 29 Dec)
 
 | Field | English | Arabic | Limit |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Rules this copy keeps to (App Review rejects listings that break them):
 | Subtitle | 29 | 28 | 30 |
 | Promotional text | 146 | 142 | 170 |
 | Keywords | 100 | 98 | 100 |
-| Description | 3,365 | 2,768 | 4,000 |
+| Description | 3,424 | 2,804 | 4,000 |
 
 If App Store Connect counts the Arabic keywords longer than 98 (it may count
 bytes for some scripts), drop words from the end until it accepts them.
@@ -136,7 +136,7 @@ COMPLETELY FREE
 No subscription and nothing to buy. Sign in with Apple or Google if you want your notes, Hifz progress, worship tracker and settings kept in sync between your devices.
 
 YOUR PRIVACY
-No ads, no analytics and no tracking. You don't need an account: without one, everything stays on your iPhone, and you can export it all to a file and restore it on a new phone. Signing in is only for sync. Recite Mode works on your iPhone: your voice is never sent anywhere, recorded or kept. Your location is used to work out prayer times and the Qibla and is never sent to Rafeeq's servers.
+No ads, no analytics and no tracking. You don't need an account: without one, everything stays on your iPhone, and you can export it all to a file and restore it on a new phone. Signing in is only for sync. Recite Mode works on your iPhone: it records your recitation so you can hear it again, keeps it only if you save it, and never sends it anywhere. Your location is used to work out prayer times and the Qibla and is never sent to Rafeeq's servers.
 
 Quran text, tafsir and recitations are provided by the Quran Foundation. Rafeeq is an independent app and not an official Quran Foundation app.
 
@@ -226,7 +226,7 @@ Rafeeq - رفيق: قرآن وأذكار
 لا اشتراك ولا مشتريات. سجّل الدخول بحساب Apple أو Google إن أردت مزامنة ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين أجهزتك.
 
 خصوصيتك
-لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه يبقى كل شيء على جهازك، ويمكنك تصدير بياناتك كلها في ملف واستعادتها على هاتف جديد. تسجيل الدخول للمزامنة فقط. يعمل وضع التسميع على هاتفك: لا يُرسل صوتك إلى أي جهة ولا يُسجَّل ولا يُحفظ. ويُستخدم موقعك لحساب مواقيت الصلاة والقبلة، ولا يُرسل إلى خوادم رفيق.
+لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه يبقى كل شيء على جهازك، ويمكنك تصدير بياناتك كلها في ملف واستعادتها على هاتف جديد. تسجيل الدخول للمزامنة فقط. يعمل وضع التسميع على هاتفك: يسجّل تلاوتك لتستمع إليها، ولا يحتفظ بالتسجيل إلا إذا حفظته، ولا يُرسله إلى أي جهة. ويُستخدم موقعك لحساب مواقيت الصلاة والقبلة، ولا يُرسل إلى خوادم رفيق.
 
 نص القرآن الكريم والتفاسير والتلاوات مقدَّمة من مؤسسة القرآن (Quran Foundation). رفيق تطبيق مستقل وليس تطبيقًا رسميًا لمؤسسة القرآن.
 
@@ -308,7 +308,7 @@ Rafeeq is a Quran reader, memorisation and worship app. Most of it needs no acco
 The app is completely free: no subscriptions and no in-app purchases. Signing in is optional and only turns on sync between devices. To review it, use the reviewer account below:
 Account tab (More → Account) → Sign in with Google → use the reviewer account.
 
-Recite Mode: open the Quran tab, then press and hold the play button and choose recite mode, then recite. The microphone is used only while Recite Mode is on; speech is recognised on the device by a model inside the app, so it works offline, and no audio is sent or stored.
+Recite Mode: open the Quran tab, then press and hold the play button and choose recite mode, then recite. The microphone is used only while Recite Mode is on; speech is recognised on the device by a model inside the app, so it works offline. Recite Mode records the recitation on the device so the user can play it back. It is deleted unless the user saves it (up to 10), and no audio is ever sent.
 
 Account deletion: More → Account → Delete account (Guideline 5.1.1(v)).
 

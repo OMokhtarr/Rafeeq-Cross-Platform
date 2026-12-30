@@ -33,7 +33,7 @@ Mushaf with Tajweed, Hifz plans, recitation, prayer times, Qibla and azkar.
 
 ## Full description (limit 4000 characters)
 
-### English (en-US) — 3,431 characters
+### English (en-US) — 3,490 characters
 
 ```
 Rafeeq is a calm, ad-free companion for the Quran, your Hifz and your daily worship, in English and Arabic.
@@ -84,12 +84,12 @@ COMPLETELY FREE
 No subscription and nothing to buy. If you want your notes, Hifz progress, worship tracker and settings kept in sync between your phones, sign in with Google and turn on sync.
 
 YOUR PRIVACY
-No ads, no analytics and no tracking. You don't need an account: without one, your notes and progress stay on your phone, and you can export them to a file and restore them on a new one. Signing in is only for sync, and nothing syncs until you agree. Recite Mode works on your phone: your voice is never sent anywhere, recorded or kept. Your approximate location is used to work out prayer times and the Qibla. Your phone's own location service looks up the name of your town, and Rafeeq's servers never receive your location.
+No ads, no analytics and no tracking. You don't need an account: without one, your notes and progress stay on your phone, and you can export them to a file and restore them on a new one. Signing in is only for sync, and nothing syncs until you agree. Recite Mode works on your phone: it records your recitation so you can hear it again, keeps it only if you save it, and never sends it anywhere. Your approximate location is used to work out prayer times and the Qibla. Your phone's own location service looks up the name of your town, and Rafeeq's servers never receive your location.
 
 Quran text, tafsir and recitations are provided by the Quran Foundation. Rafeeq is an independent app and not an official Quran Foundation app.
 ```
 
-### Arabic (ar) — 2,747 characters
+### Arabic (ar) — 2,783 characters
 
 ```
 رفيق هو رفيقك الهادئ مع القرآن الكريم وحفظك وعباداتك اليومية، بلا إعلانات، بالعربية والإنجليزية.
@@ -140,7 +140,7 @@ Quran text, tafsir and recitations are provided by the Quran Foundation. Rafeeq 
 لا اشتراك ولا مشتريات. إن أردت مزامنة ملاحظاتك وحفظك ومتابعة العبادات وإعداداتك بين هواتفك، فسجّل الدخول بحساب Google وشغّل المزامنة.
 
 خصوصيتك
-لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه تبقى ملاحظاتك وتقدّمك على هاتفك، ويمكنك تصديرها في ملف واستعادتها على هاتف جديد. تسجيل الدخول للمزامنة فقط، ولا يُزامَن شيء حتى توافق. يعمل وضع التسميع على هاتفك: لا يُرسل صوتك إلى أي جهة ولا يُسجَّل ولا يُحفظ. ويُستخدم موقعك التقريبي لحساب مواقيت الصلاة والقبلة. وتبحث خدمة الموقع في هاتفك عن اسم مدينتك، ولا يصل موقعك إلى خوادم رفيق.
+لا إعلانات ولا تحليلات ولا تتبّع. لا تحتاج إلى حساب: من دونه تبقى ملاحظاتك وتقدّمك على هاتفك، ويمكنك تصديرها في ملف واستعادتها على هاتف جديد. تسجيل الدخول للمزامنة فقط، ولا يُزامَن شيء حتى توافق. يعمل وضع التسميع على هاتفك: يسجّل تلاوتك لتستمع إليها، ولا يحتفظ بالتسجيل إلا إذا حفظته، ولا يُرسله إلى أي جهة. ويُستخدم موقعك التقريبي لحساب مواقيت الصلاة والقبلة. وتبحث خدمة الموقع في هاتفك عن اسم مدينتك، ولا يصل موقعك إلى خوادم رفيق.
 
 نص القرآن الكريم والتفاسير والتلاوات مقدَّمة من مؤسسة القرآن (Quran Foundation). رفيق تطبيق مستقل وليس تطبيقًا رسميًا لمؤسسة القرآن.
 ```
